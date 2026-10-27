@@ -38,3 +38,9 @@ src/ts/langs/*.js
 /todo
 /ideas
 .yarn
+
+# wzhoulab local state: backups, dev volumes and reconnaissance artifacts
+# These contain real data, credentials or local-only files. Never commit them.
+/.backups/
+/.stage0-work/
+/.dev/

@@ -1,0 +1,63 @@
+/**
+ * wzhoulab HUB branding
+ *
+ * Recovered from the custom `theme/main.min.css` used by the live eLabFTW
+ * 6.0.9 instance. That file was the stock compiled stylesheet plus the exact
+ * block below appended at the end. Keeping it as a dedicated partial at the
+ * end of main.scss keeps the delta reviewable while preserving its precedence
+ * over the upstream main.scss rules.
+ *
+ * Upstream: eLabFTW 6.0.9 (AGPL-3.0-only)
+ * See: wzhoulab/docs/01-baseline.md
+ */
+
+/* Dark grey navbar in every theme, including dark and midnight. */
+:root,
+.dark-mode,
+.midnight {
+  --nav-bg: #4d4c4c;
+}
+
+/* Warm off-white page background in light mode only. */
+:root:not(.dark-mode):not(.midnight) {
+  --mainbackground: #f4f3ee;
+}
+
+/* CJK-first stack for AG Grid and for the rest of the interface. */
+:root {
+  --ag-font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif;
+}
+
+body,
+#container,
+.real-container,
+.navbar,
+.nav-link,
+.dropdown-menu,
+.card,
+.panel,
+.modal,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+li,
+td,
+th,
+label,
+a,
+button,
+input,
+select,
+textarea,
+.btn,
+.form-control,
+.dropdown-item,
+.nav-tabs .nav-link,
+.modal-title,
+.table {
+  font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif !important;
+}

@@ -2,6 +2,12 @@
   <img src='https://i.imgur.com/hq6SAZf.png' alt='elabftw logo' />
 </p>
 
+> **wzhoulab HUB — Stage 0 baseline.** This repository is a fork of eLabFTW
+> 6.0.9 (AGPL-3.0-only) for the wzhoulab lab. The backend and feature set are
+> still upstream; only recovered branding and project tooling have been added.
+> Start with [`wzhoulab/README.md`](wzhoulab/README.md). The original upstream
+> README follows unchanged for reference.
+
 <p align='center'>
   <strong>A free, modern, versatile, secure electronic lab notebook for researchers</strong>
 </p>

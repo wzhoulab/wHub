@@ -1,0 +1,49 @@
+# wzhoulab HUB local development overrides for containers/elabdev.
+#
+# The upstream dev compose file is intentionally reused. These overrides only:
+#   - give every container, network and Compose project a wzhoulab-specific name
+#   - keep all writable state inside this checkout under .dev/
+#   - bind published ports to 127.0.0.1
+#
+# This guarantees the development instance can never attach to the live
+# instance's containers, network or database. Do not remove the naming
+# overrides: upstream uses the generic names "elabftw", "mysql" and
+# "elabftw" as the Compose project name, which collide with the live stack.
+name: wzhoulab-hub-dev
+
+networks:
+  elabftw-net:
+    name: wzhoulab-hub-dev-net
+
+services:
+  elabimg:
+    scale: 0
+
+  web:
+    container_name: wzhoulab-hub-dev-web
+    ports: !override
+      - "127.0.0.1:3148:8080"
+    volumes: !override
+      - ${WZHOULAB_DEV_ROOT:?run through wzhoulab/dev/*.sh}/certs:/etc/elabftw/certs
+      - ${WZHOULAB_DEV_ROOT:?run through wzhoulab/dev/*.sh}/cache:/var/cache/elabftw
+      - ${WZHOULAB_DEV_ROOT:?run through wzhoulab/dev/*.sh}/uploads:/var/lib/elabftw/uploads
+      - ${WZHOULAB_DEV_ROOT:?run through wzhoulab/dev/*.sh}/exports:/var/lib/elabftw/exports
+      - ../..:/elabftw
+
+  mysql:
+    container_name: wzhoulab-hub-dev-mysql
+    volumes: !override
+      - ${WZHOULAB_DEV_ROOT:?run through wzhoulab/dev/*.sh}/mysql:/var/lib/mysql
+
+  opencloning:
+    container_name: wzhoulab-hub-dev-opencloning
+
+  phpmyadmin:
+    container_name: wzhoulab-hub-dev-phpmyadmin
+    ports: !override
+      - "127.0.0.1:8082:80"
+
+  swagger:
+    container_name: wzhoulab-hub-dev-swagger
+    ports: !override
+      - "127.0.0.1:8085:8080"
