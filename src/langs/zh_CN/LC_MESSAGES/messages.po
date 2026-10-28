@@ -1676,6 +1676,9 @@ msgid "Submit feedback"
 msgstr "提交反馈"
 
 #: src/templates/head.html:214
+msgid "Help"
+msgstr "帮助"
+
 msgid "Help menu"
 msgstr "帮助菜单"
 

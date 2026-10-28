@@ -8,6 +8,15 @@
   </a>
 
   {% if App.Session.has('is_auth') %}
+    {% set userFirstName = App.Users.userData.firstname|default('') %}
+    {% set userLastName = App.Users.userData.lastname|default('') %}
+    {% set userDisplayName = (userFirstName ~ ' ' ~ userLastName)|trim %}
+    {% if (userFirstName ~ userLastName) matches '/[\\x{4e00}-\\x{9fff}]/u' %}
+      {% set userDisplayName = (userLastName ~ userFirstName)|trim %}
+    {% endif %}
+    {% if userDisplayName is empty %}
+      {% set userDisplayName = 'Anonymous' %}
+    {% endif %}
     <ul class='hub-sidebar-nav hub-sidebar-nav-top'>
       {# 1. Home / Dashboard #}
       {% set isActive = scriptName == 'dashboard.php' %}
@@ -232,9 +241,9 @@
       <li class='hub-nav-entry'>
         <button type='button' id='navbarDropdownHelp' class='hub-nav-item hub-nav-trigger'
           data-hub-flyout aria-controls='navbar-help-dropdown' aria-haspopup='true' aria-expanded='false'
-          aria-label='{{ 'Help menu'|trans }}' title='{{ 'Help menu'|trans }}'>
+          aria-label='{{ 'Help'|trans }}' title='{{ 'Help'|trans }}'>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-circle-help'></use></svg>
-          <span class='hub-nav-label' aria-hidden='true'>{{ 'Help menu'|trans }}</span>
+          <span class='hub-nav-label' aria-hidden='true'>{{ 'Help'|trans }}</span>
           <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
         </button>
         <div class='dropdown-menu hub-flyout' id='navbar-help-dropdown' role='region'
@@ -258,10 +267,10 @@
       <li class='hub-nav-entry'>
         <button type='button' id='navbarDropdown' class='hub-nav-item hub-nav-trigger {{ isUserActive ? 'is-active' }}'
           data-hub-flyout aria-controls='navbar-user-dropdown' aria-haspopup='true' aria-expanded='false'
-          aria-label='{{ 'User menu'|trans }}' title='{{ 'User menu'|trans }}'
+          aria-label='{{ userDisplayName }}' title='{{ userDisplayName }}'
           {{ isUserActive ? 'aria-current="page"' }}>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-user-round-cog'></use></svg>
-          <span class='hub-nav-label' aria-hidden='true'>{{ 'User menu'|trans }}</span>
+          <span class='hub-nav-label' aria-hidden='true'>{{ userDisplayName }}</span>
           <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
         </button>
         <div class='dropdown-menu hub-flyout' id='navbar-user-dropdown' role='region'
