@@ -143,6 +143,7 @@ version to the live instance as part of Stage 0.
 - OpenCloning runs as an internal dev dependency; its version may differ from
   the live addon until pinned in a later stage.
 - Dev data is disposable fake data. Real lab data must not be copied into it.
-- No GitHub remote or push authorization is configured. Commits stay local.
+- The private `origin` is configured; pushing development changes requires
+  explicit authorization.
 - The CSS uses a broad `!important` font rule inherited from the live
   customisation. It is preserved for parity, not presented as ideal styling.

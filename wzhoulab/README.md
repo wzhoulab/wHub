@@ -9,7 +9,10 @@ set; the goal is a reproducible development baseline, not a rewrite.
 
 - Upstream baseline: tag `6.0.9`, commit `ee270cacf8b745ad2783168cad11dcb55f2e80a6`.
 - Local branch: `wzhoulab/stage0`.
-- Remote: `upstream` only; no authorized GitHub push target is configured.
+- Remote: `origin` → <https://github.com/wzhoulab/wzhoulabHUB> (private);
+  `upstream` → <https://github.com/elabftw/elabftw>.
+- Accepted Stage 0 baseline: `f5127670f`; the naming update follows it on
+  `origin/main` without rewriting history.
 - Live instance: Docker Compose in `/home/yangeforever/elabftw`, untouched.
 - Dev instance: isolated Compose project `wzhoulab-hub-dev` on
   `https://elab.localhost:3148`.
