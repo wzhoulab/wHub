@@ -11,8 +11,7 @@
   --hub-sidebar-bg: #243b77;
   --hub-sidebar-fg: #fff;
   --hub-sidebar-border: rgba(255, 255, 255, 0.16);
-  --hub-sidebar-hover: rgba(255, 255, 255, 0.11);
-  --hub-sidebar-active: rgba(255, 255, 255, 0.18);
+  --hub-sidebar-highlight: rgba(255, 255, 255, 0.18);
   --hub-sidebar-shadow: rgba(12, 24, 53, 0.32);
   --hub-flyout-bg: #fff;
   --hub-flyout-fg: #1c1c1c;
@@ -174,7 +173,7 @@
   &:hover,
   &:focus-visible,
   &[aria-expanded='true'] {
-    background-color: var(--hub-sidebar-hover);
+    background-color: var(--hub-sidebar-highlight);
     color: var(--hub-sidebar-fg);
     text-decoration: none;
   }
@@ -185,7 +184,7 @@
   }
 
   &.is-active {
-    background-color: var(--hub-sidebar-active);
+    background-color: var(--hub-sidebar-highlight);
 
     &::before {
       background-color: var(--hub-sidebar-fg);
