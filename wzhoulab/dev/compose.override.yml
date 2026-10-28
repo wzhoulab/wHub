@@ -1,4 +1,4 @@
-# wzhoulab HUB local development overrides for containers/elabdev.
+# wzhoulabHUB local development overrides for containers/elabdev.
 #
 # The upstream dev compose file is intentionally reused. These overrides only:
 #   - give every container, network and Compose project a wzhoulab-specific name

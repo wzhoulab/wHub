@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only smoke test for the isolated wzhoulab HUB development instance.
+# Read-only smoke test for the isolated wzhoulabHUB development instance.
 # Checks startup, demo login, branding and the two core entry points.
 set -euo pipefail
 

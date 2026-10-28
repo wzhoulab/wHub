@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared configuration for the wzhoulab HUB development environment.
+# Shared configuration for the wzhoulabHUB development environment.
 # Source this file; do not execute it directly.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

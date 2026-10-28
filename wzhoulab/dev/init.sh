@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# First-time setup for the isolated wzhoulab HUB source development instance.
+# First-time setup for the isolated wzhoulabHUB source development instance.
 #
 # Mirrors eLabFTW's official containers/elabdev/init.sh, but uses a dedicated
 # Compose project, container names, network and project-local data directory
@@ -70,7 +70,7 @@ touch "$DEV_ROOT/.initialized"
 
 cat <<'EOF'
 
-wzhoulab HUB development instance is ready:
+wzhoulabHUB development instance is ready:
   https://elab.localhost:3148
   demo login: toto@yopmail.com / totototototo
 

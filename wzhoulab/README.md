@@ -1,6 +1,6 @@
-# wzhoulab HUB
+# wzhoulabHUB
 
-This repository is the versioned source baseline for **wzhoulab HUB**, built
+This repository is the versioned source baseline for **wzhoulabHUB**, built
 from the official [eLabFTW](https://github.com/elabftw/elabftw) 6.0.9 source
 (AGPL-3.0-only). Stage 0 deliberately keeps the upstream backend and feature
 set; the goal is a reproducible development baseline, not a rewrite.
