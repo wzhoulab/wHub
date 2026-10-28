@@ -28,6 +28,7 @@
           {{ isActive ? 'aria-current="page"' }}>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-notebook-pen'></use></svg>
           <span class='hub-nav-label' aria-hidden='true'>{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}</span>
+          <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
         </button>
         <div class='dropdown-menu hub-flyout' id='hub-flyout-experiments' role='region'
           aria-labelledby='navExperimentsDropdown' hidden>
@@ -81,6 +82,7 @@
           {{ isActive ? 'aria-current="page"' }}>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-database'></use></svg>
           <span class='hub-nav-label' aria-hidden='true'>{% trans %}Resource{% plural 2 %}Resources{% endtrans %}</span>
+          <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
         </button>
         <div class='dropdown-menu hub-flyout' id='hub-flyout-resources' role='region'
           aria-labelledby='navResourcesDropdown' hidden>
@@ -157,6 +159,7 @@
           aria-label='{{ 'Tools'|trans }}' title='{{ 'Tools'|trans }}' {{ isActive ? 'aria-current="page"' }}>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-puzzle'></use></svg>
           <span class='hub-nav-label' aria-hidden='true'>{{ 'Tools'|trans }}</span>
+          <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
         </button>
         <div class='dropdown-menu hub-flyout' id='hub-flyout-tools' role='region'
           aria-labelledby='navToolsDropdown' hidden>
@@ -181,6 +184,7 @@
             aria-label='{{ 'Create new...'|trans }}' title='{{ 'Create new...'|trans }}'>
             <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-file-plus-2'></use></svg>
             <span class='hub-nav-label' aria-hidden='true'>{{ 'Create new...'|trans }}</span>
+            <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
           </button>
           <div class='dropdown-menu hub-flyout' id='navbar-create-dropdown' role='region'
             aria-labelledby='createNewDropdown' hidden>
@@ -202,6 +206,7 @@
             aria-label='{{ 'Notifications'|trans }}{{ hasUnread ? " (" ~ unreadCount ~ ")" : "" }}' title='{{ 'Notifications'|trans }}'>
             <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-inbox'></use></svg>
             <span class='hub-nav-label' aria-hidden='true'>{{ 'Notifications'|trans }}</span>
+            <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
           </button>
           <div class='dropdown-menu hub-flyout' id='navbar-notif-dropdown' role='region'
             aria-labelledby='navbarNotifDropdown' hidden>
@@ -228,6 +233,7 @@
           aria-label='{{ 'Help menu'|trans }}' title='{{ 'Help menu'|trans }}'>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-circle-help'></use></svg>
           <span class='hub-nav-label' aria-hidden='true'>{{ 'Help menu'|trans }}</span>
+          <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
         </button>
         <div class='dropdown-menu hub-flyout' id='navbar-help-dropdown' role='region'
           aria-labelledby='navbarDropdownHelp' hidden>
@@ -254,6 +260,7 @@
           {{ isUserActive ? 'aria-current="page"' }}>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-user-round-cog'></use></svg>
           <span class='hub-nav-label' aria-hidden='true'>{{ 'User menu'|trans }}</span>
+          <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
         </button>
         <div class='dropdown-menu hub-flyout' id='navbar-user-dropdown' role='region'
           aria-labelledby='navbarDropdown' hidden>
