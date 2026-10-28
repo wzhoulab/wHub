@@ -13,12 +13,24 @@
 Rows 2–4 (light logo, dark logo, favicon) were untouched in the live instance
 and match the stock eLabFTW 6.0.9 assets. They are not duplicated here.
 
+## `web/assets/images/wzhoulab-emblem.png`
+
+- Role: collapsed/top-of-sidebar emblem for the Stage 1A navigation shell.
+- Dimensions: 100×100 px, RGBA PNG.
+- Size: 17,330 bytes.
+- sha256: `bdcf737e5e7f6cd82b190897574f571d0876fb6a8df9808f187990d0e8ec3c25`.
+- Provenance: lossless crop of the left emblem from `logo-header.png`
+  (source rectangle x=6, y=10, 100×100). No redrawing or colour changes.
+- Served as a normal static asset because the sidebar needs the round emblem
+  in both collapsed and expanded states, independent of the branding API.
+
 ## How it is applied
 
-eLabFTW serves branding from its database through
+eLabFTW serves the full header branding from its database through
 `/api/v2/instance/branding/<id>?format=binary`; it does not read the header logo
-from the source tree at runtime. Therefore the image is not dropped into
-`web/assets/images/`.
+from the source tree at runtime. Therefore the full header image is not dropped
+into `web/assets/images/`. The cropped emblem is a separate, derived static
+asset used only by the Stage 1A sidebar.
 
 `wzhoulab/dev/apply-branding.sh` writes the PNG into row 1 of the development
 database, verifies the SHA-256 after writing, and is safe to re-run. This keeps

@@ -1,0 +1,408 @@
+/**
+ * wzhoulabHUB navigation shell
+ *
+ * Fixed, hover-expandable left sidebar. Only the collapsed width is reserved
+ * in the layout; the expanded labels and flyouts overlay the content.
+ */
+
+:root {
+  --hub-sidebar-width: 64px;
+  --hub-sidebar-expanded: 232px;
+  --hub-sidebar-bg: #243b77;
+  --hub-sidebar-fg: #fff;
+  --hub-sidebar-border: rgba(255, 255, 255, 0.16);
+  --hub-sidebar-hover: rgba(255, 255, 255, 0.11);
+  --hub-sidebar-active: rgba(255, 255, 255, 0.18);
+  --hub-sidebar-shadow: rgba(12, 24, 53, 0.32);
+  --hub-flyout-bg: #fff;
+  --hub-flyout-fg: #1c1c1c;
+  --hub-flyout-muted: #5f6368;
+  --hub-flyout-border: rgba(28, 28, 28, 0.14);
+  --hub-flyout-hover: rgba(36, 59, 119, 0.08);
+  --hub-flyout-active-bg: #243b77;
+  --hub-flyout-active-fg: #fff;
+  --hub-flyout-unread-bg: #eef2fb;
+  --hub-flyout-shadow: rgba(12, 24, 53, 0.24);
+  --hub-notification-dot: #e6614c;
+}
+
+:is(.dark-mode, .midnight) {
+  --hub-flyout-bg: #303030;
+  --hub-flyout-fg: #fff;
+  --hub-flyout-muted: #c9c9c9;
+  --hub-flyout-border: rgba(255, 255, 255, 0.18);
+  --hub-flyout-hover: rgba(255, 255, 255, 0.08);
+  --hub-flyout-active-bg: #3d5a9a;
+  --hub-flyout-active-fg: #fff;
+  --hub-flyout-unread-bg: #3d4f7a;
+  --hub-flyout-shadow: rgba(0, 0, 0, 0.48);
+}
+
+#container {
+  padding-left: var(--hub-sidebar-width);
+}
+
+#main-navbar.hub-sidebar {
+  background: var(--hub-sidebar-bg);
+  border-right: 1px solid var(--hub-sidebar-border);
+  bottom: 0;
+  box-shadow: 0 0 0 var(--hub-sidebar-shadow);
+  color: var(--hub-sidebar-fg);
+  display: flex;
+  flex-direction: column;
+  left: 0;
+  margin: 0;
+  overflow: visible;
+  padding: 8px 0;
+  position: fixed;
+  top: 0;
+  transition: box-shadow 0.18s ease, width 0.18s ease;
+  width: var(--hub-sidebar-width);
+  z-index: 1030;
+
+  &.is-expanded {
+    box-shadow: 12px 0 34px var(--hub-sidebar-shadow);
+    width: var(--hub-sidebar-expanded);
+  }
+}
+
+.hub-icon-sprite {
+  height: 0;
+  overflow: hidden;
+  position: absolute;
+  width: 0;
+}
+
+#main-navbar .hub-sidebar-brand {
+  align-items: center;
+  border-bottom: 1px solid var(--hub-sidebar-border);
+  color: var(--hub-sidebar-fg);
+  display: flex;
+  flex: 0 0 auto;
+  gap: 12px;
+  height: 56px;
+  margin: 0 0 8px;
+  overflow: hidden;
+  padding: 0 12px;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--hub-sidebar-fg);
+    outline-offset: -2px;
+  }
+}
+
+#main-navbar .hub-sidebar-emblem {
+  background-color: #4d4c4c;
+  background-image: url('/assets/images/wzhoulab-emblem.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 40px 40px;
+  border: 1px solid var(--hub-sidebar-border);
+  border-radius: 50%;
+  flex: 0 0 40px;
+  height: 40px;
+  overflow: hidden;
+  width: 40px;
+}
+
+#main-navbar .hub-sidebar-brand-name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.18s ease, opacity 0.12s ease;
+  white-space: nowrap;
+}
+
+#main-navbar.is-expanded .hub-sidebar-brand-name {
+  max-width: 150px;
+  opacity: 1;
+}
+
+#main-navbar .hub-sidebar-nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#main-navbar .hub-sidebar-nav-top {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+#main-navbar .hub-sidebar-nav-bottom {
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+#main-navbar .hub-nav-entry {
+  display: block;
+  margin: 2px 0;
+  position: relative;
+}
+
+#main-navbar .hub-nav-item {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--hub-sidebar-fg);
+  cursor: pointer;
+  display: flex;
+  font-size: 0.88rem;
+  gap: 12px;
+  height: 44px;
+  line-height: 1;
+  margin: 2px 6px;
+  overflow: hidden;
+  padding: 0 10px;
+  position: relative;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color 0.12s ease;
+  white-space: nowrap;
+  width: calc(100% - 12px);
+
+  &:hover,
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    background-color: var(--hub-sidebar-hover);
+    color: var(--hub-sidebar-fg);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hub-sidebar-fg);
+    outline-offset: -2px;
+  }
+
+  &.is-active {
+    background-color: var(--hub-sidebar-active);
+
+    &::before {
+      background-color: var(--hub-sidebar-fg);
+      border-radius: 0 2px 2px 0;
+      content: '';
+      height: 24px;
+      left: -6px;
+      position: absolute;
+      top: 10px;
+      width: 3px;
+    }
+  }
+}
+
+#main-navbar .hub-nav-icon {
+  flex: 0 0 24px;
+  height: 24px;
+  width: 24px;
+}
+
+#main-navbar .hub-nav-icon-fa {
+  font-size: 20px;
+  line-height: 24px;
+  text-align: center;
+}
+
+#main-navbar .hub-nav-label {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.18s ease, opacity 0.12s ease;
+  white-space: nowrap;
+}
+
+#main-navbar.is-expanded .hub-nav-label {
+  max-width: 160px;
+  opacity: 1;
+}
+
+#main-navbar #navbarNotifDropdown.notif-active {
+  position: relative;
+
+  &::after {
+    background-color: var(--hub-notification-dot);
+    border: 2px solid var(--hub-sidebar-bg);
+    border-radius: 50%;
+    content: '';
+    height: 8px;
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    width: 8px;
+  }
+}
+
+#main-navbar .hub-flyout {
+  background: var(--hub-flyout-bg);
+  border: 1px solid var(--hub-flyout-border);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px var(--hub-flyout-shadow);
+  color: var(--hub-flyout-fg);
+  display: none;
+  float: none;
+  font-size: 0.875rem;
+  left: calc(var(--hub-sidebar-expanded) + 4px);
+  margin: 0;
+  max-height: calc(100vh - 16px);
+  max-width: calc(100vw - var(--hub-sidebar-expanded) - 16px);
+  min-width: 280px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 6px 0;
+  position: fixed;
+  top: 8px;
+  width: 320px;
+  z-index: 1035;
+
+  &.is-open {
+    display: block;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  .dropdown-header {
+    color: var(--hub-flyout-muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    padding: 0.5rem 1rem;
+    white-space: normal;
+  }
+
+  .dropdown-item {
+    color: var(--hub-flyout-fg);
+    padding: 0.55rem 1rem;
+    white-space: normal;
+
+    &:hover,
+    &:focus {
+      background-color: var(--hub-flyout-hover);
+      color: var(--hub-flyout-fg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--hub-flyout-fg);
+      outline-offset: -2px;
+    }
+
+    &.active {
+      background-color: var(--hub-flyout-active-bg);
+      color: var(--hub-flyout-active-fg);
+
+      i {
+        color: var(--hub-flyout-active-fg);
+      }
+    }
+  }
+
+  .dropdown-divider {
+    border-top-color: var(--hub-flyout-border);
+  }
+
+  .form-control {
+    background-color: var(--hub-flyout-bg);
+    border-color: var(--hub-flyout-border);
+    color: var(--hub-flyout-fg);
+
+    &::placeholder {
+      color: var(--hub-flyout-muted);
+    }
+  }
+
+  .notification {
+    border-top-color: var(--hub-flyout-border);
+    color: var(--hub-flyout-muted);
+
+    &[data-ack='0'] {
+      background-color: var(--hub-flyout-unread-bg);
+      color: var(--hub-flyout-fg);
+
+      span {
+        color: var(--hub-flyout-fg);
+      }
+    }
+  }
+
+  .ts-control {
+    background-color: var(--hub-flyout-bg);
+    border-color: var(--hub-flyout-border);
+    color: var(--hub-flyout-fg);
+  }
+}
+
+@media (max-width: 720px) {
+  #main-navbar .hub-flyout {
+    bottom: 8px !important;
+    left: 8px !important;
+    max-height: none !important;
+    max-width: none !important;
+    right: 8px !important;
+    top: 8px !important;
+    width: auto;
+  }
+
+  #sidepanel-buttons {
+    left: auto;
+    right: 8px;
+  }
+}
+
+@media (max-width: 576px) {
+  :root {
+    --hub-sidebar-width: 56px;
+    --hub-sidebar-expanded: 220px;
+  }
+
+  #main-navbar .hub-sidebar-brand {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  #main-navbar .hub-nav-item {
+    margin-left: 4px;
+    margin-right: 4px;
+    width: calc(100% - 8px);
+  }
+}
+
+@media print {
+  #container {
+    padding-left: 0;
+  }
+}
+
+/* Keep existing side panels to the right of the fixed navigation shell. */
+.side-panel {
+  left: var(--hub-sidebar-width);
+}
+
+/* Existing side-panel openers stay available as a quiet utility rail. */
+#sidepanel-buttons {
+  left: calc(var(--hub-sidebar-width) + 8px);
+  position: fixed;
+  top: 12px;
+  z-index: 1020;
+
+  .btn {
+    background: transparent;
+    border-color: transparent;
+    color: var(--mediumstrong);
+    opacity: 0.55;
+  }
+
+  .btn:hover,
+  .btn:focus-visible {
+    background: var(--superlight);
+    opacity: 1;
+  }
+}

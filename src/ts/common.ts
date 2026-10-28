@@ -79,6 +79,7 @@ import { core } from './core';
 import { get as getFromSvelte } from 'svelte/store';
 import { writable } from 'svelte/store';
 import { applyTheme, isThemeVariant, updateThemeControls } from './theme';
+import './sidebar';
 import { mount } from 'svelte';
 import PrimaryColorPicker from './components/PrimaryColorPicker.svelte';
 import TrainingMode from './components/TrainingMode.svelte';
@@ -197,10 +198,11 @@ on('delete-selected-entities', async () => {
 });
 
 // code to hide navbar on scroll down, and show it on scroll up.
+// The wzhoulabHUB sidebar is fixed; it must not be hidden or contribute a top offset.
 const root = document.documentElement;
 const navbar = document.getElementById('main-navbar');
 
-if (navbar) {
+if (navbar && !navbar.classList.contains('hub-sidebar')) {
   const navbarHeight = `${navbar.offsetHeight}px`;
   root.style.setProperty('--navbar-height', navbarHeight);
   let lastScroll = Math.max(0, window.scrollY);
