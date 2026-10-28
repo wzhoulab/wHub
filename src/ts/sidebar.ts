@@ -11,11 +11,13 @@ const sidebar = document.getElementById('main-navbar');
 if (sidebar?.classList.contains('hub-sidebar')) {
   const EXPAND_DELAY = 140;
   const COLLAPSE_DELAY = 280;
+  const FLYOUT_CLOSE_DELAY = 240;
   const SIDEBAR_EXPANDED_FALLBACK = 232;
   const VIEWPORT_MARGIN = 8;
 
   let expandTimer: number | undefined;
   let collapseTimer: number | undefined;
+  let flyoutCloseTimer: number | undefined;
   let activeTrigger: HTMLElement | null = null;
   let keyboardMode = false;
 
@@ -30,6 +32,13 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     if (collapseTimer !== undefined) {
       window.clearTimeout(collapseTimer);
       collapseTimer = undefined;
+    }
+  };
+
+  const clearFlyoutCloseTimer = (): void => {
+    if (flyoutCloseTimer !== undefined) {
+      window.clearTimeout(flyoutCloseTimer);
+      flyoutCloseTimer = undefined;
     }
   };
 
@@ -102,6 +111,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   };
 
   const closeFlyout = (restoreFocus = false): void => {
+    clearFlyoutCloseTimer();
     const flyout = currentFlyout();
     const focusWasInFlyout = flyout?.contains(document.activeElement) ?? false;
     if (flyout) {
@@ -122,7 +132,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   const scheduleCollapse = (): void => {
     clearCollapseTimer();
     collapseTimer = window.setTimeout(() => {
-      if (isPointerInside() || (keyboardMode && isFocusInside())) {
+      if (isPointerInside() || flyoutIsHovered() || (keyboardMode && isFocusInside())) {
         return;
       }
       closeFlyout();
@@ -132,6 +142,25 @@ if (sidebar?.classList.contains('hub-sidebar')) {
 
   const cancelCollapse = (): void => {
     clearCollapseTimer();
+  };
+
+  const flyoutIsHovered = (): boolean => {
+    const flyout = currentFlyout();
+    if (flyout?.matches(':hover')) {
+      return true;
+    }
+    const selectDropdown = document.querySelector<HTMLElement>('.ts-dropdown');
+    return selectDropdown !== null && window.getComputedStyle(selectDropdown).display !== 'none';
+  };
+
+  const scheduleFlyoutClose = (): void => {
+    clearFlyoutCloseTimer();
+    flyoutCloseTimer = window.setTimeout(() => {
+      if (!currentFlyout() || flyoutIsHovered()) {
+        return;
+      }
+      closeFlyout();
+    }, FLYOUT_CLOSE_DELAY);
   };
 
   const openFlyout = (trigger: HTMLElement): void => {
@@ -149,6 +178,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     closeFlyout();
     clearExpandTimer();
     clearCollapseTimer();
+    clearFlyoutCloseTimer();
     setExpanded(true);
     flyout.hidden = false;
     flyout.classList.add('is-open');
@@ -201,19 +231,30 @@ if (sidebar?.classList.contains('hub-sidebar')) {
 
   document.addEventListener('pointerover', (event: PointerEvent): void => {
     const target = event.target;
-    if (target instanceof Element && target.closest('.hub-flyout')) {
+    if (
+      target instanceof Element
+      && (target.closest('.hub-flyout') || target.closest('.ts-dropdown') || target.closest('.ts-wrapper'))
+    ) {
       cancelCollapse();
+      clearFlyoutCloseTimer();
     }
   });
 
   document.addEventListener('pointerout', (event: PointerEvent): void => {
     const target = event.target;
     const related = event.relatedTarget;
-    if (
-      target instanceof Element
-      && target.closest('.hub-flyout')
-      && !(related instanceof Element && related.closest('.hub-flyout'))
-    ) {
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const targetArea = target.closest('.hub-flyout, .ts-dropdown');
+    const relatedArea = related instanceof Element
+      ? related.closest('.hub-flyout, .ts-dropdown')
+      : null;
+    if (!targetArea || targetArea === relatedArea) {
+      return;
+    }
+    scheduleFlyoutClose();
+    if (!(related instanceof Element && related.closest('.ts-dropdown, .ts-wrapper'))) {
       scheduleCollapse();
     }
   });
