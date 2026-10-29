@@ -9,6 +9,7 @@
   --hub-sidebar-width: 60px;
   --hub-sidebar-expanded: 240px;
   --hub-flyout-width: 280px;
+  --hub-flyout-placeholder: #5f6368;
   --hub-sidebar-bg: #243b77;
   --hub-sidebar-fg: #fff;
   --hub-sidebar-border: rgba(255, 255, 255, 0.16);
@@ -36,6 +37,7 @@
   --hub-flyout-active-fg: #fff;
   --hub-flyout-unread-bg: #3d4f7a;
   --hub-flyout-shadow: rgba(0, 0, 0, 0.48);
+  --hub-flyout-placeholder: #bfbfbf;
 }
 
 #container {
@@ -358,6 +360,14 @@
     &:focus {
       background-color: transparent;
     }
+  }
+
+  // Both empty-state labels ("Search" / "Browse by category") use one muted
+  // tone per theme: #5f6368 on light surfaces, #bfbfbf in dark/midnight.
+  .dropdown-item.form-inline .form-control::placeholder,
+  .navbar-category-picker .ts-control input::placeholder {
+    color: var(--hub-flyout-placeholder);
+    opacity: 1;
   }
 
   .dropdown-item.form-inline .form-control:focus {
