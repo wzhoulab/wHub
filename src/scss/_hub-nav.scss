@@ -102,9 +102,10 @@
   text-decoration: none;
   white-space: nowrap;
 
+  // The white focus ring was visually intrusive after Esc/keyboard focus.
+  // Suppress it; the item still gets the shared focus/hover highlight above.
   &:focus-visible {
-    outline: 2px solid var(--hub-sidebar-fg);
-    outline-offset: -2px;
+    outline: none;
   }
 }
 
@@ -196,8 +197,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--hub-sidebar-fg);
-    outline-offset: -2px;
+    outline: none;
   }
 
   &.is-active {
@@ -332,9 +332,9 @@
       color: var(--hub-flyout-fg);
     }
 
+    // No ring on menu actions either; focus keeps the row highlight.
     &:focus-visible {
-      outline: 2px solid var(--hub-flyout-fg);
-      outline-offset: -2px;
+      outline: none;
     }
 
     &.active {
