@@ -365,6 +365,16 @@
     box-shadow: none;
   }
 
+  // The category picker is an interactive widget, not a search field: replace
+  // the global TomSelect pale-blue glow with the same quiet focus border.
+  .navbar-category-picker .ts-control {
+    box-shadow: none;
+  }
+
+  .navbar-category-picker .ts-wrapper.focus .ts-control {
+    border-color: var(--hub-flyout-fg);
+  }
+
   .form-control {
     background-color: var(--hub-flyout-bg);
     border-color: var(--hub-flyout-border);

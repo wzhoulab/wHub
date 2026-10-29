@@ -24,7 +24,6 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   // Only used if --hub-sidebar-expanded cannot be read; keep in sync with _hub-nav.scss.
   const SIDEBAR_EXPANDED_FALLBACK = 240;
   const VIEWPORT_MARGIN = 8;
-  const PICKER_INSET = 6;
 
   let expandTimer: number | undefined;
   let collapseTimer: number | undefined;
@@ -166,10 +165,20 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     flyout.style.removeProperty('--hub-picker-space');
   };
 
-  const keepPickerInView = (flyout: HTMLElement, dropdown: HTMLElement): void => {
+  // The panel is inset from the flyout on both sides by the picker row's
+  // padding. Use that same inset below it so the panel does not look glued to
+  // the flyout's bottom edge.
+  const pickerInset = (flyout: HTMLElement, dropdown: HTMLElement): number => {
     const flyoutRect = flyout.getBoundingClientRect();
     const dropdownRect = dropdown.getBoundingClientRect();
-    const overflow = Math.ceil(dropdownRect.bottom + PICKER_INSET - flyoutRect.bottom);
+    return Math.max(0, Math.round(dropdownRect.left - flyoutRect.left));
+  };
+
+  const keepPickerInView = (flyout: HTMLElement, dropdown: HTMLElement): void => {
+    const inset = pickerInset(flyout, dropdown);
+    const flyoutRect = flyout.getBoundingClientRect();
+    const dropdownRect = dropdown.getBoundingClientRect();
+    const overflow = Math.ceil(dropdownRect.bottom + inset - flyoutRect.bottom);
     if (overflow > 0) {
       flyout.scrollTop += overflow;
     }
@@ -181,8 +190,15 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     }
     // The panel is absolutely positioned, so it does not enlarge the flyout on
     // its own; reserve its height as bottom padding instead of letting the
-    // flyout grow a second scrollbar (or clip the panel).
-    flyout.style.setProperty('--hub-picker-space', `${dropdown.offsetHeight}px`);
+    // flyout grow a second scrollbar (or clip the panel). Grow it until the
+    // panel's bottom sits at the same inset used on its left and right sides.
+    resetPickerSpace(flyout);
+    const flyoutRect = flyout.getBoundingClientRect();
+    const dropdownRect = dropdown.getBoundingClientRect();
+    const inset = Math.max(0, Math.round(dropdownRect.left - flyoutRect.left));
+    const basePadding = Number.parseFloat(window.getComputedStyle(flyout).paddingBottom) || 0;
+    const extraSpace = Math.max(0, Math.ceil(dropdownRect.bottom + inset - flyoutRect.bottom));
+    flyout.style.setProperty('--hub-picker-space', `${basePadding + extraSpace}px`);
     flyout.classList.add('has-open-picker');
     if (activeTrigger) {
       positionFlyout(flyout, activeTrigger);
