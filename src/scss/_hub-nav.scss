@@ -88,6 +88,15 @@
   width: 0;
 }
 
+/* Shared Lucide search icon for the right-hand search buttons across the app. */
+.lucide-search-icon {
+  color: currentColor;
+  display: inline-block;
+  height: 16px;
+  vertical-align: -0.2em;
+  width: 16px;
+}
+
 #main-navbar .hub-sidebar-brand {
   align-items: center;
   border-bottom: 1px solid var(--hub-sidebar-border);

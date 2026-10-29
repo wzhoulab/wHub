@@ -114,7 +114,7 @@
       {#if $isPending}
         <i class='fas fa-spinner fa-spin'></i>
       {:else}
-        <i class='fas fa-magnifying-glass'></i>
+        <svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg>
       {/if}
     </button>
   </div>
