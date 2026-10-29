@@ -399,6 +399,12 @@
     border-top-color: var(--hub-flyout-border);
     color: var(--hub-flyout-muted);
 
+    // The first entry has nothing above it, so its separator (including the
+    // single empty-state message) would be a stray line.
+    &:first-child {
+      border-top: 0;
+    }
+
     &[data-ack='0'] {
       background-color: var(--hub-flyout-unread-bg);
       color: var(--hub-flyout-fg);
