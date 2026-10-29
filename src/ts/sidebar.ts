@@ -6,14 +6,25 @@
  * links, forms, permissions and event handlers keep working unchanged.
  */
 
+// Minimal shape of the TomSelect instance used by the category pickers.
+type CategoryPicker = {
+  close: () => void;
+  on: (events: string, callback: (dropdown?: HTMLElement) => void) => void;
+  dropdown?: HTMLElement;
+};
+
+type CategoryPickerSelect = HTMLSelectElement & { tomselect?: CategoryPicker };
+
 const sidebar = document.getElementById('main-navbar');
 
 if (sidebar?.classList.contains('hub-sidebar')) {
   const EXPAND_DELAY = 140;
   const COLLAPSE_DELAY = 280;
   const FLYOUT_CLOSE_DELAY = 240;
-  const SIDEBAR_EXPANDED_FALLBACK = 232;
+  // Only used if --hub-sidebar-expanded cannot be read; keep in sync with _hub-nav.scss.
+  const SIDEBAR_EXPANDED_FALLBACK = 240;
   const VIEWPORT_MARGIN = 8;
+  const PICKER_INSET = 6;
 
   let expandTimer: number | undefined;
   let collapseTimer: number | undefined;
@@ -54,12 +65,52 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   const currentFlyout = (): HTMLElement | null =>
     sidebar.querySelector<HTMLElement>('.hub-flyout.is-open');
 
+  const pickerSelectFor = (flyout: HTMLElement | null): CategoryPickerSelect | null =>
+    flyout?.querySelector<CategoryPickerSelect>('select.navbar-category-select') ?? null;
+
+  // The currently open category panel belonging to the open flyout. TomSelect
+  // renders it inside the picker row, but resolve it from the instance so a
+  // detached or stale node can never count as an interaction area.
+  const openPickerDropdown = (flyout: HTMLElement | null): HTMLElement | null => {
+    const dropdown = pickerSelectFor(flyout)?.tomselect?.dropdown;
+    if (!dropdown?.isConnected) {
+      return null;
+    }
+    return window.getComputedStyle(dropdown).display === 'none' ? null : dropdown;
+  };
+
+  // True while the pointer target belongs to the flyout or its open category
+  // panel. Descendant-to-descendant transitions inside this area are moves
+  // within the menu, not exits.
+  const isInFlyoutArea = (target: EventTarget | null): boolean => {
+    const flyout = currentFlyout();
+    if (!flyout || !(target instanceof Node)) {
+      return false;
+    }
+    if (flyout.contains(target)) {
+      return true;
+    }
+    const dropdown = openPickerDropdown(flyout);
+    return dropdown !== null && dropdown.contains(target);
+  };
+
+  const flyoutIsHovered = (): boolean => {
+    const flyout = currentFlyout();
+    if (!flyout) {
+      return false;
+    }
+    if (flyout.matches(':hover')) {
+      return true;
+    }
+    const dropdown = openPickerDropdown(flyout);
+    return dropdown !== null && dropdown.matches(':hover');
+  };
+
   const isPointerInside = (): boolean => {
     if (sidebar.matches(':hover')) {
       return true;
     }
-    const flyout = currentFlyout();
-    return flyout ? flyout.matches(':hover') : false;
+    return flyoutIsHovered();
   };
 
   const isFocusInside = (): boolean => {
@@ -110,11 +161,44 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     flyout.style.bottom = 'auto';
   };
 
+  const resetPickerSpace = (flyout: HTMLElement): void => {
+    flyout.classList.remove('has-open-picker');
+    flyout.style.removeProperty('--hub-picker-space');
+  };
+
+  const keepPickerInView = (flyout: HTMLElement, dropdown: HTMLElement): void => {
+    const flyoutRect = flyout.getBoundingClientRect();
+    const dropdownRect = dropdown.getBoundingClientRect();
+    const overflow = Math.ceil(dropdownRect.bottom + PICKER_INSET - flyoutRect.bottom);
+    if (overflow > 0) {
+      flyout.scrollTop += overflow;
+    }
+  };
+
+  const reservePickerSpace = (flyout: HTMLElement, dropdown: HTMLElement): void => {
+    if (!flyout.classList.contains('is-open')) {
+      return;
+    }
+    // The panel is absolutely positioned, so it does not enlarge the flyout on
+    // its own; reserve its height as bottom padding instead of letting the
+    // flyout grow a second scrollbar (or clip the panel).
+    flyout.style.setProperty('--hub-picker-space', `${dropdown.offsetHeight}px`);
+    flyout.classList.add('has-open-picker');
+    if (activeTrigger) {
+      positionFlyout(flyout, activeTrigger);
+    }
+    keepPickerInView(flyout, dropdown);
+  };
+
   const closeFlyout = (restoreFocus = false): void => {
     clearFlyoutCloseTimer();
     const flyout = currentFlyout();
     const focusWasInFlyout = flyout?.contains(document.activeElement) ?? false;
     if (flyout) {
+      // Close the category panel first so nothing stays displayed outside the
+      // dismissed flyout, then drop the space it reserved.
+      pickerSelectFor(flyout)?.tomselect?.close();
+      resetPickerSpace(flyout);
       flyout.classList.remove('is-open');
       flyout.hidden = true;
     }
@@ -132,7 +216,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   const scheduleCollapse = (): void => {
     clearCollapseTimer();
     collapseTimer = window.setTimeout(() => {
-      if (isPointerInside() || flyoutIsHovered() || (keyboardMode && isFocusInside())) {
+      if (isPointerInside() || (keyboardMode && isFocusInside())) {
         return;
       }
       closeFlyout();
@@ -142,15 +226,6 @@ if (sidebar?.classList.contains('hub-sidebar')) {
 
   const cancelCollapse = (): void => {
     clearCollapseTimer();
-  };
-
-  const flyoutIsHovered = (): boolean => {
-    const flyout = currentFlyout();
-    if (flyout?.matches(':hover')) {
-      return true;
-    }
-    const selectDropdown = document.querySelector<HTMLElement>('.ts-dropdown');
-    return selectDropdown !== null && window.getComputedStyle(selectDropdown).display !== 'none';
   };
 
   const scheduleFlyoutClose = (): void => {
@@ -185,6 +260,29 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     trigger.setAttribute('aria-expanded', 'true');
     activeTrigger = trigger;
     window.requestAnimationFrame(() => positionFlyout(flyout, trigger));
+  };
+
+  const bindCategoryPicker = (select: CategoryPickerSelect): void => {
+    const picker = select.tomselect;
+    if (!picker) {
+      return;
+    }
+    picker.on('dropdown_open', (dropdown?: HTMLElement): void => {
+      const flyout = select.closest<HTMLElement>('.hub-flyout');
+      if (flyout && dropdown) {
+        reservePickerSpace(flyout, dropdown);
+      }
+    });
+    picker.on('dropdown_close', (): void => {
+      const flyout = select.closest<HTMLElement>('.hub-flyout');
+      if (!flyout) {
+        return;
+      }
+      resetPickerSpace(flyout);
+      if (!flyout.hidden && activeTrigger) {
+        positionFlyout(flyout, activeTrigger);
+      }
+    });
   };
 
   sidebar.addEventListener('click', (event: MouseEvent): void => {
@@ -229,34 +327,22 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     }, 0);
   });
 
+  // Entering the menu (or its category panel) cancels a pending dismissal.
+  // Entering the primary rail does not: returning there still dismisses the
+  // secondary menu after the established delay.
   document.addEventListener('pointerover', (event: PointerEvent): void => {
-    const target = event.target;
-    if (
-      target instanceof Element
-      && (target.closest('.hub-flyout') || target.closest('.ts-dropdown') || target.closest('.ts-wrapper'))
-    ) {
+    if (isInFlyoutArea(event.target)) {
       cancelCollapse();
       clearFlyoutCloseTimer();
     }
   });
 
   document.addEventListener('pointerout', (event: PointerEvent): void => {
-    const target = event.target;
-    const related = event.relatedTarget;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const targetArea = target.closest('.hub-flyout, .ts-dropdown');
-    const relatedArea = related instanceof Element
-      ? related.closest('.hub-flyout, .ts-dropdown')
-      : null;
-    if (!targetArea || targetArea === relatedArea) {
+    if (!isInFlyoutArea(event.target) || isInFlyoutArea(event.relatedTarget)) {
       return;
     }
     scheduleFlyoutClose();
-    if (!(related instanceof Element && related.closest('.ts-dropdown, .ts-wrapper'))) {
-      scheduleCollapse();
-    }
+    scheduleCollapse();
   });
 
   document.addEventListener('pointerdown', (event: PointerEvent): void => {
@@ -265,19 +351,16 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     if (!(target instanceof Element)) {
       return;
     }
-    // TomSelect renders its dropdown outside the flyout; keep the flyout open
-    // while the user picks a category.
-    if (
-      target.closest('#main-navbar')
-      || target.closest('.ts-dropdown')
-      || target.closest('.ts-wrapper')
-    ) {
+    if (target.closest('#main-navbar') || isInFlyoutArea(target)) {
       return;
     }
     closeFlyout();
     scheduleCollapse();
   });
 
+  // Keyboard handling runs in the capture phase because TomSelect stops Escape
+  // from bubbling while its panel is open. Without this the flyout would stay
+  // open and focus would remain in the hidden picker.
   document.addEventListener('keydown', (event: KeyboardEvent): void => {
     if (['Tab', 'Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       keyboardMode = true;
@@ -285,17 +368,48 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     if (event.key !== 'Escape') {
       return;
     }
-    if (currentFlyout()) {
-      closeFlyout(true);
-    } else if (sidebar.classList.contains('is-expanded')) {
-      setExpanded(false);
+    const flyout = currentFlyout();
+    if (!flyout) {
+      if (sidebar.classList.contains('is-expanded')) {
+        setExpanded(false);
+      }
+      return;
     }
-  });
+    const pickerWasOpen = openPickerDropdown(flyout) !== null;
+    if (pickerWasOpen && event.target instanceof Node && flyout.contains(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    closeFlyout(true);
+  }, true);
 
   window.addEventListener('resize', (): void => {
     const flyout = currentFlyout();
-    if (flyout && activeTrigger) {
-      positionFlyout(flyout, activeTrigger);
+    if (!flyout || !activeTrigger) {
+      return;
+    }
+    positionFlyout(flyout, activeTrigger);
+    const dropdown = openPickerDropdown(flyout);
+    if (dropdown) {
+      keepPickerInView(flyout, dropdown);
     }
   });
+
+  // TomSelect instances are created after this module has initialized. Retry
+  // briefly so the flyout still reserves panel space if that initialization is
+  // deferred by another script.
+  const bindCategoryPickers = (attempt = 0): void => {
+    const selects = Array.from(sidebar.querySelectorAll<CategoryPickerSelect>('select.navbar-category-select'));
+    if (selects.length === 0) {
+      return;
+    }
+    if (selects.every((select) => select.tomselect)) {
+      selects.forEach((select) => bindCategoryPicker(select));
+      return;
+    }
+    if (attempt < 20) {
+      window.setTimeout(() => bindCategoryPickers(attempt + 1), 100);
+    }
+  };
+  window.setTimeout(() => bindCategoryPickers(), 0);
 }

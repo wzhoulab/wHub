@@ -6,8 +6,9 @@
  */
 
 :root {
-  --hub-sidebar-width: 64px;
-  --hub-sidebar-expanded: 232px;
+  --hub-sidebar-width: 60px;
+  --hub-sidebar-expanded: 240px;
+  --hub-flyout-width: 280px;
   --hub-sidebar-bg: #243b77;
   --hub-sidebar-fg: #fff;
   --hub-sidebar-border: rgba(255, 255, 255, 0.16);
@@ -43,7 +44,7 @@
 
 #main-navbar.hub-sidebar {
   background: var(--hub-sidebar-bg);
-  border-right: 1px solid var(--hub-sidebar-border);
+  border-right: 0;
   bottom: 0;
   box-shadow: 0 0 0 var(--hub-sidebar-shadow);
   color: var(--hub-sidebar-fg);
@@ -58,6 +59,19 @@
   transition: box-shadow 0.18s ease, width 0.18s ease;
   width: var(--hub-sidebar-width);
   z-index: 1030;
+
+  // Draw the edge as an overlay so the 1px line does not shorten item widths
+  // (that would move their horizontal center off the icon axis).
+  &::after {
+    background-color: var(--hub-sidebar-border);
+    bottom: 0;
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 1px;
+  }
 
   &.is-expanded {
     box-shadow: 12px 0 34px var(--hub-sidebar-shadow);
@@ -82,7 +96,7 @@
   height: 56px;
   margin: 0 0 8px;
   overflow: hidden;
-  padding: 0 12px;
+  padding: 0 calc((var(--hub-sidebar-width) - 40px) / 2);
   text-decoration: none;
   white-space: nowrap;
 
@@ -163,13 +177,13 @@
   line-height: 1;
   margin: 2px 8px;
   overflow: hidden;
-  padding: 0 14px;
+  padding: 0 calc((var(--hub-sidebar-width) - 36px) / 2);
   position: relative;
   text-align: left;
   text-decoration: none;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.12s ease, width 0.18s ease;
   white-space: nowrap;
-  width: calc(100% - 16px);
+  width: calc(var(--hub-sidebar-width) - 16px);
 
   &:hover,
   &:focus-visible,
@@ -200,6 +214,12 @@
   }
 }
 
+// Keep the item's right edge 8 px inside the rail while it animates, and
+// give expanded labels room without moving the icon axis.
+#main-navbar.is-expanded .hub-nav-item {
+  width: calc(var(--hub-sidebar-expanded) - 16px);
+}
+
 #main-navbar .hub-nav-icon {
   flex: 0 0 20px;
   height: 20px;
@@ -222,7 +242,7 @@
 }
 
 #main-navbar.is-expanded .hub-nav-label {
-  max-width: 132px;
+  max-width: 144px;
   opacity: 1;
 }
 
@@ -267,17 +287,24 @@
   margin: 0;
   max-height: calc(100vh - 16px);
   max-width: calc(100vw - var(--hub-sidebar-expanded) - 16px);
-  min-width: 280px;
+  min-width: var(--hub-flyout-width);
   overflow-x: hidden;
   overflow-y: auto;
   padding: 6px 0;
   position: fixed;
   top: 8px;
-  width: 320px;
+  width: var(--hub-flyout-width);
   z-index: 1035;
 
   &.is-open {
     display: block;
+  }
+
+  // An open TomSelect category panel lives inside the picker row. Reserve the
+  // room it needs so it is not clipped by the flyout's scroll box (see
+  // sidebar.ts); the flyout then only scrolls when the viewport is too short.
+  &.has-open-picker {
+    padding-bottom: var(--hub-picker-space);
   }
 
   &[hidden] {
@@ -322,6 +349,22 @@
     border-top-color: var(--hub-flyout-border);
   }
 
+  // The quick-search and category-picker rows hold interactive widgets rather
+  // than navigation actions: their row surface must not react to hover/focus.
+  // The widgets inside keep their own hover/focus feedback.
+  .dropdown-item.form-inline,
+  .dropdown-item.navbar-category-picker {
+    &:hover,
+    &:focus {
+      background-color: transparent;
+    }
+  }
+
+  .dropdown-item.form-inline .form-control:focus {
+    border-color: var(--hub-flyout-fg);
+    box-shadow: none;
+  }
+
   .form-control {
     background-color: var(--hub-flyout-bg);
     border-color: var(--hub-flyout-border);
@@ -351,6 +394,32 @@
     border-color: var(--hub-flyout-border);
     color: var(--hub-flyout-fg);
   }
+
+  // Category panel surface: keep it coherent with the flyout and make its
+  // bottom corners follow the panel rounding instead of being clipped.
+  .ts-dropdown {
+    background-color: var(--hub-flyout-bg);
+    border-color: var(--hub-flyout-border);
+    border-radius: 8px;
+    color: var(--hub-flyout-fg);
+    margin-top: 4px;
+    overflow: hidden;
+
+    .ts-dropdown-content {
+      border-radius: inherit;
+    }
+
+    .option,
+    .optgroup-header {
+      color: var(--hub-flyout-fg);
+    }
+
+    .option:hover,
+    .option.active {
+      background-color: var(--hub-flyout-hover);
+      color: var(--hub-flyout-fg);
+    }
+  }
 }
 
 @media (max-width: 720px) {
@@ -378,17 +447,10 @@
 
   #main-navbar .hub-sidebar-brand {
     gap: 8px;
-    padding: 0 8px;
   }
 
-  #main-navbar .hub-nav-item {
-    margin-left: 4px;
-    margin-right: 4px;
-    width: calc(100% - 8px);
-  }
-
-  #main-navbar .hub-nav-item.is-active::before {
-    left: -4px;
+  #main-navbar.is-expanded .hub-nav-label {
+    max-width: 128px;
   }
 }
 
