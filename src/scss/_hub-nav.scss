@@ -415,6 +415,24 @@
     color: var(--hub-flyout-fg);
   }
 
+  // The category picker must read at the flyout's text scale, not the
+  // form-control default, and its colour dots follow that scale.
+  .navbar-category-picker {
+    .ts-control,
+    .ts-dropdown {
+      font-size: 0.875rem;
+    }
+
+    .ts-control input {
+      font-size: inherit;
+    }
+
+    .round-spot {
+      height: 0.8em;
+      width: 0.8em;
+    }
+  }
+
   // Category panel surface: keep it coherent with the flyout and make its
   // bottom corners follow the panel rounding instead of being clipped.
   .ts-dropdown {
