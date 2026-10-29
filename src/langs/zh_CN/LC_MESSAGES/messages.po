@@ -6892,3 +6892,7 @@ msgstr "已满"
 #: src/templates/storage-list.html:50
 msgid "Capacity"
 msgstr "容量"
+
+#: src/templates/hub-sidebar.html
+msgid "Home"
+msgstr "首页"

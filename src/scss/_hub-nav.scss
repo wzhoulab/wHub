@@ -321,6 +321,17 @@
     white-space: normal;
   }
 
+  // Secondary menu actions use one 18 px Lucide icon box with a stable gap,
+  // inheriting the row's colour (including disabled and active rows).
+  .hub-flyout-icon {
+    color: currentColor;
+    display: inline-block;
+    height: 18px;
+    margin-right: 0.5rem;
+    vertical-align: -3px;
+    width: 18px;
+  }
+
   .dropdown-item {
     color: var(--hub-flyout-fg);
     padding: 0.55rem 1rem;
