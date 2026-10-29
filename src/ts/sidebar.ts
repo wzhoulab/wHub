@@ -30,6 +30,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   let flyoutCloseTimer: number | undefined;
   let activeTrigger: HTMLElement | null = null;
   let keyboardMode = false;
+  let composing = false;
 
   const clearExpandTimer = (): void => {
     if (expandTimer !== undefined) {
@@ -115,6 +116,18 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   const isFocusInside = (): boolean => {
     const focused = document.activeElement;
     return focused instanceof Node && sidebar.contains(focused);
+  };
+
+  // A focused quick-search field means the flyout is an active typing surface
+  // (and may be hosting an IME candidate window), so a pointer leave must not
+  // dismiss it. The category picker is deliberately excluded: leaving it still
+  // closes the flyout as before.
+  const isSearchFieldFocused = (): boolean => {
+    const flyout = currentFlyout();
+    const focused = document.activeElement;
+    return flyout !== null
+      && focused instanceof Node
+      && flyout.querySelector('form.dropdown-item.form-inline')?.contains(focused) === true;
   };
 
   const positionFlyout = (flyout: HTMLElement, trigger: HTMLElement): void => {
@@ -232,7 +245,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   const scheduleCollapse = (): void => {
     clearCollapseTimer();
     collapseTimer = window.setTimeout(() => {
-      if (isPointerInside() || (keyboardMode && isFocusInside())) {
+      if (isPointerInside() || isSearchFieldFocused() || (composing && isFocusInside()) || (keyboardMode && isFocusInside())) {
         return;
       }
       closeFlyout();
@@ -247,7 +260,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   const scheduleFlyoutClose = (): void => {
     clearFlyoutCloseTimer();
     flyoutCloseTimer = window.setTimeout(() => {
-      if (!currentFlyout() || flyoutIsHovered()) {
+      if (!currentFlyout() || flyoutIsHovered() || isSearchFieldFocused() || (composing && isFocusInside())) {
         return;
       }
       closeFlyout();
@@ -337,11 +350,21 @@ if (sidebar?.classList.contains('hub-sidebar')) {
 
   sidebar.addEventListener('focusout', (): void => {
     window.setTimeout(() => {
-      if (!isFocusInside()) {
+      if (!isFocusInside() && !composing) {
         scheduleCollapse();
       }
     }, 0);
   });
+
+  // IME composition must not be mistaken for menu shortcuts: Escape cancels a
+  // candidate window and Space/Enter commit candidates, so ignore keys while a
+  // composition is active.
+  document.addEventListener('compositionstart', (): void => {
+    composing = true;
+  }, true);
+  document.addEventListener('compositionend', (): void => {
+    composing = false;
+  }, true);
 
   // Entering the menu (or its category panel) cancels a pending dismissal.
   // Entering the primary rail does not: returning there still dismisses the
@@ -378,6 +401,9 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   // from bubbling while its panel is open. Without this the flyout would stay
   // open and focus would remain in the hidden picker.
   document.addEventListener('keydown', (event: KeyboardEvent): void => {
+    if (event.isComposing || composing || event.keyCode === 229) {
+      return;
+    }
     if (['Tab', 'Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       keyboardMode = true;
     }
