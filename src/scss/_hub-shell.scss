@@ -4,6 +4,8 @@
 
 :root {
   --hub-page-bg: #fff;
+  --hub-utility-size: 50px;
+  --hub-utility-inset: 24px;
 }
 
 :is(.dark-mode, .midnight) {
@@ -15,12 +17,12 @@ body {
 }
 
 .hub-utility-toolbar {
-  bottom: 24px;
+  bottom: var(--hub-utility-inset);
   display: flex;
   flex-direction: column;
   gap: 8px;
   position: fixed;
-  right: 24px;
+  right: var(--hub-utility-inset);
   z-index: 1020;
 }
 
@@ -32,12 +34,12 @@ body {
   color: var(--chrome-fg);
   cursor: pointer;
   display: flex;
-  height: 50px;
+  height: var(--hub-utility-size);
   justify-content: center;
   padding: 0;
   position: relative;
   transition: background-color 0.12s ease;
-  width: 50px;
+  width: var(--hub-utility-size);
 
   &:hover,
   &:focus-visible,
@@ -93,11 +95,22 @@ footer {
   padding-right: 80px;
 }
 
+/* Balance the page content against the fixed toolbar on desktop: the
+   content's right edge keeps the same gap from the toolbar as its left
+   edge keeps from the navigation rail. */
+@media (min-width: 721px) {
+  body:has(#favtagsPanelOpener) #container {
+    padding-right: calc(var(--hub-utility-size) + var(--hub-utility-inset));
+  }
+}
+
 @media (max-width: 720px) {
+  :root {
+    --hub-utility-inset: 14px;
+  }
+
   .hub-utility-toolbar {
-    bottom: 14px;
     gap: 6px;
-    right: 14px;
   }
 
   footer {
@@ -109,6 +122,11 @@ footer {
 @media (max-width: 992px) {
   body:has(.side-panel:not([hidden])) .hub-utility-toolbar {
     display: none;
+  }
+
+  /* No toolbar to balance against while the panel is open. */
+  body:has(#favtagsPanelOpener):has(.side-panel:not([hidden])) #container {
+    padding-right: 0;
   }
 }
 
@@ -122,5 +140,9 @@ footer {
 @media print {
   .hub-utility-toolbar {
     display: none;
+  }
+
+  #container {
+    padding-right: 0;
   }
 }
