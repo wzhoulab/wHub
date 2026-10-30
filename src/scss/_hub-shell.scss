@@ -40,8 +40,9 @@ body {
   width: 50px;
 
   &:hover,
-  &:focus-visible {
-    background-color: #3a4a8a;
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    background-color: #555f8c;
   }
 
   &:focus-visible {
@@ -50,7 +51,6 @@ body {
   }
 
   &[aria-expanded='true'] {
-    background-color: #3f4f94;
     box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
   }
 }
