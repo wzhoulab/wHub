@@ -90,10 +90,6 @@ body {
   visibility: visible;
 }
 
-/* Keep the single footer credit clear of the fixed toolbar. */
-footer {
-  padding-right: 80px;
-}
 
 /* Balance the page content against the fixed toolbar on desktop: the
    content's right edge keeps the same gap from the toolbar as its left
@@ -107,14 +103,11 @@ footer {
 @media (max-width: 720px) {
   :root {
     --hub-utility-inset: 14px;
+    --hub-footer-line-inset: 70px;
   }
 
   .hub-utility-toolbar {
     gap: 6px;
-  }
-
-  footer {
-    padding-right: 70px;
   }
 }
 
