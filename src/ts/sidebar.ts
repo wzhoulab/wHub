@@ -8,9 +8,14 @@
 
 // Minimal shape of the TomSelect instance used by the category pickers.
 type CategoryPicker = {
+  activeOption: HTMLElement | null;
+  clearActiveOption: () => void;
   close: () => void;
-  on: (events: string, callback: (dropdown?: HTMLElement) => void) => void;
   dropdown?: HTMLElement;
+  isOpen: boolean;
+  on: (events: string, callback: (dropdown?: HTMLElement) => void) => void;
+  selectable: () => ArrayLike<HTMLElement>;
+  setActiveOption: (option: HTMLElement, scroll?: boolean) => void;
 };
 
 type CategoryPickerSelect = HTMLSelectElement & { tomselect?: CategoryPicker };
@@ -296,12 +301,69 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     if (!picker) {
       return;
     }
+
+    // TomSelect activates the first selectable option when the dropdown opens
+    // or the query changes, and leaves that class behind when the pointer
+    // leaves the panel. Only a real option hover (or keyboard navigation)
+    // should keep the highlight.
+    const clearAutoHighlight = (): void => {
+      if (picker.dropdown?.querySelector('.option:hover')) {
+        return;
+      }
+      picker.clearActiveOption();
+    };
+
     picker.on('dropdown_open', (dropdown?: HTMLElement): void => {
       const flyout = select.closest<HTMLElement>('.hub-flyout');
       if (flyout && dropdown) {
         reservePickerSpace(flyout, dropdown);
       }
+      // A pointer opening the picker should not leave a phantom highlight;
+      // a keyboard opening may keep TomSelect's first-option active state.
+      if (flyout?.matches(':hover')) {
+        clearAutoHighlight();
+        window.requestAnimationFrame(clearAutoHighlight);
+      }
     });
+    picker.on('type', (): void => {
+      clearAutoHighlight();
+    });
+    picker.dropdown?.addEventListener('pointerleave', (): void => {
+      picker.clearActiveOption();
+    });
+
+    // Clearing the automatic highlight also clears TomSelect's active option,
+    // so own the option navigation while the dropdown is open. Capture runs
+    // before TomSelect and stopPropagation avoids a double move.
+    const wrapper = picker.dropdown?.closest<HTMLElement>('.ts-wrapper');
+    wrapper?.addEventListener('keydown', (event: KeyboardEvent): void => {
+      if (!picker.isOpen || event.isComposing || event.keyCode === 229) {
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const options = Array.from(picker.selectable());
+        if (options.length === 0) {
+          return;
+        }
+        const current = picker.activeOption ? options.indexOf(picker.activeOption) : -1;
+        const nextIndex = event.key === 'ArrowDown'
+          ? (current < 0 ? 0 : Math.min(current + 1, options.length - 1))
+          : (current < 0 ? options.length - 1 : Math.max(current - 1, 0));
+        picker.setActiveOption(options[nextIndex]);
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      // Enter with no active option (e.g. after typing a filter) should still
+      // select the first match; let TomSelect handle the selection itself.
+      if (event.key === 'Enter' && !picker.activeOption) {
+        const option = Array.from(picker.selectable())[0];
+        if (option) {
+          picker.setActiveOption(option, false);
+        }
+      }
+    }, true);
+
     picker.on('dropdown_close', (): void => {
       const flyout = select.closest<HTMLElement>('.hub-flyout');
       if (!flyout) {
