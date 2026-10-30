@@ -6896,3 +6896,7 @@ msgstr "容量"
 #: src/templates/hub-sidebar.html
 msgid "Home"
 msgstr "首页"
+
+#: src/templates/utility-toolbar.html
+msgid "Favorites"
+msgstr "收藏标签"

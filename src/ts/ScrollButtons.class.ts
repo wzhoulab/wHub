@@ -5,11 +5,8 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import i18next from './i18n';
-
 export default class ScrollButtons {
   private readonly container: HTMLDivElement;
-  private readonly backToTopButton: HTMLButtonElement;
 
   public constructor() {
     this.container = document.createElement('div');
@@ -20,17 +17,6 @@ export default class ScrollButtons {
       'd-lg-flex',
       'flex-column',
     );
-
-    this.backToTopButton = this.createButton('fa-arrow-up', i18next.t('back-to-top'));
-    this.backToTopButton.id = 'backToTopButton';
-
-    this.backToTopButton.addEventListener('click', () => {
-      window.scrollTo({
-        top: 0,
-        behavior: 'smooth',
-      });
-    });
-    this.container.prepend(this.backToTopButton);
   }
 
   public init(): void {
@@ -40,7 +26,9 @@ export default class ScrollButtons {
     }
 
     this.registerSectionButtons();
-    root.append(this.container);
+    if (this.container.childElementCount > 0) {
+      root.append(this.container);
+    }
   }
 
   private registerSectionButtons(): void {

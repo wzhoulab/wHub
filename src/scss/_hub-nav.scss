@@ -496,11 +496,6 @@
     top: 8px !important;
     width: auto;
   }
-
-  #sidepanel-buttons {
-    left: auto;
-    right: 8px;
-  }
 }
 
 @media (max-width: 576px) {
@@ -527,25 +522,4 @@
 /* Keep existing side panels to the right of the fixed navigation shell. */
 .side-panel {
   left: var(--hub-sidebar-width);
-}
-
-/* Existing side-panel openers stay available as a quiet utility rail. */
-#sidepanel-buttons {
-  left: calc(var(--hub-sidebar-width) + 8px);
-  position: fixed;
-  top: 12px;
-  z-index: 1020;
-
-  .btn {
-    background: transparent;
-    border-color: transparent;
-    color: var(--mediumstrong);
-    opacity: 0.55;
-  }
-
-  .btn:hover,
-  .btn:focus-visible {
-    background: var(--superlight);
-    opacity: 1;
-  }
 }

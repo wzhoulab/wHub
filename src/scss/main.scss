@@ -891,16 +891,6 @@ tr:first-child td {
   }
 }
 
-#favtagsPanelOpener,
-#todolistPanelOpener {
-  transform: translateX(-5px);
-
-  &:hover {
-    transform: translateX(-2px);
-    transition: 0.1s ease;
-  }
-}
-
 .item-info {
   padding-left: 20px;
 }
@@ -1581,10 +1571,6 @@ input[type='color'] {
     );
 }
 
-#scrollTopBtnAnchor {
-  bottom: 0;
-  position: absolute;
-}
 /* END BACK TO TOP BUTTON */
 
 .border-white {
@@ -1966,13 +1952,6 @@ input:user-invalid {
   }
 }
 
-#devPerfDiv {
-  background-color: var(--white);
-  bottom: 0;
-  left: 0;
-  position: fixed;
-}
-
 /* we set font-size to 0 and color transparent to prevent visible alt-text flash before image paints */
 .logo-header {
   color: transparent;
@@ -2039,3 +2018,4 @@ div > .sticky-navbar {
 /* wzhoulabHUB overrides: keep this import at the end of the entry file. */
 @include meta.load-css('wzhoulab');
 @include meta.load-css('hub-nav');
+@include meta.load-css('hub-shell');

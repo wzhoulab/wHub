@@ -1,0 +1,22 @@
+{# Fixed bottom-right utility toolbar: favorites, todolist, back to top. #}
+<div class='hub-utility-toolbar'>
+  {% if App.Session.has('is_auth') and not App.isAnonymous() %}
+    <button type='button' id='favtagsPanelOpener' class='hub-utility-button'
+      data-action='toggle-sidepanel' data-target='favtags' aria-controls='favtagsPanel' aria-expanded='false'
+      aria-label='{{ 'Favorites'|trans }}'>
+      <svg class='hub-utility-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-bookmark'></use></svg>
+      <span class='hub-utility-tooltip' aria-hidden='true'>{{ 'Favorites'|trans }}</span>
+    </button>
+    <button type='button' id='todolistPanelOpener' class='hub-utility-button'
+      data-action='toggle-sidepanel' data-target='todolist' aria-controls='todolistPanel' aria-expanded='false'
+      aria-label='{{ 'Todolist'|trans }}'>
+      <svg class='hub-utility-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-list-todo'></use></svg>
+      <span class='hub-utility-tooltip' aria-hidden='true'>{{ 'Todolist'|trans }}</span>
+    </button>
+  {% endif %}
+  <button type='button' id='backToTopButton' class='hub-utility-button' data-action='scroll-top'
+    aria-label='{{ 'Back to top'|trans }}'>
+    <svg class='hub-utility-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-arrow-up-to-line'></use></svg>
+    <span class='hub-utility-tooltip' aria-hidden='true'>{{ 'Back to top'|trans }}</span>
+  </button>
+</div>
