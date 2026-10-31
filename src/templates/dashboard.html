@@ -1,9 +1,15 @@
 {% extends 'base.html' %}
 
+{# Home uses the standard page title slot for the greeting, so it has a single
+   H1 in the same position as every other page instead of a separate "Dashboard"
+   title followed by a second heading. #}
+{% block title %}
+  <h1 id='pageTitle'>{{ 'Welcome %s'|trans|format(App.Users.userData.firstname) }}</h1>
+{% endblock %}
+
 {% block body %}
 
 {% include 'show-view-edit.html' %}
-<h2>{{ 'Welcome %s'|trans|format(App.Users.userData.firstname) }}</h2>
 
 {% include 'request-actions-show.html' %}
 <hr>

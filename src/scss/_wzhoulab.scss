@@ -58,3 +58,72 @@ textarea,
 .table {
   font-family: var(--ui-font-family);
 }
+
+/* ------------------------------------------------------------------------- *
+ * Stage 2B addendum (Scheme A): application UI type scale.
+ *
+ * These are target rendered sizes for ordinary application chrome, using the
+ * already accepted Lato + Noto Sans SC stack. Sizes are absolute px so the
+ * hierarchy is stable regardless of the 15px UI base below. User-authored
+ * rich text is re-based at the end of this block to keep its previous
+ * defaults and explicit formatting.
+ * ------------------------------------------------------------------------- */
+
+/* Ordinary UI text: 15px. rem-based Bootstrap components are adjusted below. */
+body,
+#container {
+  font-size: 15px;
+}
+
+/* Shared heading hierarchy. */
+h1 { font-size: 26px; }
+
+h2 { font-size: 22px; }
+
+h3 { font-size: 19px; }
+
+h4 { font-size: 16px; }
+
+h5 { font-size: 15px; }
+
+/* Buttons, form controls and structured UI tables: 14px. */
+.btn,
+.form-control,
+.custom-select,
+.input-group-text,
+.table {
+  font-size: 14px;
+}
+
+/* Badges, category/status chips and compact metadata labels. */
+.badge,
+.catstat-btn {
+  font-size: 12px;
+}
+
+/* Collapsible view section titles are H3 module headings. */
+h3.togglable-section-title {
+  font-size: 19px;
+}
+
+/* Experiment/notebook rich text and editor previews keep their previous
+   base size and relative heading scale; explicit user formatting still
+   wins through inline styles or the editor's own content stylesheet. */
+#body_view,
+.mce-preview-body {
+  font-size: 16px;
+
+  h1 { font-size: 180%; }
+
+  h2 { font-size: 160%; }
+
+  h3 { font-size: 150%; }
+
+  h4 { font-size: 140%; }
+
+  h5 { font-size: 120%; }
+
+  .table {
+    font-size: 16px;
+  }
+}
