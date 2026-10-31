@@ -1,6 +1,6 @@
-# wzhoulabHUB
+# wHub
 
-This repository is the versioned source baseline for **wzhoulabHUB**, built
+This repository is the versioned source baseline for **wHub**, built
 from the official [eLabFTW](https://github.com/elabftw/elabftw) 6.0.9 source
 (AGPL-3.0-only). Stage 0 deliberately keeps the upstream backend and feature
 set; the goal is a reproducible development baseline, not a rewrite.
@@ -9,7 +9,7 @@ set; the goal is a reproducible development baseline, not a rewrite.
 
 - Upstream baseline: tag `6.0.9`, commit `ee270cacf8b745ad2783168cad11dcb55f2e80a6`.
 - Local branch: `wzhoulab/stage0`.
-- Remote: `origin` → <https://github.com/wzhoulab/wzhoulabHUB> (private);
+- Remote: `origin` → <https://github.com/wzhoulab/wHub> (private);
   `upstream` → <https://github.com/elabftw/elabftw>.
 - Accepted Stage 0 baseline: `f5127670f`; the naming update follows it on
   `origin/main` without rewriting history.
@@ -24,7 +24,7 @@ Future independent-frontend and wzhoulab CRAFT work is **not** part of Stage 0.
 ## Quick start (development)
 
 ```bash
-cd /home/yangeforever/Lab_Software_Development/HUB
+cd /home/yangeforever/Lab_Software_Development/wHub
 ./wzhoulab/dev/init.sh     # first time only
 ./wzhoulab/dev/up.sh       # later starts
 ./wzhoulab/dev/down.sh     # stop, keep data

@@ -1,4 +1,4 @@
-# wzhoulabHUB branding assets
+# wHub branding assets
 
 ## `logo-header.png`
 

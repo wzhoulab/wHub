@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop the isolated wzhoulabHUB development instance. Data in .dev/ is kept.
+# Stop the isolated wHub development instance. Data in .dev/ is kept.
 set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"

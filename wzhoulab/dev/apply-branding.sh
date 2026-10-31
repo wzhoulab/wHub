@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the wzhoulabHUB header logo into the development database.
+# Install the wHub header logo into the development database.
 #
 # eLabFTW stores branding images in the `branding` table (uploaded through the
 # Sysadmin/Admin UI), not in the source tree. The live 6.0.9 instance only
