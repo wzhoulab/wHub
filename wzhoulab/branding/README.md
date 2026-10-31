@@ -13,7 +13,7 @@
 Rows 2–4 (light logo, dark logo, favicon) were untouched in the live instance
 and match the stock eLabFTW 6.0.9 assets. They are not duplicated here.
 
-## `web/assets/images/wzhoulab-emblem.png`
+## `web/assets/images/wzhoulab-emblem.png` (previous emblem)
 
 - Role: collapsed/top-of-sidebar emblem for the Stage 1A navigation shell.
 - Dimensions: 100×100 px, RGBA PNG.
@@ -23,14 +23,27 @@ and match the stock eLabFTW 6.0.9 assets. They are not duplicated here.
   (source rectangle x=6, y=10, 100×100). No redrawing or colour changes.
 - Served as a normal static asset because the sidebar needs the round emblem
   in both collapsed and expanded states, independent of the branding API.
+- Superseded by `logo_wzhoulab_v2.png`; retained for rollback/history.
+
+## `web/assets/images/logo_wzhoulab_v2.png`
+
+- Role: current collapsed/expanded sidebar emblem for the Stage 2A shell.
+- Dimensions: 670×670 px, RGBA PNG.
+- Size: 78,235 bytes.
+- sha256: `214fad37a92c1a4cec1c5f43f4d4b43a1b53216b6bb26074da0b7ca28b5e9345` (verify with `sha256sum`).
+- Provenance: supplied by the Owner as
+  `Lab_Software_Development/logo_wzhoulab_v2.png` on 2026-10-31 and copied
+  byte-for-byte into the source tree; not redrawn or re-encoded.
+- Applied by `src/scss/_hub-nav.scss` at 40×40 px inside the existing 40 px
+  circular emblem; used in both collapsed and expanded sidebar states.
 
 ## How it is applied
 
 eLabFTW serves the full header branding from its database through
 `/api/v2/instance/branding/<id>?format=binary`; it does not read the header logo
 from the source tree at runtime. Therefore the full header image is not dropped
-into `web/assets/images/`. The cropped emblem is a separate, derived static
-asset used only by the Stage 1A sidebar.
+into `web/assets/images/`. The sidebar emblem is a separate static asset used only by the
+navigation shell; the current one is `logo_wzhoulab_v2.png`.
 
 `wzhoulab/dev/apply-branding.sh` writes the PNG into row 1 of the development
 database, verifies the SHA-256 after writing, and is safe to re-run. This keeps
