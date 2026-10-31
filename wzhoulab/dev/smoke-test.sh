@@ -58,11 +58,13 @@ actual="$(sha256sum "$TMP/logo.png" | cut -d' ' -f1)"
 [[ "$actual" == "$expected" ]] || fail "served logo hash mismatch ($actual != $expected)"
 pass "branding endpoint serves the wzhoulab logo byte-for-byte"
 
-# 6. Compiled stylesheet contains both recovered colour overrides.
+# 6. Compiled stylesheet contains both recovered colour overrides and the
+# Stage 2B UI stack (Lato + self-hosted Noto Sans SC).
 "${CURL[@]}" -o "$TMP/main.css" "$BASE/assets/main.min.css"
 grep -Eq -- '--nav-bg: ?#4d4c4c' "$TMP/main.css" || fail "navbar colour missing from served CSS"
 grep -Eq -- '--mainbackground: ?#f4f3ee' "$TMP/main.css" || fail "page background missing from served CSS"
-grep -q 'Microsoft YaHei' "$TMP/main.css" || fail "CJK font stack missing from served CSS"
-pass "served CSS contains wzhoulab colours and font stack"
+grep -q 'Noto Sans SC' "$TMP/main.css" || fail "Noto Sans SC font stack missing from served CSS"
+grep -q 'Lato' "$TMP/main.css" || fail "Lato UI font missing from served CSS"
+pass "served CSS contains wzhoulab colours and Lato/Noto Sans SC font stack"
 
 echo "All smoke checks passed."
