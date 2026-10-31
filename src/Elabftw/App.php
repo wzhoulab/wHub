@@ -237,12 +237,16 @@ final class App
     {
         // 1. authenticated user preference
         if ($this->Users instanceof AuthenticatedUser) {
-            return ThemeVariant::tryFrom((int) $this->Users->userData['theme_variant'])
+            $variant = ThemeVariant::tryFrom((int) $this->Users->userData['theme_variant'])
                 ?? ThemeVariant::Auto;
+        } else {
+            // 2. anon & guest preference (cookie)
+            $cookie = $this->Request->cookies->getInt('theme_variant');
+            $variant = ThemeVariant::tryFrom($cookie) ?? ThemeVariant::Auto;
         }
-        // 2. anon & guest preference (cookie)
-        $cookie = $this->Request->cookies->getInt('theme_variant');
-        return ThemeVariant::tryFrom($cookie) ?? ThemeVariant::Auto;
+
+        // Midnight (3) is a legacy preference; resolve it to Dark.
+        return $variant === ThemeVariant::Midnight ? ThemeVariant::Dark : $variant;
     }
 
     private function getErrorResponse(string $message, int $status, string $requestId): Response

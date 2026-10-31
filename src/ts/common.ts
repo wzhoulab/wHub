@@ -78,7 +78,7 @@ import Tab from './Tab.class';
 import { core } from './core';
 import { get as getFromSvelte } from 'svelte/store';
 import { writable } from 'svelte/store';
-import { applyTheme, isThemeVariant, updateThemeControls } from './theme';
+import { applyTheme, isThemeVariant, normalizeThemeVariant, updateThemeControls } from './theme';
 import './sidebar';
 import { mount } from 'svelte';
 import PrimaryColorPicker from './components/PrimaryColorPicker.svelte';
@@ -268,10 +268,11 @@ on('set-theme', (el: HTMLElement) => {
   if (!isThemeVariant(targetTheme)) {
     return;
   }
-  ApiC.patch(`${Model.User}/me`, { theme_variant: targetTheme }).then(() => {
-    applyTheme(targetTheme);
-    updateThemeControls(targetTheme);
-    document.cookie = [`theme_variant=${targetTheme}`, 'Path=/', 'Max-Age=31536000', 'SameSite=Lax', 'Secure'].join('; ');
+  const normalizedTheme = normalizeThemeVariant(targetTheme);
+  ApiC.patch(`${Model.User}/me`, { theme_variant: normalizedTheme }).then(() => {
+    applyTheme(normalizedTheme);
+    updateThemeControls(normalizedTheme);
+    document.cookie = [`theme_variant=${normalizedTheme}`, 'Path=/', 'Max-Age=31536000', 'SameSite=Lax', 'Secure'].join('; ');
     const styles = getComputedStyle(document.documentElement);
     const primaryBg = styles.getPropertyValue('--primary');
     const primaryFg = styles.getPropertyValue('--primary-fg');

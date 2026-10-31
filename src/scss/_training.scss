@@ -27,8 +27,7 @@
   width: 44px;
 }
 
-:global(html.dark-mode) .training-halo,
-:global(html.midnight) .training-halo {
+:global(html.dark-mode) .training-halo {
   --training-halo-rgb: 96 165 250;
 }
 

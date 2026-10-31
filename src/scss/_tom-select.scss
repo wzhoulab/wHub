@@ -18,7 +18,7 @@
   white-space: nowrap;
 }
 
-:is(.dark-mode, .midnight) {
+.dark-mode {
   .ts-control {
     background-color: var(--mainbackground);
     border: 1px solid var(--secondary-muted);

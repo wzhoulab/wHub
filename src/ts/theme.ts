@@ -17,8 +17,22 @@ export enum ThemeVariant {
 export enum AppTheme {
   Light = 'light',
   Dark = 'dark',
-  Midnight = 'midnight',
 }
+
+export type SupportedThemeVariant = ThemeVariant.Auto | ThemeVariant.Light | ThemeVariant.Dark;
+
+/** Persisted Midnight (3) is a legacy preference; treat it as Dark. */
+export const normalizeThemeVariant = (variant: ThemeVariant): SupportedThemeVariant => {
+  switch (variant) {
+  case ThemeVariant.Midnight:
+  case ThemeVariant.Dark:
+    return ThemeVariant.Dark;
+  case ThemeVariant.Light:
+    return ThemeVariant.Light;
+  default:
+    return ThemeVariant.Auto;
+  }
+};
 
 const themeClasses = ['dark-mode', 'midnight'] as const;
 
@@ -27,33 +41,25 @@ export const isThemeVariant = (value: number): value is ThemeVariant => {
 };
 
 export const applyTheme = (themeVariant: ThemeVariant): void => {
+  const normalized = normalizeThemeVariant(themeVariant);
   document.documentElement.classList.remove(...themeClasses);
-  switch (themeVariant) {
-  case ThemeVariant.Dark:
+  if (normalized === ThemeVariant.Dark) {
     document.documentElement.classList.add('dark-mode');
-    break;
-  case ThemeVariant.Midnight:
-    document.documentElement.classList.add('midnight');
-    break;
-  case ThemeVariant.Auto:
-  case ThemeVariant.Light:
-    break;
   }
 };
 
 export const updateThemeControls = (themeVariant: ThemeVariant): void => {
+  const normalized = normalizeThemeVariant(themeVariant);
   document.querySelectorAll<HTMLElement>('[data-current-theme]')
     .forEach(control => {
-      control.dataset.currentTheme = String(themeVariant);
+      control.dataset.currentTheme = String(normalized);
     });
 };
 
 export const getAppTheme = (): AppTheme => {
   const classes = document.documentElement.classList;
-  if (classes.contains('midnight')) {
-    return AppTheme.Midnight;
-  }
-  if (classes.contains('dark-mode')) {
+  // Midnight is legacy-only; normalize any stale class to Dark.
+  if (classes.contains('midnight') || classes.contains('dark-mode')) {
     return AppTheme.Dark;
   }
   return AppTheme.Light;
@@ -66,8 +72,6 @@ export const isDarkTheme = (): boolean => {
 
 export const getAgGridTheme = (): string => {
   switch (getAppTheme()) {
-  case AppTheme.Midnight:
-    return 'ag-theme-quartz-dark';
   case AppTheme.Dark:
     return 'ag-theme-alpine-dark';
   case AppTheme.Light:

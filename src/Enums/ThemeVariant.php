@@ -24,7 +24,7 @@ enum ThemeVariant: int
     {
         return match ($this) {
             self::Dark => 'dark-mode',
-            self::Midnight => 'midnight',
+            self::Midnight => 'dark-mode',
             default => '',
         };
     }

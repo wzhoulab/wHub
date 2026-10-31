@@ -9,7 +9,7 @@
   --hub-footer-credit-link: #303c73;
 }
 
-:is(.dark-mode, .midnight) {
+.dark-mode {
   --hub-footer-credit-link: #555f8c;
   --hub-page-bg: #1e1e1e;
 }

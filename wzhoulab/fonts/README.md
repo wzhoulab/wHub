@@ -1,0 +1,18 @@
+# Typography assets
+
+The UI stack is `'Lato', 'Noto Sans SC', sans-serif`:
+
+- **Lato** (Latin/digits): the existing locally served WOFF2 files in
+  `web/assets/fonts/lato-*.woff2`; licence text in
+  `web/assets/fonts/Lato-OFL.txt` (SIL OFL 1.1).
+- **Noto Sans SC** (Chinese): self-hosted variable WOFF2 subsets in
+  `web/assets/fonts/notosanssc/`, generated from Google Fonts
+  `Noto+Sans+SC:wght@100..900` (v41). The 101 `@font-face` blocks carry
+  `unicode-range` values, so browsers download only the subsets needed for
+  rendered text. No font CDN is used at runtime. Licence text in
+  `web/assets/fonts/notosanssc/OFL.txt` (SIL OFL 1.1; upstream Noto CJK
+  copyright notices included).
+- The generated CSS lives in `src/scss/_notosanssc.scss`; the shared UI
+  stack and AG Grid font variable live in `src/scss/_wzhoulab.scss`.
+- User-authored rich text, code, sequences and editors keep their explicit
+  font-family declarations; the UI stack is not applied with `!important`.

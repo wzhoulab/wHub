@@ -27,7 +27,7 @@
   --hub-notification-dot: #e6614c;
 }
 
-:is(.dark-mode, .midnight) {
+.dark-mode {
   --hub-flyout-bg: #1e1e1e;
   --hub-flyout-fg: #fff;
   --hub-flyout-muted: #c9c9c9;
@@ -383,7 +383,7 @@
   }
 
   // Both empty-state labels ("Search" / "Browse by category") use one muted
-  // tone per theme: #5f6368 on light surfaces, #bfbfbf in dark/midnight.
+  // tone per theme: #5f6368 on light surfaces, #bfbfbf in dark.
   .dropdown-item.form-inline .form-control::placeholder,
   .navbar-category-picker .ts-control input::placeholder {
     color: var(--hub-flyout-placeholder);

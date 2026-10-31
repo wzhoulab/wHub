@@ -11,23 +11,25 @@
  * See: wzhoulab/docs/01-baseline.md
  */
 
-/* Dark grey navbar in every theme, including dark and midnight. */
+/* Dark grey navbar in every theme. */
 :root,
-.dark-mode,
-.midnight {
+.dark-mode {
   --nav-bg: #4d4c4c;
 }
 
 /* Warm off-white page background in light mode only. */
-:root:not(.dark-mode):not(.midnight) {
+:root:not(.dark-mode) {
   --mainbackground: #f4f3ee;
 }
 
-/* CJK-first stack for AG Grid and for the rest of the interface. */
+/* Shared UI stack: Lato for Latin/digits, Noto Sans SC for Chinese. */
 :root {
-  --ag-font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif;
+  --ui-font-family: 'Lato', 'Noto Sans SC', sans-serif;
+  --ag-font-family: var(--ui-font-family);
 }
 
+/* Set the UI default without forcing user-authored rich text, code or
+   sequences; those retain their explicit font-family declarations. */
 body,
 #container,
 .real-container,
@@ -43,12 +45,7 @@ h3,
 h4,
 h5,
 h6,
-p,
-li,
-td,
-th,
 label,
-a,
 button,
 input,
 select,
@@ -59,5 +56,5 @@ textarea,
 .nav-tabs .nav-link,
 .modal-title,
 .table {
-  font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif !important;
+  font-family: var(--ui-font-family);
 }

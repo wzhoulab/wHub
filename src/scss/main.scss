@@ -104,6 +104,9 @@
   src: url('fonts/lato-black-italic.woff2') format('woff2');
 }
 
+/* Chinese fallback, self-hosted; see _notosanssc.scss and its OFL notice. */
+@include meta.load-css('notosanssc');
+
 :root {
   --navbar-height: 0;
   --toolbar-height: 0;
@@ -140,7 +143,7 @@ body::before {
 
 /* this is the big white thing that holds everything */
 #container {
-  font: 100% 'Lato', Verdana, Arial, Helvetica, sans-serif;
+  font: 100% 'Lato', 'Noto Sans SC', sans-serif;
   font-weight: 400;
   padding: 0;
 }
@@ -201,7 +204,7 @@ select:not([multiple]) {
   color: var(--strongest);
 }
 
-:is(.dark-mode, .midnight) {
+.dark-mode {
   :where(input, textarea).form-control:read-only,
   .form-control:disabled {
     background-color: var(--firstlevel);
@@ -238,8 +241,8 @@ select:not([multiple]) {
 
 .logo-dark { display: none; }
 
-:is(.dark-mode, .midnight) .logo-dark { display: block; }
-:is(.dark-mode, .midnight) .logo-light { display: none; }
+.dark-mode .logo-dark { display: block; }
+.dark-mode .logo-light { display: none; }
 
 /* prevent the caret from being too close from text */
 /* stylelint-disable-next-line selector-no-qualifying-type */
@@ -482,7 +485,7 @@ button:disabled {
   border-radius: 5px;
   color: var(--primary-fg);
   display: inline-block;
-  font-family: sans-serif;
+  font-family: var(--ui-font-family);
   font-size: 10px;
   font-weight: bold;
   line-height: 80%;
@@ -1130,7 +1133,7 @@ the form-control fails to do that so we do the border ourselves */
   border: 1px solid transparent;
   border-radius: 5px;
   color: var(--mediumstrong);
-  font: bold 80% Verdana, Arial, Helvetica, sans-serif;
+  font: bold 80% var(--ui-font-family);
   padding: 2px 5px;
 
   &:hover {

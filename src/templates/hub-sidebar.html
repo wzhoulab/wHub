@@ -2,9 +2,9 @@
 {# The existing gettext key includes an ellipsis; the rail label omits it. #}
 {% set createNewLabel = 'Create new...'|trans|replace({'...': '', '…': ''})|trim %}
 <nav aria-label='{{ 'Main menu'|trans }}' id='main-navbar' class='hub-sidebar'>
-  <a class='hub-sidebar-brand' href='dashboard.php' aria-label='{{ 'Go to dashboard'|trans }}' title='wzhoulabHUB'>
+  <a class='hub-sidebar-brand' href='dashboard.php' aria-label='{{ 'Go to dashboard'|trans }}' title='wHub'>
     <span class='hub-sidebar-emblem' aria-hidden='true'></span>
-    <span class='hub-sidebar-brand-name'>wzhoulabHUB</span>
+    <span class='hub-sidebar-brand-name'>wHub</span>
   </a>
 
   {% if App.Session.has('is_auth') %}
