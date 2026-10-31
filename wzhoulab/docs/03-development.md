@@ -16,7 +16,7 @@ instance.
 ## 2. First start
 
 ```bash
-cd /home/yangeforever/Lab_Software_Development/HUB
+cd /home/yangeforever/Lab_Software_Development/wHub
 ./wzhoulab/dev/init.sh
 ```
 

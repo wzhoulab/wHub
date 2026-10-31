@@ -70,7 +70,7 @@ Restoring over the live instance is destructive and requires explicit approval.
 The safe pattern is to restore into a **new** database/container first:
 
 ```bash
-cd /home/yangeforever/Lab_Software_Development/HUB
+cd /home/yangeforever/Lab_Software_Development/wHub
 BK=.backups/stage0-20261026T232946
 
 # 1. New, isolated MySQL container (no host port, no live network)
