@@ -24,7 +24,7 @@
   --hub-flyout-active-fg: #fff;
   --hub-flyout-unread-bg: #eef2fb;
   --hub-flyout-shadow: rgba(12, 24, 53, 0.24);
-  --hub-notification-dot: #e6614c;
+  --hub-notification-dot: #e14d50;
 }
 
 .dark-mode {
@@ -272,16 +272,18 @@
 #main-navbar #navbarNotifDropdown.notif-active {
   position: relative;
 
+  /* Keep the dot attached to the icon's top-right corner in both the
+     collapsed rail and the expanded menu (the button grows to the right). */
   &::after {
     background-color: var(--hub-notification-dot);
-    border: 2px solid var(--hub-sidebar-bg);
+    border: 0;
     border-radius: 50%;
     content: '';
-    height: 8px;
+    height: 10px;
+    left: 30px;
     position: absolute;
-    right: 10px;
-    top: 10px;
-    width: 8px;
+    top: 8px;
+    width: 10px;
   }
 }
 
@@ -443,24 +445,27 @@
   }
 
   .hub-notif-count {
-    color: var(--hub-flyout-muted);
-    font-size: 0.8rem;
+    color: var(--hub-flyout-fg);
+    font-size: 0.875rem;
+    line-height: 1.5;
   }
 
   .hub-notif-read-all {
     align-items: center;
     background: none;
     border: 0;
-    color: var(--hub-flyout-muted);
+    color: var(--hub-flyout-fg);
     cursor: pointer;
     display: flex;
     height: 24px;
     justify-content: center;
-    padding: 4px;
+    padding: 3px;
+    position: relative;
     width: 24px;
 
-    &:hover:not(:disabled) {
-      color: var(--hub-flyout-fg);
+    &:hover:not(:disabled),
+    &:focus-visible {
+      color: var(--hub-flyout-active-bg);
     }
 
     &:disabled {
@@ -469,11 +474,41 @@
     }
 
     .hub-flyout-icon {
-      flex: 0 0 16px;
-      height: 16px;
+      flex: 0 0 18px;
+      height: 18px;
       margin-right: 0;
-      width: 16px;
+      width: 18px;
     }
+  }
+
+  /* Same tooltip treatment as the bottom-right utility toolbar, anchored at
+     the top-right of the notification flyout and emerging from that corner. */
+  .hub-notif-tooltip {
+    background-color: #1e1e1e;
+    border: 1px solid rgb(255 255 255 / 16%);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+    color: var(--chrome-fg);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    opacity: 0;
+    padding: 6px 10px;
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    transform: translate(4px, -4px);
+    transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s ease;
+    visibility: hidden;
+    white-space: nowrap;
+    z-index: 2;
+  }
+
+  .hub-notif-read-all:hover .hub-notif-tooltip,
+  .hub-notif-read-all:focus-visible .hub-notif-tooltip {
+    opacity: 1;
+    transform: translate(0, 0);
+    visibility: visible;
   }
 
   .ts-control {
