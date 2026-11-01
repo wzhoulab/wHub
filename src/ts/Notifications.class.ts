@@ -208,6 +208,9 @@ export class Notification {
       if (!response.ok) {
         throw new Error(`Could not persist notification (HTTP ${response.status})`);
       }
+      // Refresh the server-rendered inbox fragment so the red dot/header/list
+      // reflect the record that was just stored.
+      window.dispatchEvent(new CustomEvent('hub-notification-stored'));
     }).catch((error) => {
       // Retry on a later event, but never loop on this one.
       this.persistedAt.delete(key);

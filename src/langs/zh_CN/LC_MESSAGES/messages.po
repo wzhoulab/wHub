@@ -6908,3 +6908,7 @@ msgstr "%d 条未读"
 #: src/templates/hub-sidebar.html
 msgid "Mark all as read"
 msgstr "全部标为已读"
+
+#: src/templates/hub-sidebar.html
+msgid "View all notifications"
+msgstr "查看全部通知"

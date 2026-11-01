@@ -1525,6 +1525,23 @@ on('mark-all-notif-read', () => {
     .catch(() => reloadElements(['navbarNotifDiv'], true));
 });
 
+// A persisted warning/error was created by the toast layer: refresh the
+// server-rendered notification fragment so the dot/header/list update without
+// navigating. Debounce bursts into one fragment request.
+let notificationRefreshTimer: number | undefined;
+window.addEventListener('hub-notification-stored', () => {
+  if (!document.getElementById('navbarNotifDiv')) {
+    return;
+  }
+  if (notificationRefreshTimer !== undefined) {
+    window.clearTimeout(notificationRefreshTimer);
+  }
+  notificationRefreshTimer = window.setTimeout(() => {
+    notificationRefreshTimer = undefined;
+    void reloadElements(['navbarNotifDiv'], true);
+  }, 150);
+});
+
 // CREATE EXPERIMENT, TEMPLATE or DATABASE item: main create button in top right
 on('create-entity', async (el: HTMLElement, event: Event) => {
   event.preventDefault();

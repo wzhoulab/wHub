@@ -605,3 +605,18 @@
 .side-panel {
   left: var(--hub-sidebar-width);
 }
+
+/* Notification history page: the same records as the flyout, without the
+   latest-10 limit, so older persisted alerts remain reachable. */
+.notification-history-item {
+  border-bottom: 1px solid var(--hub-flyout-border);
+  padding: 1rem;
+
+  &[data-ack='0'] {
+    background-color: var(--hub-flyout-unread-bg);
+  }
+
+  &:first-child {
+    border-top: 0;
+  }
+}

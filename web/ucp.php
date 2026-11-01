@@ -20,9 +20,11 @@ use Elabftw\Models\ExperimentsCategories;
 use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\TeamGroups;
+use Elabftw\Models\Notifications\UserNotifications;
 use Elabftw\Models\TeamTags;
 use Elabftw\Services\MfaHelper;
 use Exception;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 use function _;
@@ -41,6 +43,10 @@ try {
 
     $TeamGroups = new TeamGroups($App->Users);
     $TeamTags = new TeamTags($App->Users);
+    $Notifications = new UserNotifications($App->Users);
+    $notificationsHistoryArr = $Notifications->readAll(
+        $Notifications->getQueryParams(new InputBag(array('limit' => 1000))),
+    );
 
     $Category = new ExperimentsCategories($App->Teams);
     $Status = new ExperimentsStatus($App->Teams);
@@ -112,6 +118,7 @@ try {
         'mfaNewSecret' => $mfaNewSecret,
         'scopedTeamgroupsArr' => $TeamGroups->readScopedTeamgroups(),
         'notificationsSettings' => $notificationsSettings,
+        'notificationsHistoryArr' => $notificationsHistoryArr,
         'pageTitle' => _('Settings'),
         'passwordInputHelp' => $passwordComplexity->toHuman(),
         'passwordInputPattern' => $passwordComplexity->toPattern(),

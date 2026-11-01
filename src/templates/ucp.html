@@ -574,6 +574,19 @@
       <hr>
     {% endfor %}
   </div>
+
+  <h2 class='p-2 pl-3 section-title mb-3' id='notificationHistory'>{{ 'Notifications'|trans }}</h2>
+  <div class='pl-3 mb-4'>
+    <div class='notification-history'>
+      {% if notificationsHistoryArr %}
+        {% for notif in notificationsHistoryArr %}
+          <div class='notification-history-item' data-ack='{{ notif.is_ack }}'>{{ notif|notifWeb }}</div>
+        {% endfor %}
+      {% else %}
+        <p class='text-muted p-3'>{{ 'No new notifications to show.'|trans }}</p>
+      {% endif %}
+    </div>
+  </div>
 </div>
 
   {# TAB 5 - APPEARANCE SETTINGS #}

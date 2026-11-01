@@ -208,7 +208,7 @@
       {# 8. Notifications #}
       {% if not App.isAnonymous() %}
         <li class='hub-nav-entry' id='navbarNotifDiv'>
-          {% set unreadCount = App.notifsArr|filter(n => n.is_ack == 0)|length %}
+          {% set unreadCount = App.notifsUnreadCount %}
           {% set hasUnread = unreadCount > 0 %}
           <button type='button' id='navbarNotifDropdown'
             class='hub-nav-item hub-nav-trigger {{ hasUnread ? 'notif-active' }}'
@@ -232,6 +232,7 @@
                 <div class='notification p-3' data-ack='{{ notif.is_ack }}'>{{ notif|notifWeb }}</div>
               {% endfor %}
               <div class='dropdown-divider'></div>
+              <a href='ucp.php?tab=4#notificationHistory' class='dropdown-item'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-inbox'></use></svg>{{ 'View all notifications'|trans }}</a>
               <button type='button' class='dropdown-item hover-danger' data-userid='{{ App.Users.userData.userid }}' data-action='destroy-notif'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Clear all'|trans }}</button>
             {% else %}
               <div class='notification p-3'>{{ 'No new notifications to show.'|trans }}</div>

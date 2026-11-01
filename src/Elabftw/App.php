@@ -61,6 +61,8 @@ final class App
     /** @psalm-suppress PossiblyUnusedProperty this property is used in twig templates */
     public array $notifsArr = array();
 
+    public int $notifsUnreadCount = 0;
+
     public array $experimentsCategoryArr = array();
 
     public array $itemsCategoryArr = array();
@@ -293,6 +295,7 @@ final class App
         $this->Users = $users;
         $Notifications = new UserNotifications($this->Users);
         $this->notifsArr = $Notifications->readAll();
+        $this->notifsUnreadCount = $Notifications->countUnread();
     }
 
     /**
