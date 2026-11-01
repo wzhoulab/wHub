@@ -168,6 +168,9 @@ if (sidebar?.classList.contains('hub-sidebar')) {
         VIEWPORT_MARGIN,
         Math.round(window.innerHeight - triggerRect.bottom),
       );
+      // The flyout's bottom edge sits at the trigger's bottom. Reserve the
+      // viewport margin above it so a long list cannot push the header offscreen.
+      flyout.style.maxHeight = `${Math.max(0, Math.round(triggerRect.bottom - VIEWPORT_MARGIN))}px`;
       flyout.style.top = 'auto';
       flyout.style.bottom = `${bottom}px`;
       return;

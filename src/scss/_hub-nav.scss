@@ -439,9 +439,32 @@
     }
   }
 
+  &.hub-notif-flyout.is-open {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .hub-notif-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .hub-notif-footer {
+    border-top: 1px solid var(--hub-flyout-border);
+    flex: 0 0 auto;
+  }
+
+  .hub-notif-row {
+    padding: 0.6rem 1rem;
+  }
+
   .hub-notif-header {
     align-items: center;
     display: flex;
+    flex: 0 0 auto;
     justify-content: space-between;
     padding: 0.75rem;
   }

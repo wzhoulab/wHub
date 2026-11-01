@@ -218,7 +218,7 @@
             <span class='hub-nav-label' aria-hidden='true'>{{ 'Notifications'|trans }}</span>
             <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
           </button>
-          <div class='dropdown-menu hub-flyout' id='navbar-notif-dropdown' role='region'
+          <div class='dropdown-menu hub-flyout hub-notif-flyout' id='navbar-notif-dropdown' role='region'
             aria-labelledby='navbarNotifDropdown' hidden>
             <div class='hub-notif-header'>
               <span class='hub-notif-count'>{{ '%d unread'|trans|format(unreadCount) }}</span>
@@ -227,17 +227,22 @@
                 <span class='hub-notif-tooltip' aria-hidden='true'>{{ 'Mark all as read'|trans }}</span>
               </button>
             </div>
-            {% if App.notifsArr %}
-              {% for notif in App.notifsArr %}
-                <div class='notification p-3' data-ack='{{ notif.is_ack }}'>{{ notif|notifWeb }}</div>
-              {% endfor %}
-              <div class='dropdown-divider'></div>
-              <a href='ucp.php?tab=4#notificationHistory' class='dropdown-item'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-inbox'></use></svg>{{ 'View all notifications'|trans }}</a>
-              <button type='button' class='dropdown-item hover-danger' data-userid='{{ App.Users.userData.userid }}' data-action='destroy-notif'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Clear all'|trans }}</button>
-            {% else %}
-              <div class='notification p-3'>{{ 'No new notifications to show.'|trans }}</div>
-            {% endif %}
-            <a href='/ucp.php?tab=4' class='dropdown-item'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-sliders-horizontal'></use></svg>{{ 'Notifications settings'|trans }}</a>
+            <div class='hub-notif-list'>
+              {% if App.notifsArr %}
+                {% for notif in App.notifsArr %}
+                  <div class='notification hub-notif-row' data-ack='{{ notif.is_ack }}'>{{ notif|notifWeb }}</div>
+                {% endfor %}
+              {% else %}
+                <div class='notification hub-notif-row'>{{ 'No new notifications to show.'|trans }}</div>
+              {% endif %}
+            </div>
+            <div class='hub-notif-footer'>
+              {% if App.notifsArr %}
+                <a href='ucp.php?tab=4#notificationHistory' class='dropdown-item'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-inbox'></use></svg>{{ 'View all notifications'|trans }}</a>
+                <button type='button' class='dropdown-item hover-danger' data-userid='{{ App.Users.userData.userid }}' data-action='destroy-notif'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Clear all'|trans }}</button>
+              {% endif %}
+              <a href='/ucp.php?tab=4' class='dropdown-item'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-sliders-horizontal'></use></svg>{{ 'Notifications settings'|trans }}</a>
+            </div>
           </div>
         </li>
       {% endif %}
