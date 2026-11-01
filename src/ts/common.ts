@@ -1502,7 +1502,9 @@ if (logoutMessageDiv  && localStorage.getItem('logout_msg')) {
 
 on('ack-notif', (el: HTMLElement) => {
   if (el.parentElement.dataset.ack === '0') {
-    ApiC.patch(`${Model.User}/me/${Model.Notification}/${el.dataset.id}`).then(() => {
+    // Acknowledging one message is not a settings save; do not show the
+    // generic Saved toast.
+    ApiC.patch(`${Model.User}/me/${Model.Notification}/${el.dataset.id}`, { is_ack: 1, notifOnSaved: 0 }).then(() => {
       if (el.dataset.href) {
         window.location.href = el.dataset.href;
       } else {
