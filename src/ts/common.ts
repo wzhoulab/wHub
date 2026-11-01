@@ -1516,7 +1516,7 @@ on('ack-notif', (el: HTMLElement) => {
   }
 });
 
-on('destroy-notif', () => ApiC.delete(`${Model.User}/me/${Model.Notification}`).then(() => reloadElements(['navbarNotifDiv'])));
+on('destroy-notif', () => ApiC.delete(`${Model.User}/me/${Model.Notification}`, { notifOnSaved: 0 }).then(() => reloadElements(['navbarNotifDiv'])));
 
 // Mark all currently unread notifications as read; records are preserved.
 on('mark-all-notif-read', () => {
