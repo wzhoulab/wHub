@@ -18,6 +18,13 @@ enum NotificationType {
 
 const FLASH_PREFIX = 'flash_';
 
+// A success toast has a 3.5 s total lifetime. When another notification is
+// already waiting, the visible one is cut to half of that lifetime so the
+// queue can show the next notification in the same top-right slot.
+const SUCCESS_LIFETIME_MS = 3500;
+const SUCCESS_SHORT_LIFETIME_MS = 1750;
+const TOAST_EXIT_MS = 200;
+
 type I18nOptions = Record<string, string | number | boolean>;
 
 /**
@@ -29,6 +36,14 @@ type I18nOptions = Record<string, string | number | boolean>;
  * - 'Random sentence' => 'Random sentence' (if not found in i18n catalog)
  */
 export class Notification {
+  private activeOverlay: HTMLElement | null = null;
+
+  private queue: Array<{ message: string; type: NotificationType }> = [];
+
+  private successTimer: number | null = null;
+
+  private successStartedAt = 0;
+
   // default value: 'Saved'
   public success(msg: string = 'saved', options?: I18nOptions): void {
     const translated = i18next.t(msg, options);
@@ -77,7 +92,21 @@ export class Notification {
   }
 
   private notify(message: string, type: NotificationType): void {
-    // add a container to hold all overlays, allow stacking
+    // Only one toast is visible at a time; further notifications wait in the
+    // queue and reuse the same top-right position once the current one leaves.
+    if (this.activeOverlay !== null) {
+      this.queue.push({ message, type });
+      if (this.activeOverlay.classList.contains('overlay-success')
+        && !this.activeOverlay.classList.contains('overlay-closing')) {
+        this.accelerateSuccess(this.activeOverlay);
+      }
+      return;
+    }
+    this.present(message, type);
+  }
+
+  private present(message: string, type: NotificationType): void {
+    // add a container to hold all overlays
     let container = document.getElementById('overlay-container');
     if (!container) {
       container = document.createElement('div');
@@ -88,26 +117,106 @@ export class Notification {
     // create overlay
     const overlay = document.createElement('div');
     overlay.classList.add('overlay', `overlay-${type}`);
-    const closeEl = document.createElement('span');
-    const closeIcon = document.createElement('i');
-    if (type === NotificationType.Success) {
-      // success gets removed on animation end
-      overlay.addEventListener('animationend', () => {
-        overlay.remove();
-      });
-    } else { // warning and error get a button to close them
-      closeEl.classList.add('clickable', 'ml-3', 'float-right');
-      closeIcon.classList.add('fas', 'fa-xmark');
-      closeEl.append(closeIcon);
-      closeEl.addEventListener('click', () => overlay.remove());
-    }
+    this.activeOverlay = overlay;
+
+    // A type icon keeps success/warning/error distinguishable now that all
+    // three share the brand background; the message text still carries the
+    // actual content for assistive technology.
+    const iconWrap = document.createElement('span');
+    iconWrap.classList.add('overlay-icon');
+    iconWrap.setAttribute('aria-hidden', 'true');
+    const icon = document.createElement('i');
+    icon.classList.add('fas', this.iconFor(type));
+    iconWrap.append(icon);
+
     // create overlay content
     const p = document.createElement('p');
     // "status" role: see WCAG2.1 4.1.3
     p.role = 'status';
     p.innerText = message;
-    overlay.appendChild(p);
-    p.appendChild(closeEl);
+
+    overlay.append(iconWrap, p);
+
+    if (type === NotificationType.Success) {
+      // success is removed by its lifecycle timer, not by the entrance animation
+      this.successStartedAt = performance.now();
+      // If other notifications are already waiting, this toast only gets half
+      // its normal lifetime so the queue keeps moving.
+      const lifetime = this.queue.length === 0 ? SUCCESS_LIFETIME_MS : SUCCESS_SHORT_LIFETIME_MS;
+      this.successTimer = window.setTimeout(() => this.beginExit(overlay), lifetime - TOAST_EXIT_MS);
+    } else { // warning and error get a keyboard-accessible close button
+      const closeEl = document.createElement('button');
+      closeEl.type = 'button';
+      closeEl.classList.add('overlay-close');
+      closeEl.setAttribute('aria-label', i18next.t('Close'));
+      const closeIcon = document.createElement('i');
+      closeIcon.classList.add('fas', 'fa-xmark');
+      closeIcon.setAttribute('aria-hidden', 'true');
+      closeEl.append(closeIcon);
+      closeEl.addEventListener('click', () => this.beginExit(overlay));
+      overlay.append(closeEl);
+    }
+
     container.appendChild(overlay);
+  }
+
+  /** Shorten the visible success toast to half its lifetime when one is waiting. */
+  private accelerateSuccess(overlay: HTMLElement): void {
+    if (this.successTimer !== null) {
+      window.clearTimeout(this.successTimer);
+      this.successTimer = null;
+    }
+    const untilExit = this.successStartedAt + SUCCESS_SHORT_LIFETIME_MS - TOAST_EXIT_MS - performance.now();
+    this.successTimer = window.setTimeout(() => this.beginExit(overlay), Math.max(0, untilExit));
+  }
+
+  /** Slide a toast out, then remove it and show the next queued notification. */
+  private beginExit(overlay: HTMLElement): void {
+    if (this.successTimer !== null) {
+      window.clearTimeout(this.successTimer);
+      this.successTimer = null;
+    }
+    if (overlay.classList.contains('overlay-closing')) {
+      return;
+    }
+    overlay.classList.add('overlay-closing');
+    let removed = false;
+    const finish = (): void => {
+      if (removed) {
+        return;
+      }
+      removed = true;
+      if (this.activeOverlay === overlay) {
+        this.activeOverlay = null;
+      }
+      overlay.remove();
+      this.showNext();
+    };
+    overlay.addEventListener('animationend', finish, { once: true });
+    // Fallback in case a very short or disabled animation emits no event.
+    window.setTimeout(finish, TOAST_EXIT_MS + 200);
+  }
+
+  private showNext(): void {
+    if (this.activeOverlay !== null) {
+      return;
+    }
+    const next = this.queue.shift();
+    if (next === undefined) {
+      return;
+    }
+    this.present(next.message, next.type);
+  }
+
+  /** Font Awesome icon that marks the notification type. */
+  private iconFor(type: NotificationType): string {
+    switch (type) {
+    case NotificationType.Success:
+      return 'fa-circle-check';
+    case NotificationType.Warning:
+      return 'fa-triangle-exclamation';
+    default:
+      return 'fa-circle-exclamation';
+    }
   }
 }

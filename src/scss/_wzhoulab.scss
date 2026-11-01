@@ -127,3 +127,168 @@ h3.togglable-section-title {
     font-size: 16px;
   }
 }
+
+/* ------------------------------------------------------------------------- *
+ * Stage 2C: global transient toast notifications.
+ *
+ * The existing #overlay-container / .overlay mechanism is reused; only its
+ * placement, brand colours and motion change. One toast is visible at a time:
+ * a waiting notification shortens the visible success toast to half its
+ * lifetime, then takes the same top-right slot. Warning and error stay
+ * manually dismissible.
+ * ------------------------------------------------------------------------- */
+
+@keyframes wzhoulab-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(100% + 16px));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes wzhoulab-toast-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(calc(100% + 16px));
+  }
+}
+
+@keyframes wzhoulab-toast-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wzhoulab-toast-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* Top-right viewport placement, stacked top to bottom. */
+#overlay-container {
+  align-items: flex-end;
+  gap: 9px;
+  left: auto;
+  max-width: min(420px, calc(100vw - 32px));
+  pointer-events: none;
+  right: 16px;
+  top: 16px;
+}
+
+/* Solid brand surface shared by success, warning and error. */
+#overlay-container .overlay {
+  align-items: center;
+  background-color: #303c73;
+  border-radius: 5px;
+  color: rgb(255 255 255);
+  display: flex;
+  font-size: 15px;
+  gap: 10px;
+  line-height: 1.4;
+  max-width: 100%;
+  opacity: 1;
+  padding: 10px 14px;
+  pointer-events: auto;
+  z-index: 19850;
+}
+
+#overlay-container .overlay p {
+  color: rgb(255 255 255);
+  flex: 1 1 auto;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#overlay-container .overlay-icon {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+#overlay-container .overlay-icon i {
+  color: rgb(255 255 255);
+  font-size: 16px;
+}
+
+#overlay-container .overlay-close {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: rgb(255 255 255);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font-size: 16px;
+  justify-content: center;
+  line-height: 1;
+  margin: 0 0 0 4px;
+  opacity: 0.85;
+  padding: 2px;
+}
+
+#overlay-container .overlay-close i {
+  color: rgb(255 255 255);
+}
+
+#overlay-container .overlay-close:hover,
+#overlay-container .overlay-close:focus-visible {
+  opacity: 1;
+  outline: 2px solid rgb(255 255 255 / 70%);
+  outline-offset: 2px;
+}
+
+/* Entrance/exit motion from beyond the right viewport edge. */
+#overlay-container .overlay-success {
+  animation: wzhoulab-toast-in 220ms ease-out forwards;
+}
+
+#overlay-container .overlay-error,
+#overlay-container .overlay-warning {
+  animation: wzhoulab-toast-in 220ms ease-out forwards;
+}
+
+#overlay-container .overlay.overlay-closing {
+  animation: wzhoulab-toast-out 200ms ease-in forwards;
+}
+
+/* Keep the messages and dismissal behavior, remove movement on request. */
+@media (prefers-reduced-motion: reduce) {
+  #overlay-container .overlay-success {
+    animation: wzhoulab-toast-fade-in 1ms linear forwards;
+  }
+
+  #overlay-container .overlay-error,
+  #overlay-container .overlay-warning {
+    animation: wzhoulab-toast-fade-in 1ms linear forwards;
+  }
+
+  #overlay-container .overlay.overlay-closing {
+    animation: wzhoulab-toast-fade-out 1ms linear forwards;
+  }
+}
+
+@media (max-width: 576px) {
+  #overlay-container {
+    max-width: calc(100vw - 24px);
+    right: 12px;
+    top: 12px;
+  }
+}
