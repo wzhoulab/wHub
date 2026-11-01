@@ -422,7 +422,9 @@
     color: var(--hub-flyout-muted);
 
     // The first entry has nothing above it, so its separator (including the
-    // single empty-state message) would be a stray line.
+    // single empty-state message) would be a stray line. The unread header is
+    // also an immediate sibling, so suppress the line for the first entry
+    // after it as well.
     &:first-child {
       border-top: 0;
     }
@@ -442,6 +444,10 @@
     display: flex;
     justify-content: space-between;
     padding: 0.75rem;
+  }
+
+  .hub-notif-header + .notification {
+    border-top: 0;
   }
 
   .hub-notif-count {

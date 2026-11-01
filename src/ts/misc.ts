@@ -519,7 +519,14 @@ function reloadTomSelects(ts: Element): void {
   }
 }
 
-export async function reloadElements(elementIds: string[]): Promise<void> {
+export async function reloadElements(elementIds: string[], preserveOpenFlyout = false): Promise<void> {
+  // Capture this before the async fetch/DOM replacement; the update itself
+  // removes the currently open flyout when the notification fragment is
+  // replaced, but pointer actions inside it should keep the menu open.
+  const openFlyout = preserveOpenFlyout
+    ? document.querySelector<HTMLElement>('.hub-flyout.is-open')
+    : null;
+  const preserveFlyoutId = openFlyout?.id ?? null;
   elementIds = elementIds.filter((elementId: string): boolean => {
     if (!document.getElementById(elementId)) {
       console.warn(`Could not find element with id ${elementId} to reload!`);
@@ -554,6 +561,9 @@ export async function reloadElements(elementIds: string[]): Promise<void> {
     currentElement.querySelectorAll('[data-tom-select="1"]').forEach(ts => reloadTomSelects(ts));
     listenTrigger(elementId);
   });
+  if (preserveFlyoutId) {
+    window.dispatchEvent(new CustomEvent('hub-flyout-reopen', { detail: { flyoutId: preserveFlyoutId } }));
+  }
   (new TableSorting()).init();
   makeSortableGreatAgain();
   makeMalleableColumnsGreatAgain();

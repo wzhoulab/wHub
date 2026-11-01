@@ -36,6 +36,10 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   let activeTrigger: HTMLElement | null = null;
   let keyboardMode = false;
   let composing = false;
+  // A fragment reload can remove the flyout under the pointer. Hold it open
+  // until the pointer actually moves, so a shrinking Clear all state does not
+  // dismiss the menu on its own.
+  let keepFlyoutOpenUntilPointerMove = false;
 
   const clearExpandTimer = (): void => {
     if (expandTimer !== undefined) {
@@ -225,6 +229,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   };
 
   const closeFlyout = (restoreFocus = false): void => {
+    keepFlyoutOpenUntilPointerMove = false;
     clearFlyoutCloseTimer();
     const flyout = currentFlyout();
     const focusWasInFlyout = flyout?.contains(document.activeElement) ?? false;
@@ -250,7 +255,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   const scheduleCollapse = (): void => {
     clearCollapseTimer();
     collapseTimer = window.setTimeout(() => {
-      if (isPointerInside() || isSearchFieldFocused() || (composing && isFocusInside()) || (keyboardMode && isFocusInside())) {
+      if (keepFlyoutOpenUntilPointerMove || isPointerInside() || isSearchFieldFocused() || (composing && isFocusInside()) || (keyboardMode && isFocusInside())) {
         return;
       }
       closeFlyout();
@@ -265,7 +270,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   const scheduleFlyoutClose = (): void => {
     clearFlyoutCloseTimer();
     flyoutCloseTimer = window.setTimeout(() => {
-      if (!currentFlyout() || flyoutIsHovered() || isSearchFieldFocused() || (composing && isFocusInside())) {
+      if (keepFlyoutOpenUntilPointerMove || !currentFlyout() || flyoutIsHovered() || isSearchFieldFocused() || (composing && isFocusInside())) {
         return;
       }
       closeFlyout();
@@ -398,7 +403,7 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   });
 
   sidebar.addEventListener('pointerleave', (event: PointerEvent): void => {
-    if (event.pointerType === 'mouse') {
+    if (event.pointerType === 'mouse' && !keepFlyoutOpenUntilPointerMove) {
       clearExpandTimer();
       scheduleCollapse();
     }
@@ -439,6 +444,9 @@ if (sidebar?.classList.contains('hub-sidebar')) {
   });
 
   document.addEventListener('pointerout', (event: PointerEvent): void => {
+    if (keepFlyoutOpenUntilPointerMove) {
+      return;
+    }
     if (!isInFlyoutArea(event.target) || isInFlyoutArea(event.relatedTarget)) {
       return;
     }
@@ -446,8 +454,22 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     scheduleCollapse();
   });
 
+  // Release the post-reload hold only on a real pointer move. If that move
+  // leaves the flyout, fall back to the normal dismissal timers.
+  document.addEventListener('pointermove', (event: PointerEvent): void => {
+    if (!keepFlyoutOpenUntilPointerMove) {
+      return;
+    }
+    keepFlyoutOpenUntilPointerMove = false;
+    if (!isInFlyoutArea(event.target)) {
+      scheduleFlyoutClose();
+      scheduleCollapse();
+    }
+  });
+
   document.addEventListener('pointerdown', (event: PointerEvent): void => {
     keyboardMode = false;
+    keepFlyoutOpenUntilPointerMove = false;
     const target = event.target;
     if (!(target instanceof Element)) {
       return;
@@ -486,6 +508,29 @@ if (sidebar?.classList.contains('hub-sidebar')) {
     }
     closeFlyout(true);
   }, true);
+
+  // A fragment reload (mark all read / Clear all) replaces the flyout markup.
+  // Restore the same flyout when the reload started with the pointer inside
+  // it; normal pointer-leave/click-outside handlers then close it as usual.
+  window.addEventListener('hub-flyout-reopen', (event): void => {
+    const flyoutId = (event as CustomEvent<{ flyoutId?: string }>).detail?.flyoutId;
+    if (!flyoutId) {
+      return;
+    }
+    const trigger = sidebar.querySelector<HTMLElement>(`[data-hub-flyout][aria-controls="${flyoutId}"]`);
+    if (!trigger) {
+      return;
+    }
+    clearFlyoutCloseTimer();
+    clearCollapseTimer();
+    if (currentFlyout()) {
+      closeFlyout();
+    }
+    openFlyout(trigger);
+    // openFlyout() calls closeFlyout() internally, which resets the hold;
+    // arm it only after the restored flyout is visible.
+    keepFlyoutOpenUntilPointerMove = true;
+  });
 
   window.addEventListener('resize', (): void => {
     const flyout = currentFlyout();

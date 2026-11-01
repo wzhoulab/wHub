@@ -1516,13 +1516,13 @@ on('ack-notif', (el: HTMLElement) => {
   }
 });
 
-on('destroy-notif', () => ApiC.delete(`${Model.User}/me/${Model.Notification}`, { notifOnSaved: 0 }).then(() => reloadElements(['navbarNotifDiv'])));
+on('destroy-notif', () => ApiC.delete(`${Model.User}/me/${Model.Notification}`, { notifOnSaved: 0 }).then(() => reloadElements(['navbarNotifDiv'], true)));
 
 // Mark all currently unread notifications as read; records are preserved.
 on('mark-all-notif-read', () => {
   ApiC.patch(`${Model.User}/me/${Model.Notification}`, { is_ack: 1, notifOnSaved: 0 })
-    .then(() => reloadElements(['navbarNotifDiv']))
-    .catch(() => reloadElements(['navbarNotifDiv']));
+    .then(() => reloadElements(['navbarNotifDiv'], true))
+    .catch(() => reloadElements(['navbarNotifDiv'], true));
 });
 
 // CREATE EXPERIMENT, TEMPLATE or DATABASE item: main create button in top right
