@@ -6900,3 +6900,11 @@ msgstr "首页"
 #: src/templates/utility-toolbar.html
 msgid "Favorites"
 msgstr "收藏标签"
+
+#: src/templates/hub-sidebar.html
+msgid "%d unread"
+msgstr "%d 条未读"
+
+#: src/templates/hub-sidebar.html
+msgid "Mark all as read"
+msgstr "全部标为已读"

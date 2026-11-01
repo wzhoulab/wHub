@@ -134,8 +134,8 @@ h3.togglable-section-title {
  * The existing #overlay-container / .overlay mechanism is reused; only its
  * placement, brand colours and motion change. One toast is visible at a time:
  * a waiting notification shortens the visible success toast to half its
- * lifetime, then takes the same top-right slot. Warning and error stay
- * manually dismissible.
+ * lifetime, then takes the same top-right slot. Ordinary warning/error toasts
+ * auto-dismiss after 6 s and also expose a manual close control.
  * ------------------------------------------------------------------------- */
 
 @keyframes wzhoulab-toast-in {

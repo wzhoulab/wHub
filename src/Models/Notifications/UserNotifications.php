@@ -15,6 +15,7 @@ namespace Elabftw\Models\Notifications;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\Notifications;
+use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Models\AbstractRest;
 use Elabftw\Models\Users\Users;
@@ -22,7 +23,10 @@ use Elabftw\Traits\SetIdTrait;
 use Override;
 use PDO;
 
+use function in_array;
 use function json_decode;
+use function mb_substr;
+use function trim;
 use function sprintf;
 
 /**
@@ -89,7 +93,18 @@ final class UserNotifications extends AbstractRest
     public function patch(Action $action, array $params): array
     {
         $this->users->isSelfOrExplode();
-        $is_ack = BinaryValue::tryFrom((int) $params['is_ack']) ?? BinaryValue::True;
+        $is_ack = BinaryValue::tryFrom((int) ($params['is_ack'] ?? 1)) ?? BinaryValue::True;
+        // No id means the whole collection: mark all currently unread
+        // notifications of this user as read. Read records are untouched and
+        // nothing is ever deleted by this path.
+        if ($this->id === null) {
+            $sql = 'UPDATE notifications SET is_ack = :is_ack WHERE userid = :userid AND is_ack = 0';
+            $req = $this->Db->prepare($sql);
+            $req->bindParam(':userid', $this->userid, PDO::PARAM_INT);
+            $req->bindValue(':is_ack', $is_ack->value, PDO::PARAM_INT);
+            $this->Db->execute($req);
+            return $this->readAll();
+        }
         $sql = 'UPDATE notifications SET is_ack = :is_ack WHERE id = :id AND userid = :userid';
         $req = $this->Db->prepare($sql);
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);
@@ -97,6 +112,25 @@ final class UserNotifications extends AbstractRest
         $req->bindValue(':is_ack', $is_ack->value, PDO::PARAM_INT);
         $this->Db->execute($req);
         return $this->readOne();
+    }
+
+    #[Override]
+    public function postAction(Action $action, array $reqBody): int
+    {
+        $this->users->isSelfOrExplode();
+        if ($action !== Action::Create) {
+            throw new ImproperActionException('Invalid action for notifications.');
+        }
+        $message = trim((string) ($reqBody['message'] ?? ''));
+        if ($message === '') {
+            throw new ImproperActionException('A notification message is required.');
+        }
+        $message = mb_substr($message, 0, 500);
+        $type = (string) ($reqBody['type'] ?? 'warning');
+        if (!in_array($type, array('warning', 'error'), true)) {
+            $type = 'warning';
+        }
+        return (new ToastAlert($this->users, $message, $type))->create();
     }
 
     #[Override]

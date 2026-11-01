@@ -435,6 +435,47 @@
     }
   }
 
+  .hub-notif-header {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    padding: 0.75rem;
+  }
+
+  .hub-notif-count {
+    color: var(--hub-flyout-muted);
+    font-size: 0.8rem;
+  }
+
+  .hub-notif-read-all {
+    align-items: center;
+    background: none;
+    border: 0;
+    color: var(--hub-flyout-muted);
+    cursor: pointer;
+    display: flex;
+    height: 24px;
+    justify-content: center;
+    padding: 4px;
+    width: 24px;
+
+    &:hover:not(:disabled) {
+      color: var(--hub-flyout-fg);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    .hub-flyout-icon {
+      flex: 0 0 16px;
+      height: 16px;
+      margin-right: 0;
+      width: 16px;
+    }
+  }
+
   .ts-control {
     background-color: var(--hub-flyout-bg);
     border-color: var(--hub-flyout-border);

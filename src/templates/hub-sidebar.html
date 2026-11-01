@@ -220,12 +220,18 @@
           </button>
           <div class='dropdown-menu hub-flyout' id='navbar-notif-dropdown' role='region'
             aria-labelledby='navbarNotifDropdown' hidden>
+            <div class='hub-notif-header'>
+              <span class='hub-notif-count'>{{ '%d unread'|trans|format(unreadCount) }}</span>
+              <button type='button' class='hub-notif-read-all' data-action='mark-all-notif-read' aria-label='{{ 'Mark all as read'|trans }}' title='{{ 'Mark all as read'|trans }}' {{ unreadCount == 0 ? 'disabled' : '' }}>
+                <svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-eraser'></use></svg>
+              </button>
+            </div>
             {% if App.notifsArr %}
               {% for notif in App.notifsArr %}
                 <div class='notification p-3' data-ack='{{ notif.is_ack }}'>{{ notif|notifWeb }}</div>
               {% endfor %}
               <div class='dropdown-divider'></div>
-              <button type='button' class='dropdown-item hover-danger' data-userid='{{ App.Users.userData.userid }}' data-action='destroy-notif'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-eraser'></use></svg>{{ 'Clear all'|trans }}</button>
+              <button type='button' class='dropdown-item hover-danger' data-userid='{{ App.Users.userData.userid }}' data-action='destroy-notif'><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Clear all'|trans }}</button>
             {% else %}
               <div class='notification p-3'>{{ 'No new notifications to show.'|trans }}</div>
             {% endif %}

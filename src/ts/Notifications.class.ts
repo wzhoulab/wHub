@@ -18,11 +18,13 @@ enum NotificationType {
 
 const FLASH_PREFIX = 'flash_';
 
-// A success toast has a 3.5 s total lifetime. When another notification is
-// already waiting, the visible one is cut to half of that lifetime so the
-// queue can show the next notification in the same top-right slot.
-const SUCCESS_LIFETIME_MS = 3500;
-const SUCCESS_SHORT_LIFETIME_MS = 1750;
+// A lone success toast lasts 3 s including entrance/exit; when another
+// notification is already waiting, the visible one is cut to 1.5 s so the
+// queue can show the next notification in the same top-right slot. Ordinary
+// warning/error toasts last 6 s and also advance the queue automatically.
+const SUCCESS_LIFETIME_MS = 3000;
+const SUCCESS_SHORT_LIFETIME_MS = 1500;
+const ALERT_LIFETIME_MS = 6000;
 const TOAST_EXIT_MS = 200;
 
 type I18nOptions = Record<string, string | number | boolean>;
@@ -40,9 +42,11 @@ export class Notification {
 
   private queue: Array<{ message: string; type: NotificationType }> = [];
 
-  private successTimer: number | null = null;
+  private lifecycleTimer: number | null = null;
 
   private successStartedAt = 0;
+
+  private persistedAt = new Map<string, number>();
 
   // default value: 'Saved'
   public success(msg: string = 'saved', options?: I18nOptions): void {
@@ -92,6 +96,11 @@ export class Notification {
   }
 
   private notify(message: string, type: NotificationType): void {
+    // Ordinary warning/error messages also get an unread inbox record. Success
+    // messages and protected editor states are never archived here.
+    if (type !== NotificationType.Success) {
+      this.persist(message, type);
+    }
     // Only one toast is visible at a time; further notifications wait in the
     // queue and reuse the same top-right position once the current one leaves.
     if (this.activeOverlay !== null) {
@@ -143,8 +152,11 @@ export class Notification {
       // If other notifications are already waiting, this toast only gets half
       // its normal lifetime so the queue keeps moving.
       const lifetime = this.queue.length === 0 ? SUCCESS_LIFETIME_MS : SUCCESS_SHORT_LIFETIME_MS;
-      this.successTimer = window.setTimeout(() => this.beginExit(overlay), lifetime - TOAST_EXIT_MS);
-    } else { // warning and error get a keyboard-accessible close button
+      this.lifecycleTimer = window.setTimeout(() => this.beginExit(overlay), lifetime - TOAST_EXIT_MS);
+    } else {
+      // ordinary warning/error: auto-dismiss after 6 s, then show the next
+      this.lifecycleTimer = window.setTimeout(() => this.beginExit(overlay), ALERT_LIFETIME_MS - TOAST_EXIT_MS);
+      // warning and error also keep a keyboard-accessible close button
       const closeEl = document.createElement('button');
       closeEl.type = 'button';
       closeEl.classList.add('overlay-close');
@@ -160,21 +172,70 @@ export class Notification {
     container.appendChild(overlay);
   }
 
+
+  /**
+   * Store an ordinary alert in the existing notifications inbox. The toast is
+   * shown regardless of this request; failures are logged and not retried, so
+   * a broken backend cannot create a notification loop.
+   */
+  private persist(message: string, type: NotificationType): void {
+    // Never archive an editor-specific unsaved/save-failed state as an
+    // ordinary inbox notification; that protection belongs to the editor.
+    if (this.hasDirtyEditor()) {
+      return;
+    }
+    const key = `${type}:${message}`;
+    const now = Date.now();
+    const previous = this.persistedAt.get(key);
+    if (previous !== undefined && now - previous < 10000) {
+      // Avoid duplicate records for the same repeated warning/error burst.
+      return;
+    }
+    const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+    const text = message.trim().slice(0, 500);
+    if (csrf === undefined || text === '') {
+      return;
+    }
+    this.persistedAt.set(key, now);
+    fetch('api/v2/users/me/notifications', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrf,
+      },
+      body: JSON.stringify({ message: text, type }),
+    }).then((response) => {
+      if (!response.ok) {
+        throw new Error(`Could not persist notification (HTTP ${response.status})`);
+      }
+    }).catch((error) => {
+      // Retry on a later event, but never loop on this one.
+      this.persistedAt.delete(key);
+      console.warn('Notification was shown but not stored in the inbox.', error);
+    });
+  }
+
+  /** TinyMCE exposes a reliable dirty flag for the rich-text editor. */
+  private hasDirtyEditor(): boolean {
+    const tiny = (window as unknown as { tinymce?: { activeEditor?: { isDirty?: () => boolean } } }).tinymce;
+    return tiny?.activeEditor?.isDirty?.() === true;
+  }
+
   /** Shorten the visible success toast to half its lifetime when one is waiting. */
   private accelerateSuccess(overlay: HTMLElement): void {
-    if (this.successTimer !== null) {
-      window.clearTimeout(this.successTimer);
-      this.successTimer = null;
+    if (this.lifecycleTimer !== null) {
+      window.clearTimeout(this.lifecycleTimer);
+      this.lifecycleTimer = null;
     }
     const untilExit = this.successStartedAt + SUCCESS_SHORT_LIFETIME_MS - TOAST_EXIT_MS - performance.now();
-    this.successTimer = window.setTimeout(() => this.beginExit(overlay), Math.max(0, untilExit));
+    this.lifecycleTimer = window.setTimeout(() => this.beginExit(overlay), Math.max(0, untilExit));
   }
 
   /** Slide a toast out, then remove it and show the next queued notification. */
   private beginExit(overlay: HTMLElement): void {
-    if (this.successTimer !== null) {
-      window.clearTimeout(this.successTimer);
-      this.successTimer = null;
+    if (this.lifecycleTimer !== null) {
+      window.clearTimeout(this.lifecycleTimer);
+      this.lifecycleTimer = null;
     }
     if (overlay.classList.contains('overlay-closing')) {
       return;

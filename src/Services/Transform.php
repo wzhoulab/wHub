@@ -17,6 +17,7 @@ use Elabftw\Elabftw\BuildInfo;
 use Elabftw\Enums\Notifications;
 use Elabftw\Exceptions\ImproperActionException;
 
+use function htmlspecialchars;
 use function sprintf;
 use function _;
 
@@ -126,6 +127,14 @@ final class Transform
                         $notif['body']['requester_fullname'],
                         $notif['body']['action'],
                     ),
+                    $notif['created_at'],
+                ),
+            Notifications::ToastAlert =>
+                sprintf(
+                    '<span data-action="ack-notif" data-id="%d" data-notif-type="%s">%s</span>' . $relativeMoment,
+                    (int) $notif['id'],
+                    htmlspecialchars((string) $notif['body']['type'], ENT_QUOTES),
+                    htmlspecialchars((string) $notif['body']['message'], ENT_QUOTES),
                     $notif['created_at'],
                 ),
             default => throw new ImproperActionException('Invalid notification type.'),
