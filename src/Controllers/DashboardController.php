@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Controllers;
 
 use DateTimeImmutable;
+use IntlDateFormatter;
 use Elabftw\Elabftw\PermissionsHelper;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Orderby;
@@ -36,6 +37,8 @@ use function mb_strtolower;
 use function trim;
 use function _;
 use function in_array;
+use function sprintf;
+use function str_starts_with;
 
 /**
  * For dashboard.php
@@ -109,6 +112,7 @@ final class DashboardController extends AbstractHtmlController
                 'itemsStatusArr' => $ItemsStatus->readAll(),
                 'experimentsArr' => $Experiments->readLatestForDashboard($DisplayParamsExp),
                 'ongoingExperimentsArr' => $Experiments->readOngoingForDashboard($ongoingStatusIds),
+                'homeDate' => $this->getHomeDate($now),
                 'experimentsStatusArr' => $experimentsStatusArr,
                 'favTagsArr' => $favTagsArr,
                 'itemsArr' => $Items->readLatestForDashboard($DisplayParamsItems),
@@ -119,6 +123,34 @@ final class DashboardController extends AbstractHtmlController
                 'visibilityArr' => $PermissionsHelper->getAssociativeArray(),
             ),
         );
+    }
+
+    /** Full localized date in the same instance timezone as Today's bookings. */
+    private function getHomeDate(DateTimeImmutable $now): string
+    {
+        $locale = $this->app->getLang();
+        // The ICU build used by eLabFTW may only ship English locale data;
+        // Chinese weekdays are therefore resolved explicitly, keeping the
+        // date in the same instance timezone as Today's bookings.
+        if (str_starts_with($locale, 'zh')) {
+            $weekdays = array('日', '一', '二', '三', '四', '五', '六');
+            return sprintf(
+                '%s年%s月%s日 · 星期%s',
+                $now->format('Y'),
+                $now->format('n'),
+                $now->format('j'),
+                $weekdays[(int) $now->format('w')],
+            );
+        }
+        $formatter = new IntlDateFormatter(
+            $locale,
+            IntlDateFormatter::FULL,
+            IntlDateFormatter::NONE,
+            $now->getTimezone(),
+            IntlDateFormatter::GREGORIAN,
+        );
+        $formatter->setPattern('EEEE, MMMM d, yyyy');
+        return $formatter->format($now) ?: $now->format('l, F j, Y');
     }
 
     /**

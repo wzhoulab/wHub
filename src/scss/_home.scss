@@ -4,21 +4,40 @@
  */
 
 .hub-home-grid {
-  display: grid;
+  align-items: flex-start;
+  display: flex;
   gap: 1.5rem;
-  grid-template-areas:
-    'recent schedule'
-    'ongoing resources';
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 
-.hub-home-recent { grid-area: recent; }
+.hub-home-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
 
-.hub-home-ongoing { grid-area: ongoing; }
+.hub-home-left {
+  flex: 2 1 0;
+}
 
-.hub-home-schedule { grid-area: schedule; }
+.hub-home-right {
+  flex: 1 1 0;
+}
 
-.hub-home-resources { grid-area: resources; }
+.hub-home-header {
+  margin-bottom: 0.75rem;
+}
+
+.hub-home-header-main {
+  gap: 0.75rem;
+}
+
+.hub-home-date {
+  color: var(--medium);
+  font-size: 1rem;
+  font-weight: 400;
+  margin: 0.35rem 0 0;
+}
 
 .hub-home-section {
   min-width: 0;
@@ -104,12 +123,31 @@
 
 @media (max-width: 991.98px) {
   .hub-home-grid {
-    gap: 1.25rem;
-    grid-template-areas:
-      'schedule'
-      'recent'
-      'ongoing'
-      'resources';
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .hub-home-column {
+    display: contents;
+  }
+
+  .hub-home-section {
+    margin-bottom: 1.25rem;
+  }
+
+  .hub-home-schedule {
+    order: 1;
+  }
+
+  .hub-home-recent {
+    order: 2;
+  }
+
+  .hub-home-ongoing {
+    order: 3;
+  }
+
+  .hub-home-resources {
+    order: 4;
   }
 }

@@ -7029,3 +7029,7 @@ msgstr "未分配"
 #: Project add existing
 msgid "Search experiments..."
 msgstr "搜索实验..."
+
+#: Home schedule note
+msgid "Resource bookings only."
+msgstr "仅显示资源预订。"

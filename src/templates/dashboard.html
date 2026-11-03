@@ -4,10 +4,14 @@
    H1 in the same position as every other page instead of a separate "Dashboard"
    title followed by a second heading. #}
 {% block title %}
-  <div class='hub-title-row'>
-    <h1 id='pageTitle'>{{ 'Welcome %s'|trans|format(App.Users.userData.firstname) }}</h1>
-    <button type='button' class='btn btn-primary' data-action='toggle-modal' data-target='createProjectModal'>+ {{ 'New Project'|trans }}</button>
-  </div>
+  <header class='hub-home-header'>
+    <div class='hub-title-row hub-home-header-main'>
+      <h1 id='pageTitle'>{{ 'Welcome %s'|trans|format(App.Users.userData.firstname) }}</h1>
+      <button type='button' class='btn btn-primary' data-action='toggle-modal' data-target='createProjectModal'>+ {{ 'New Project'|trans }}</button>
+    </div>
+    <h2 class='hub-home-date'>{{ homeDate }}</h2>
+  </header>
+  <hr>
 {% endblock %}
 
 {% block body %}
@@ -17,27 +21,7 @@
 {% include 'request-actions-show.html' %}
 
 <div class='hub-home-grid'>
-  <section class='hub-home-section hub-home-schedule' aria-labelledby='home-schedule-title'>
-    <div class='hub-home-section-header'>
-      <h3 id='home-schedule-title'><i class='far fa-calendar-alt mr-2'></i>{{ "Today's bookings"|trans }}</h3>
-      <a href='scheduler.php' class='btn btn-sm btn-secondary'>{{ 'Scheduler'|trans }}</a>
-    </div>
-    <p class='hub-home-note'>{{ 'Bookings only — personal plans and lab events are not part of this first slice.'|trans }}</p>
-    <div class='hub-home-cards'>
-      {% for booking in bookingsArr|sort((a, b) => (a.start|date('U')) - (b.start|date('U'))) %}
-        <a href='scheduler.php?items[]={{ booking.items_id }}&amp;start={{ booking.start|url_encode }}' class='hub-home-card hub-home-booking'>
-          <span class='hub-home-card-title'>{{ booking.title_only }}</span>
-          <span class='hub-home-card-meta'>
-            <span><i class='far fa-clock mr-1'></i>{{ booking.start|date('H:i') }}–{{ booking.end|date('H:i') }}</span>
-            {% if booking.item_title %}<span class='ml-2'>{{ booking.item_title }}</span>{% endif %}
-          </span>
-        </a>
-      {% else %}
-        <p class='hub-home-empty'>{{ 'No bookings today.'|trans }}</p>
-      {% endfor %}
-    </div>
-  </section>
-
+  <div class='hub-home-column hub-home-left'>
   <section class='hub-home-section hub-home-recent' aria-labelledby='home-recent-title'>
     <div class='hub-home-section-header'>
       <h3 id='home-recent-title'><i class='fas fa-clock-rotate-left mr-2'></i>{{ 'Recently modified experiments'|trans }}</h3>
@@ -59,7 +43,6 @@
       {% endfor %}
     </div>
   </section>
-
   <section class='hub-home-section hub-home-ongoing' aria-labelledby='home-ongoing-title'>
     <div class='hub-home-section-header'>
       <h3 id='home-ongoing-title'><i class='fas fa-flask mr-2'></i>{{ 'Ongoing experiments'|trans }}</h3>
@@ -81,7 +64,28 @@
       {% endfor %}
     </div>
   </section>
-
+  </div>
+  <div class='hub-home-column hub-home-right'>
+  <section class='hub-home-section hub-home-schedule' aria-labelledby='home-schedule-title'>
+    <div class='hub-home-section-header'>
+      <h3 id='home-schedule-title'><i class='far fa-calendar-alt mr-2'></i>{{ "Today's bookings"|trans }}</h3>
+      <a href='scheduler.php' class='btn btn-sm btn-secondary'>{{ 'Scheduler'|trans }}</a>
+    </div>
+    <p class='hub-home-note'>{{ 'Resource bookings only.'|trans }}</p>
+    <div class='hub-home-cards'>
+      {% for booking in bookingsArr|sort((a, b) => (a.start|date('U')) - (b.start|date('U'))) %}
+        <a href='scheduler.php?items[]={{ booking.items_id }}&amp;start={{ booking.start|url_encode }}' class='hub-home-card hub-home-booking'>
+          <span class='hub-home-card-title'>{{ booking.title_only }}</span>
+          <span class='hub-home-card-meta'>
+            <span><i class='far fa-clock mr-1'></i>{{ booking.start|date('H:i') }}–{{ booking.end|date('H:i') }}</span>
+            {% if booking.item_title %}<span class='ml-2'>{{ booking.item_title }}</span>{% endif %}
+          </span>
+        </a>
+      {% else %}
+        <p class='hub-home-empty'>{{ 'No bookings today.'|trans }}</p>
+      {% endfor %}
+    </div>
+  </section>
   <section class='hub-home-section hub-home-resources' aria-labelledby='home-resources-title'>
     <div class='hub-home-section-header'>
       <h3 id='home-resources-title'><i class='fas fa-cubes-stacked mr-2'></i>{{ 'Last modified resources'|trans }}</h3>
@@ -113,6 +117,7 @@
     </div>
     <a href='database.php' class='hub-home-more'>{{ 'Browse resources'|trans }} <i class='fas fa-arrow-right ml-1'></i></a>
   </section>
+  </div>
 </div>
 
 {% endblock body %}
