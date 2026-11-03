@@ -18,6 +18,7 @@ enum FilterableColumn: string
     case Canread = 'entity.canread';
     case Category = 'categoryt.id';
     case Owner = 'entity.userid';
+    case Project = 'entity.project_id';
     case Related = 'linkst.link_id';
     case Status = 'statust.id';
     case Team = 'entity.team';

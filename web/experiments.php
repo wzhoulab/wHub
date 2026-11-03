@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Elabftw;
 
 use Elabftw\Controllers\ExperimentsController;
+use Elabftw\Controllers\ProjectsController;
 use Elabftw\Enums\EntityType;
 use Elabftw\Models\Experiments;
 use Elabftw\Services\AccessKeyHelper;
@@ -27,18 +28,23 @@ require_once 'app/init.inc.php';
 $Response = new Response();
 
 try {
-    $id = Filter::intOrNull($Request->query->getInt('id'));
-    $bypassReadPermission = false;
-    // if we have an access_key we get the id from that
-    if ($App->Request->query->has('access_key') && $App->Request->query->get('access_key')) {
-        // for that we fetch the id not from the id param but from the access_key, so we will get a valid id that corresponds to an entity
-        // with this access_key
-        $id = new AccessKeyHelper(EntityType::Experiments)->getIdFromAccessKey($App->Request->query->getString('access_key'));
-        if ($id > 0) {
-            $bypassReadPermission = true;
+    $mode = $App->Request->query->getAlpha('mode');
+    if ($mode === 'projects' || $mode === 'project') {
+        $Response = (new ProjectsController($App))->getResponse();
+    } else {
+        $id = Filter::intOrNull($Request->query->getInt('id'));
+        $bypassReadPermission = false;
+        // if we have an access_key we get the id from that
+        if ($App->Request->query->has('access_key') && $App->Request->query->get('access_key')) {
+            // for that we fetch the id not from the id param but from the access_key, so we will get a valid id that corresponds to an entity
+            // with this access_key
+            $id = new AccessKeyHelper(EntityType::Experiments)->getIdFromAccessKey($App->Request->query->getString('access_key'));
+            if ($id > 0) {
+                $bypassReadPermission = true;
+            }
         }
+        $Response = new ExperimentsController($App, new Experiments($App->Users, $id, bypassReadPermission: $bypassReadPermission))->getResponse();
     }
-    $Response = new ExperimentsController($App, new Experiments($App->Users, $id, bypassReadPermission: $bypassReadPermission))->getResponse();
 } catch (Exception $e) {
     $Response = $App->getResponseFromException($e);
 } finally {

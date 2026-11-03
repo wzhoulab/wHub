@@ -24,6 +24,7 @@ use Elabftw\Models\Config;
 use Elabftw\Models\ExperimentsCategories;
 use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Notifications\UserNotifications;
+use Elabftw\Models\Projects;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\Users;
 use Elabftw\Services\TeamsHelper;
@@ -62,6 +63,12 @@ final class App
     public array $notifsArr = array();
 
     public int $notifsUnreadCount = 0;
+
+    /** @psalm-suppress PossiblyUnusedProperty used in Twig project selectors */
+    public array $projectsArr = array();
+
+    /** @psalm-suppress PossiblyUnusedProperty used in project filters */
+    public array $projectsAllArr = array();
 
     public array $experimentsCategoryArr = array();
 
@@ -296,6 +303,11 @@ final class App
         $Notifications = new UserNotifications($this->Users);
         $this->notifsArr = $Notifications->readAll();
         $this->notifsUnreadCount = $Notifications->countUnread();
+        if ($this->Users instanceof AuthenticatedUser) {
+            $projects = new Projects($this->Users);
+            $this->projectsArr = $projects->readAll();
+            $this->projectsAllArr = $projects->readAllStates();
+        }
     }
 
     /**

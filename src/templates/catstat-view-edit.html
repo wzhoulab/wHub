@@ -8,3 +8,6 @@
   {# STATUS #}
   <button data-target='status' type='button' class='btn catstat-btn status-btn malleableStatus lh-normal border-0'><i class='fas fa-circle fa-fw' style='--bg: #{{ Entity.entityData.status_color|default('bdbdbd') }}'></i> {{ Entity.entityData.status_title|default('Add status'|trans) }}</button>
 </div>
+{% if currentProject %}
+  <a href='experiments.php?mode=project&amp;id={{ currentProject.id }}' class='btn btn-ghost ml-2'>{{ currentProject.name }}{% if currentProject.state == 2 %} ({{ 'Archived'|trans }}){% endif %}</a>
+{% endif %}

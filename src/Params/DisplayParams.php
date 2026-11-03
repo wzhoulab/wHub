@@ -199,6 +199,13 @@ final class DisplayParams extends BaseQueryParams
         $this->filterSql .= $this->getSqlIn('entity.category', $query->getString('category'));
         // BOOKABLE
         $this->filterSql .= $this->getSqlIn('entity.is_bookable', $query->getString('bookable'));
+        // PROJECT FILTER (owner projects; unassigned is a nullable relation)
+        $project = $query->getString('project');
+        if ($project === 'unassigned') {
+            $this->filterSql .= ' AND entity.project_id IS NULL';
+        } elseif ($project !== '' && $project !== 'all' && Check::id((int) $project) !== false) {
+            $this->appendFilterSql(FilterableColumn::Project, (int) $project);
+        }
         // STATUS FILTER
         $this->filterSql .= $this->getSqlIn('entity.status', $query->getString('status'));
         // OWNER (USERID) FILTER

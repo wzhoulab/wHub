@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  <div class='hub-title-row'>
+    <h1 id='pageTitle'>{{ pageTitle }}</h1>
+    <button type='button' class='btn btn-primary' data-action='toggle-modal' data-target='createProjectModal'>+ {{ 'New Project'|trans }}</button>
+  </div>
+{% endblock %}
+
+{% block body %}
+  <div class='hub-project-toolbar'>
+    <a href='experiments.php' class='btn btn-ghost'><i class='fas fa-flask mr-1'></i>{{ 'Experiments'|trans }}</a>
+    {% if archived %}
+      <a href='experiments.php?mode=projects' class='btn btn-ghost'>{{ 'Active Projects'|trans }}</a>
+    {% else %}
+      <a href='experiments.php?mode=projects&amp;archived=1' class='btn btn-ghost'>{{ 'Archived Projects'|trans }}</a>
+    {% endif %}
+  </div>
+
+  {% if projectsArr %}
+    <div class='hub-project-list'>
+      {% for project in projectsArr %}
+        <a href='experiments.php?mode=project&amp;id={{ project.id }}' class='hub-project-card'>
+          <span class='hub-project-name'>{{ project.name }}</span>
+          {% if project.description %}<span class='hub-project-description'>{{ project.description }}</span>{% endif %}
+          <span class='hub-project-meta'>{{ archived ? 'Archived'|trans : 'Active'|trans }} · <span title='{{ project.created_at }}' class='relative-moment'></span></span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class='hub-home-empty'>{{ archived ? 'No archived projects.'|trans : 'No projects yet.'|trans }}</p>
+  {% endif %}
+{% endblock body %}

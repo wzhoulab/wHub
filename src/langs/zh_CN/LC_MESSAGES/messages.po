@@ -6952,3 +6952,80 @@ msgstr "浏览资源"
 #: src/templates/dashboard.html
 msgid "No resources yet."
 msgstr "暂无资源。"
+
+#: Project UI
+msgid "Projects"
+msgstr "项目"
+
+msgid "New Project"
+msgstr "新建项目"
+
+msgid "Project"
+msgstr "项目"
+
+msgid "Active"
+msgstr "活跃"
+
+msgid "Archived"
+msgstr "已归档"
+
+msgid "Active Projects"
+msgstr "活跃项目"
+
+msgid "Archived Projects"
+msgstr "已归档项目"
+
+msgid "No archived projects."
+msgstr "暂无已归档项目。"
+
+msgid "No projects yet."
+msgstr "暂无项目。"
+
+msgid "Project (optional)"
+msgstr "项目（可选）"
+
+msgid "No project"
+msgstr "无项目"
+
+msgid "Save project"
+msgstr "保存项目"
+
+msgid "All types"
+msgstr "全部类型"
+
+msgid "Uncategorized"
+msgstr "未分类"
+
+msgid "All statuses"
+msgstr "全部状态"
+
+msgid "No experiments in this project."
+msgstr "此项目暂无实验。"
+
+msgid "Previous"
+msgstr "上一页"
+
+msgid "Next"
+msgstr "下一页"
+
+msgid "Add existing experiments"
+msgstr "添加现有实验"
+
+msgid "No eligible experiments to add."
+msgstr "暂无可添加的实验。"
+
+msgid "The Project owner is the signed-in user."
+msgstr "项目负责人为当前登录用户。"
+
+msgid "Filter project"
+msgstr "筛选项目"
+
+msgid "All projects (including unassigned)"
+msgstr "全部项目（含未分配）"
+
+msgid "Unassigned"
+msgstr "未分配"
+
+#: Project add existing
+msgid "Search experiments..."
+msgstr "搜索实验..."

@@ -5,6 +5,21 @@
 {% embed 'view-edit.html' %}
   {% block createnew %}
   {% include 'catstat-view-edit.html' %}
+    {% if Entity.entityType.value == 'experiments' %}
+      <div class='d-flex align-items-center mt-2'>
+        <label for='experimentProject' class='col-form-label mr-2'>{{ 'Project'|trans }}</label>
+        <select id='experimentProject' class='form-control col-md-4'>
+          <option value=''>{{ 'No project'|trans }}</option>
+          {% for project in App.projectsArr %}
+            <option value='{{ project.id }}' {{ Entity.entityData.project_id == project.id ? 'selected' }}>{{ project.name }}</option>
+          {% endfor %}
+          {% if currentProject and currentProject.state == 2 %}
+            <option value='{{ currentProject.id }}' selected>{{ currentProject.name }} ({{ 'Archived'|trans }})</option>
+          {% endif %}
+        </select>
+        <button type='button' class='btn btn-secondary ml-2' data-action='set-experiment-project' data-id='{{ Entity.id }}'>{{ 'Save project'|trans }}</button>
+      </div>
+    {% endif %}
     <div class='d-flex'>
       <div class='align-self-center flex-grow-1 mr-2'>
         {# CUSTOM ID #}

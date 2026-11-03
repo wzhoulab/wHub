@@ -197,6 +197,74 @@ on('delete-selected-entities', async () => {
   });
 });
 
+
+// PROJECTS
+
+on('create-project', (el: HTMLElement, event: Event) => {
+  event.preventDefault();
+  const form = el.closest('form') as HTMLFormElement | null;
+  if (!form) return;
+  const params = collectForm(form);
+  params['notifOnSaved'] = 0;
+  ApiC.post(`${Model.User}/me/projects`, params).then(async (response) => {
+    const location = response.headers.get('Location') ?? '';
+    const projectId = location.split('/').filter(Boolean).pop();
+    window.location.href = projectId
+      ? `experiments.php?mode=project&id=${projectId}`
+      : 'experiments.php?mode=projects';
+  });
+});
+
+on('update-project', (el: HTMLElement, event: Event) => {
+  event.preventDefault();
+  const form = el.closest('form') as HTMLFormElement | null;
+  if (!form) return;
+  const params = collectForm(form);
+  params['notifOnSaved'] = 0;
+  ApiC.patch(`${Model.User}/me/projects/${el.dataset.id}`, params).then(() => window.location.reload());
+});
+
+on('archive-project', (el: HTMLElement) => {
+  ApiC.patch(`${Model.User}/me/projects/${el.dataset.id}`, { state: Number(el.dataset.state), notifOnSaved: 0 })
+    .then(() => window.location.reload());
+});
+
+on('set-experiment-project', (el: HTMLElement) => {
+  const select = document.getElementById('experimentProject') as HTMLSelectElement | null;
+  if (!select) return;
+  const projectId = select.value === '' ? null : Number(select.value);
+  ApiC.patch(`${EntityType.Experiment}/${el.dataset.id}`, { project_id: projectId, notifOnSaved: 0 })
+    .then(() => window.location.reload());
+});
+
+on('add-experiment-to-project', (el: HTMLElement, event: Event) => {
+  event.preventDefault();
+  const form = el.closest('form') as HTMLFormElement | null;
+  if (!form) return;
+  const experimentId = (form.querySelector('[name="experiment_id"]') as HTMLSelectElement | null)?.value;
+  if (!experimentId) return;
+  ApiC.patch(`${EntityType.Experiment}/${experimentId}`, { project_id: Number(el.dataset.projectId), notifOnSaved: 0 })
+    .then(() => window.location.reload());
+});
+
+
+// Filter the single-selection Add existing list by text and Experiment Type.
+const addExistingSearch = document.getElementById('addExistingSearch') as HTMLInputElement | null;
+const addExistingType = document.getElementById('addExistingType') as HTMLSelectElement | null;
+if (addExistingSearch && addExistingType) {
+  const filterCandidates = () => {
+    const query = addExistingSearch.value.trim().toLowerCase();
+    const type = addExistingType.value;
+    document.querySelectorAll<HTMLOptionElement>('[name="experiment_id"] option').forEach(option => {
+      const matchesText = query === '' || option.textContent.toLowerCase().includes(query);
+      const matchesType = type === '' || option.dataset.category === type;
+      option.hidden = !(matchesText && matchesType);
+    });
+  };
+  addExistingSearch.addEventListener('input', filterCandidates);
+  addExistingType.addEventListener('change', filterCandidates);
+}
+
 // code to hide navbar on scroll down, and show it on scroll up.
 // The wzhoulabHUB sidebar is fixed; it must not be hidden or contribute a top offset.
 const root = document.documentElement;
@@ -1834,6 +1902,29 @@ container.addEventListener('click', (event: Event) => {
       fn(el, event);
     } catch (err) {
       console.error('Handler error for action:', el.dataset.action, err);
+      notify.error(err);
+    }
+  });
+});
+
+/**
+ * Forms with data-action submit through the same handler registry as clicks.
+ * This keeps Enter/requestSubmit working for project forms and existing
+ * form-based actions (e.g. replace uploaded file).
+ */
+container.addEventListener('submit', (event: Event) => {
+  const form = event.target as HTMLFormElement | null;
+  if (!form) return;
+  const action = form.dataset.action;
+  if (!action) return;
+  const set = get(action);
+  if (!set) return;
+  event.preventDefault();
+  set.forEach(fn => {
+    try {
+      fn(form, event);
+    } catch (err) {
+      console.error('Handler error for action:', action, err);
       notify.error(err);
     }
   });

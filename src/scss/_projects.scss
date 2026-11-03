@@ -1,0 +1,145 @@
+/**
+ * Stage 3B Projects: owner-scoped list, details and association UI.
+ */
+
+.hub-title-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.hub-project-toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.hub-project-state {
+  background: var(--firstlevel);
+  border-radius: 1rem;
+  color: var(--mediumstrong);
+  font-size: 0.8rem;
+  padding: 0.2rem 0.65rem;
+}
+
+.hub-project-list {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.hub-project-card {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  color: var(--mediumstrong);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--primary);
+    color: var(--mediumstrong);
+    text-decoration: none;
+  }
+}
+
+.hub-project-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hub-project-description {
+  color: var(--medium);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.hub-project-meta {
+  color: var(--medium);
+  font-size: 0.78rem;
+}
+
+.hub-project-edit {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  margin-bottom: 1.25rem;
+  max-width: 720px;
+  padding: 1rem;
+}
+
+.hub-project-filters {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  select {
+    max-width: 220px;
+  }
+}
+
+.hub-project-experiments {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hub-project-pagination {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.hub-project-add-existing {
+  border-top: 1px solid var(--firstlevel);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+
+  form {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    select {
+      max-width: 520px;
+    }
+  }
+}
+
+@media (max-width: 576px) {
+  .hub-project-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hub-project-add-existing-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  input {
+    max-width: 360px;
+  }
+
+  select {
+    max-width: 220px;
+  }
+}

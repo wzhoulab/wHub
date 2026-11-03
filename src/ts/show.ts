@@ -1293,6 +1293,20 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 
+  // project filter (single select; keeps the same URL query flow)
+  const projectFilter = document.getElementById('projectFilter') as HTMLSelectElement | null;
+  if (projectFilter) {
+    projectFilter.addEventListener('change', () => {
+      const url = new URL(window.location.href);
+      if (projectFilter.value === '') {
+        url.searchParams.delete('project');
+      } else {
+        url.searchParams.set('project', projectFilter.value);
+      }
+      window.location.href = url.toString();
+    });
+  }
+
   // tags tomselect
   if (document.getElementById('tagFilter')) {
     const dropdownRoot = document.getElementById('tagFilterDropdown');

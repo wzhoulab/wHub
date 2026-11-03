@@ -22,6 +22,7 @@ use Elabftw\Enums\EntityType;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\State;
 use Elabftw\Models\Links\Experiments2ExperimentsLinks;
+use Elabftw\Interfaces\ContentParamsInterface;
 use Elabftw\Services\Filter;
 use Elabftw\Traits\InsertTagsTrait;
 use PDO;
@@ -66,10 +67,14 @@ final class Experiments extends AbstractConcreteEntity
         BodyContentType $contentType = BodyContentType::Html,
         ?EntityType $createdFromType = null,
         ?int $createdFromId = null,
+        ?int $projectId = null,
     ): int {
         // defaults
         $title = Filter::title($title ?? _('Untitled'));
         $date ??= new DateTimeImmutable();
+        if ($projectId !== null) {
+            (new Projects($this->Users))->assertAssignable($projectId);
+        }
         $body = $contentType === BodyContentType::Markdown
             ? Filter::bodyMarkdown($body)
             : Filter::body($body);
@@ -80,8 +85,8 @@ final class Experiments extends AbstractConcreteEntity
         $customId ??= $this->getNextCustomId($category);
 
         // SQL for create experiments
-        $sql = 'INSERT INTO experiments(team, title, date, body, category, status, elabid, canread_base, canwrite_base, canread, canwrite, canread_is_immutable, canwrite_is_immutable, metadata, custom_id, userid, content_type, rating, hide_main_text, created_from_type, created_from_id)
-            VALUES(:team, :title, :date, :body, :category, :status, :elabid, :canread_base, :canwrite_base, :canread, :canwrite, :canread_is_immutable, :canwrite_is_immutable, :metadata, :custom_id, :userid, :content_type, :rating, :hide_main_text, :created_from_type, :created_from_id)';
+        $sql = 'INSERT INTO experiments(team, title, date, body, category, status, project_id, elabid, canread_base, canwrite_base, canread, canwrite, canread_is_immutable, canwrite_is_immutable, metadata, custom_id, userid, content_type, rating, hide_main_text, created_from_type, created_from_id)
+            VALUES(:team, :title, :date, :body, :category, :status, :project_id, :elabid, :canread_base, :canwrite_base, :canread, :canwrite, :canread_is_immutable, :canwrite_is_immutable, :metadata, :custom_id, :userid, :content_type, :rating, :hide_main_text, :created_from_type, :created_from_id)';
         $req = $this->Db->prepare($sql);
         $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
         $req->bindParam(':title', $title);
@@ -89,6 +94,7 @@ final class Experiments extends AbstractConcreteEntity
         $req->bindParam(':body', $body);
         $req->bindValue(':category', $category);
         $req->bindValue(':status', $status);
+        $req->bindValue(':project_id', $projectId, $projectId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $req->bindValue(':elabid', Tools::generateElabid());
         $req->bindValue(':canread_base', $canreadBase->value, PDO::PARAM_INT);
         $req->bindValue(':canwrite_base', $canwriteBase->value, PDO::PARAM_INT);
@@ -143,6 +149,35 @@ final class Experiments extends AbstractConcreteEntity
         $req->bindValue(':state', State::Normal->value, PDO::PARAM_INT);
         $this->Db->execute($req);
         return $req->fetchAll();
+    }
+
+    /** Assign an optional Project after the normal create path, with checks. */
+    #[Override]
+    public function postAction(Action $action, array $reqBody): int
+    {
+        $projectId = 0;
+        if ($action === Action::Create && !empty($reqBody['project_id'])) {
+            $projectId = (int) $reqBody['project_id'];
+            (new Projects($this->Users))->assertAssignable($projectId);
+        }
+        $newId = parent::postAction($action, $reqBody);
+        if ($projectId > 0) {
+            (new self($this->Users, $newId))->patch(Action::Update, array('project_id' => $projectId));
+        }
+        return $newId;
+    }
+
+    /** Reject assignment to an archived/foreign Project on edit. */
+    #[Override]
+    public function update(ContentParamsInterface $params): bool
+    {
+        if ($params->getTarget() === 'project_id') {
+            $projectId = $params->getContent();
+            if ($projectId !== null) {
+                (new Projects($this->Users))->assertAssignable((int) $projectId);
+            }
+        }
+        return parent::update($params);
     }
 
     #[Override]

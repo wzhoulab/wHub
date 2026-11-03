@@ -31,6 +31,8 @@ use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\FavTags;
 use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
+use Elabftw\Models\Projects;
+use Exception;
 use Elabftw\Models\RequestActions;
 use Elabftw\Models\StorageUnits;
 use Elabftw\Models\TeamGroups;
@@ -154,6 +156,20 @@ abstract class AbstractEntityController implements ControllerInterface
 
     abstract protected function getPageTitle(): string;
 
+    /** Current Project association, if it is still readable by this user. */
+    protected function getCurrentProject(): ?array
+    {
+        $projectId = $this->Entity->entityData['project_id'] ?? null;
+        if (empty($projectId)) {
+            return null;
+        }
+        try {
+            return (new Projects($this->App->Users, (int) $projectId))->readOne();
+        } catch (Exception) {
+            return null;
+        }
+    }
+
     // empty by default because only for items
     protected function getEntityProcurementRequestsArr(): array
     {
@@ -177,6 +193,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'pageTitle' => $this->getPageTitle(),
             'mode' => 'view',
             'hideTitle' => true,
+            'currentProject' => $this->getCurrentProject(),
             'teamsArr' => $this->App->Teams->readAllVisible(),
             'scopedTeamgroupsArr' => $this->scopedTeamgroupsArr,
             'meaningArr' => $this->meaningArr,
@@ -233,6 +250,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'hideTitle' => true,
             'metadataGroups' => $Metadata->getGroups(),
             'mode' => 'edit',
+            'currentProject' => $this->getCurrentProject(),
             'pageTitle' => $this->getPageTitle(),
             'statusArr' => $this->statusArr,
             'teamsArr' => $this->App->Teams->readAllVisible(),

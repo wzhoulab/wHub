@@ -1,0 +1,27 @@
+<div class='modal fade' id='createProjectModal' tabindex='-1' role='dialog' aria-labelledby='createProjectModalLabel'>
+  <div class='modal-dialog' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='createProjectModalLabel'>{{ 'New Project'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>&times;</button>
+      </div>
+      <form data-action='create-project'>
+        <div class='modal-body'>
+          <div class='form-group'>
+            <label for='createProjectName'>{{ 'Name'|trans }} <span class='required-label'></span></label>
+            <input id='createProjectName' name='name' class='form-control' required maxlength='255' autocomplete='off' />
+          </div>
+          <div class='form-group'>
+            <label for='createProjectDescription'>{{ 'Description'|trans }}</label>
+            <textarea id='createProjectDescription' name='description' class='form-control' rows='3'></textarea>
+          </div>
+          <p class='smallgray'>{{ 'The Project owner is the signed-in user.'|trans }}</p>
+        </div>
+        <div class='modal-footer'>
+          <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='submit' class='btn btn-primary'>{{ 'Create'|trans }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

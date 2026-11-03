@@ -4,7 +4,10 @@
    H1 in the same position as every other page instead of a separate "Dashboard"
    title followed by a second heading. #}
 {% block title %}
-  <h1 id='pageTitle'>{{ 'Welcome %s'|trans|format(App.Users.userData.firstname) }}</h1>
+  <div class='hub-title-row'>
+    <h1 id='pageTitle'>{{ 'Welcome %s'|trans|format(App.Users.userData.firstname) }}</h1>
+    <button type='button' class='btn btn-primary' data-action='toggle-modal' data-target='createProjectModal'>+ {{ 'New Project'|trans }}</button>
+  </div>
 {% endblock %}
 
 {% block body %}

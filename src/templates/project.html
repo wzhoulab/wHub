@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  <div class='hub-title-row'>
+    <h1 id='pageTitle'>{{ project.name }}</h1>
+    {% if project.state == 1 %}
+      <button type='button' class='btn btn-primary' data-action='toggle-create-modal' data-type='experiments' data-project-id='{{ project.id }}'>+ {{ 'New experiment'|trans }}</button>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block body %}
+  <div class='hub-project-toolbar'>
+    <a href='experiments.php?mode=projects' class='btn btn-ghost'><i class='fas fa-arrow-left mr-1'></i>{{ 'Projects'|trans }}</a>
+    <span class='hub-project-state'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
+    <span class='text-muted'>{{ 'Owner'|trans }}: {{ App.Users.userData.fullname }}</span>
+  </div>
+
+  <form class='hub-project-edit' data-action='update-project' data-id='{{ project.id }}'>
+    <div class='form-group'>
+      <label for='projectName'>{{ 'Name'|trans }}</label>
+      <input id='projectName' name='name' class='form-control' required maxlength='255' value='{{ project.name }}' />
+    </div>
+    <div class='form-group'>
+      <label for='projectDescription'>{{ 'Description'|trans }}</label>
+      <textarea id='projectDescription' name='description' class='form-control' rows='3'>{{ project.description }}</textarea>
+    </div>
+    <button type='submit' class='btn btn-secondary'>{{ 'Save'|trans }}</button>
+    {% if project.state == 2 %}
+      <button type='button' class='btn btn-ghost' data-action='archive-project' data-id='{{ project.id }}' data-state='1'>{{ 'Restore'|trans }}</button>
+    {% else %}
+      <button type='button' class='btn btn-ghost' data-action='archive-project' data-id='{{ project.id }}' data-state='2'>{{ 'Archive'|trans }}</button>
+    {% endif %}
+  </form>
+
+  <form method='get' action='experiments.php' class='hub-project-filters'>
+    <input type='hidden' name='mode' value='project' />
+    <input type='hidden' name='id' value='{{ project.id }}' />
+    <select name='category' aria-label='{{ 'Type'|trans }}' class='form-control'>
+      <option value=''>{{ 'All types'|trans }}</option>
+      <option value='null' {{ App.Request.query.get('category') == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
+      {% for category in categoryArr|filter(c => c.is_current_team == 1) %}
+        <option value='{{ category.id }}' {{ App.Request.query.get('category') == category.id ? 'selected' }}>{{ category.title }}</option>
+      {% endfor %}
+    </select>
+    <select name='status' aria-label='{{ 'Status'|trans }}' class='form-control'>
+      <option value=''>{{ 'All statuses'|trans }}</option>
+      <option value='null' {{ App.Request.query.get('status') == 'null' ? 'selected' }}>{{ 'No status set'|trans }}</option>
+      {% for status in statusArr|filter(s => s.is_current_team == 1) %}
+        <option value='{{ status.id }}' {{ App.Request.query.get('status') == status.id ? 'selected' }}>{{ status.title }}</option>
+      {% endfor %}
+    </select>
+    <button type='submit' class='btn btn-secondary'>{{ 'Filter'|trans }}</button>
+  </form>
+
+  <div class='hub-project-experiments'>
+    {% for experiment in experimentsArr %}
+      <a href='experiments.php?mode=view&amp;id={{ experiment.id }}' class='hub-home-card'>
+        <span class='hub-home-card-title'>{{ experiment.title }}</span>
+        <span class='hub-home-card-meta'>
+          {% if experiment.category_title %}<span style='--bg: #{{ experiment.category_color }}' class='catstat-btn category-btn mr-2'>{{ experiment.category_title }}</span>{% endif %}
+          {% if experiment.status_title %}<span class='catstat-btn status-btn mr-2' style='--bg: #{{ experiment.status_color }}'>{{ experiment.status_title }}</span>{% endif %}
+          <span title='{{ experiment.modified_at }}' class='relative-moment'></span>
+        </span>
+      </a>
+    {% else %}
+      <p class='hub-home-empty'>{{ 'No experiments in this project.'|trans }}</p>
+    {% endfor %}
+  </div>
+
+  {% if page > 1 or hasNext %}
+    <div class='hub-project-pagination'>
+      {% if page > 1 %}<a href='experiments.php?mode=project&amp;id={{ project.id }}&amp;page={{ page - 1 }}&amp;category={{ App.Request.query.get('category')|url_encode }}&amp;status={{ App.Request.query.get('status')|url_encode }}' class='btn btn-ghost'>{{ 'Previous'|trans }}</a>{% endif %}
+      {% if hasNext %}<a href='experiments.php?mode=project&amp;id={{ project.id }}&amp;page={{ page + 1 }}&amp;category={{ App.Request.query.get('category')|url_encode }}&amp;status={{ App.Request.query.get('status')|url_encode }}' class='btn btn-ghost'>{{ 'Next'|trans }}</a>{% endif %}
+    </div>
+  {% endif %}
+
+  {% if project.state == 1 %}
+  <section class='hub-project-add-existing'>
+    <h3>{{ 'Add existing experiments'|trans }}</h3>
+    {% if candidateExperimentsArr %}
+      <div class='hub-project-add-existing-filters'>
+        <input id='addExistingSearch' type='search' class='form-control' placeholder='{{ 'Search experiments...'|trans }}' aria-label='{{ 'Search experiments...'|trans }}' />
+        <select id='addExistingType' class='form-control' aria-label='{{ 'Type'|trans }}'>
+          <option value=''>{{ 'All types'|trans }}</option>
+          {% for category in categoryArr|filter(c => c.is_current_team == 1) %}
+            <option value='{{ category.id }}'>{{ category.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <form data-action='add-experiment-to-project' data-project-id='{{ project.id }}'>
+        <select name='experiment_id' class='form-control' required>
+          {% for experiment in candidateExperimentsArr %}
+            <option value='{{ experiment.id }}' data-category='{{ experiment.category }}' data-title='{{ experiment.title|e('html_attr') }}'>{{ experiment.title }}{% if experiment.project_name %} — {{ experiment.project_name }}{% endif %}</option>
+          {% endfor %}
+        </select>
+        <button type='submit' class='btn btn-secondary'>{{ 'Add'|trans }}</button>
+      </form>
+    {% else %}
+      <p class='hub-home-empty'>{{ 'No eligible experiments to add.'|trans }}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endblock body %}

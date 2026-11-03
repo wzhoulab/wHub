@@ -37,6 +37,10 @@ function setTypeRadio(type: EntityType, scope: string = '') {
     selectedRadio.checked = true;
     createBtn.toggleAttribute('disabled', selectedRadio.disabled);
   }
+  const projectDiv = document.getElementById('createNewProjectDiv');
+  if (projectDiv) {
+    projectDiv.toggleAttribute('hidden', type !== EntityType.Experiment);
+  }
   const manageTplLink = document.getElementById('manageTplLink') as HTMLAnchorElement;
   manageTplLink.href = type === EntityType.Experiment || type === EntityType.Template ? 'templates.php' : 'resources-templates.php';
   if (type === EntityType.Template || type === EntityType.ItemType) {
@@ -131,6 +135,10 @@ on('toggle-create-modal', async (el: HTMLElement) => {
   // allow data-type to override selected type (for instance on dashboard)
   const entityType = el.dataset.type ? el.dataset.type as EntityType : getEntityTypeFromPage(window.location);
   setTypeRadio(entityType);
+  const projectSelect = document.getElementById('createNewProject') as HTMLSelectElement | null;
+  if (projectSelect) {
+    projectSelect.value = el.dataset.projectId ?? '';
+  }
   if (el.dataset.getCompoundIdFrom) {
     const compoundId = (document.getElementById(el.dataset.getCompoundIdFrom) as HTMLElement).dataset.compoundId;
     getInput('createNewCompoundInput').value = compoundId;
