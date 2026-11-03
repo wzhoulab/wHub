@@ -30,14 +30,19 @@ use Override;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function array_merge;
+use function array_unique;
+use function array_values;
+use function mb_strtolower;
+use function trim;
 use function _;
+use function in_array;
 
 /**
  * For dashboard.php
  */
 final class DashboardController extends AbstractHtmlController
 {
-    private const int SHOWN_NUMBER = 6;
+    private const int SHOWN_NUMBER = 3;
 
     #[Override]
     protected function getTemplate(): string
@@ -65,7 +70,13 @@ final class DashboardController extends AbstractHtmlController
         $ItemsTypes = new ItemsTypes($this->app->Users);
         $Templates = new Templates($this->app->Users);
         $now = new DateTimeImmutable();
-        $Scheduler = new Scheduler($Items, start: $now->format(DateTimeImmutable::ATOM));
+        $todayStart = $now->setTime(0, 0, 0);
+        $todayEnd = $now->setTime(23, 59, 59);
+        $Scheduler = new Scheduler(
+            $Items,
+            start: $todayStart->format('Y-m-d H:i:s'),
+            end: $todayEnd->format('Y-m-d H:i:s'),
+        );
         // for items we need to create a new DisplayParams object, otherwise the scope setting will also apply here
         $DisplayParamsItems = new DisplayParams(
             $this->app->Users,
@@ -78,6 +89,11 @@ final class DashboardController extends AbstractHtmlController
         $ItemsStatus = new ItemsStatus($this->app->Teams);
         $UserRequestActions = new UserRequestActions($this->app->Users);
 
+        $experimentsStatusArr = $ExperimentsStatus->readAll(
+            $ExperimentsStatus->getQueryParams(new InputBag(array('limit' => 9999))),
+        );
+        $ongoingStatusIds = $this->getOngoingStatusIds($experimentsStatusArr);
+
         $DisplayParamsTemplates = new DisplayParams($this->app->Users, EntityType::Templates);
         $DisplayParamsItemsTypes = new DisplayParams($this->app->Users, EntityType::ItemsTypes);
 
@@ -87,10 +103,13 @@ final class DashboardController extends AbstractHtmlController
         return array_merge(
             parent::getData(),
             array(
-                'bookingsArr' => $Scheduler->readAll(),
+                'bookingsArr' => $Scheduler->readAll(
+                    $Scheduler->getQueryParams(new InputBag(array('eventOwner' => $this->app->Users->getUserid()))),
+                ),
                 'itemsStatusArr' => $ItemsStatus->readAll(),
                 'experimentsArr' => $Experiments->readLatestForDashboard($DisplayParamsExp),
-                'experimentsStatusArr' => $ExperimentsStatus->readAll($ExperimentsStatus->getQueryParams(new InputBag(array('limit' => 9999)))),
+                'ongoingExperimentsArr' => $Experiments->readOngoingForDashboard($ongoingStatusIds),
+                'experimentsStatusArr' => $experimentsStatusArr,
                 'favTagsArr' => $favTagsArr,
                 'itemsArr' => $Items->readLatestForDashboard($DisplayParamsItems),
                 'itemsTemplatesArr' => $ItemsTypes->readAllSimple($DisplayParamsItemsTypes),
@@ -100,5 +119,28 @@ final class DashboardController extends AbstractHtmlController
                 'visibilityArr' => $PermissionsHelper->getAssociativeArray(),
             ),
         );
+    }
+
+    /**
+     * Resolve the configured ongoing status for the current team. The default
+     * team status set is created with the translated "Running" label; accept
+     * that label both translated and in the source language, case-insensitively.
+     *
+     * @param array<int, array<string, mixed>> $statuses
+     * @return int[]
+     */
+    private function getOngoingStatusIds(array $statuses): array
+    {
+        $labels = array_values(array_unique(array('running', mb_strtolower(_('Running')))));
+        $ids = array();
+        foreach ($statuses as $status) {
+            if ((int) ($status['is_current_team'] ?? 0) !== 1) {
+                continue;
+            }
+            if (in_array(mb_strtolower(trim((string) $status['title'])), $labels, true)) {
+                $ids[] = (int) $status['id'];
+            }
+        }
+        return array_values(array_unique($ids));
     }
 }

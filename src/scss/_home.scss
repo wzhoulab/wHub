@@ -1,0 +1,115 @@
+/**
+ * Stage 3A Home workspace layout. Home-only styles; global shell and other
+ * Flyouts remain authoritative.
+ */
+
+.hub-home-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-areas:
+    'recent schedule'
+    'ongoing resources';
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.hub-home-recent { grid-area: recent; }
+
+.hub-home-ongoing { grid-area: ongoing; }
+
+.hub-home-schedule { grid-area: schedule; }
+
+.hub-home-resources { grid-area: resources; }
+
+.hub-home-section {
+  min-width: 0;
+}
+
+.hub-home-section-header {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.hub-home-note {
+  color: var(--medium);
+  font-size: 0.875rem;
+  margin: -0.25rem 0 0.75rem;
+}
+
+.hub-home-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hub-home-card {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  color: var(--mediumstrong);
+  display: block;
+  padding: 0.7rem 0.9rem;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--primary);
+    color: var(--mediumstrong);
+    text-decoration: none;
+  }
+}
+
+.hub-home-card-title {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.hub-home-card-meta {
+  align-items: center;
+  color: var(--medium);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.3rem;
+
+  .catstat-btn {
+    font-size: 11px;
+  }
+}
+
+.hub-home-empty {
+  color: var(--medium);
+  margin: 0;
+  padding: 0.75rem 0;
+}
+
+.hub-home-search {
+  margin-bottom: 0.75rem;
+}
+
+.hub-home-more {
+  display: inline-block;
+  font-size: 0.875rem;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 991.98px) {
+  .hub-home-grid {
+    gap: 1.25rem;
+    grid-template-areas:
+      'schedule'
+      'recent'
+      'ongoing'
+      'resources';
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -20,6 +20,7 @@ use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\AccessType;
+use Elabftw\Enums\State;
 use Elabftw\Models\Links\Experiments2ExperimentsLinks;
 use Elabftw\Services\Filter;
 use Elabftw\Traits\InsertTagsTrait;
@@ -27,6 +28,11 @@ use PDO;
 use Override;
 
 use function _;
+use function array_map;
+use function array_unique;
+use function array_values;
+use function implode;
+use function sprintf;
 
 /**
  * All about the experiments
@@ -105,6 +111,38 @@ final class Experiments extends AbstractConcreteEntity
         $this->addCreationToChangelog($newId, $createdFromType, $createdFromId);
 
         return $newId;
+    }
+
+    /**
+     * Normally active experiments created by the current user with one of the
+     * configured ongoing statuses, newest creation first.
+     *
+     * @param int[] $statusIds
+     */
+    public function readOngoingForDashboard(array $statusIds): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $statusIds)));
+        if ($ids === array()) {
+            return array();
+        }
+        $sql = sprintf(
+            'SELECT entity.id, entity.title, entity.status, entity.created_at,
+                statust.title AS status_title, statust.color AS status_color
+            FROM experiments AS entity
+            LEFT JOIN experiments_status AS statust ON (statust.id = entity.status)
+            WHERE entity.userid = :userid
+                AND entity.team = :team
+                AND entity.state = :state
+                AND entity.status IN (%s)
+            ORDER BY entity.created_at DESC, entity.id DESC',
+            implode(',', $ids),
+        );
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':userid', $this->Users->userData['userid'], PDO::PARAM_INT);
+        $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
+        $req->bindValue(':state', State::Normal->value, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        return $req->fetchAll();
     }
 
     #[Override]

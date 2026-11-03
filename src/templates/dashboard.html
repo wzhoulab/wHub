@@ -12,126 +12,104 @@
 {% include 'show-view-edit.html' %}
 
 {% include 'request-actions-show.html' %}
-<hr>
-<div class='row'>
-  <div class='col-md-4'>
-    <div class='d-flex justify-content-between'>
-      <h3><a href='experiments.php'><i class='fas fa-flask mr-2'></i>{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}</a></h3>
-      <div>
-        {% include 'create-new.html' with {'entityType': 'experiments'} %}
-      </div>
+
+<div class='hub-home-grid'>
+  <section class='hub-home-section hub-home-schedule' aria-labelledby='home-schedule-title'>
+    <div class='hub-home-section-header'>
+      <h3 id='home-schedule-title'><i class='far fa-calendar-alt mr-2'></i>{{ "Today's bookings"|trans }}</h3>
+      <a href='scheduler.php' class='btn btn-sm btn-secondary'>{{ 'Scheduler'|trans }}</a>
     </div>
-    <form class='mt-2' action='experiments.php' aria-label='{{ 'Quick search experiments'|trans }}'>
-      <label for='dashboard-search-experiments' class='sr-only'>{{ 'Search experiments'|trans }}</label>
-      <div class='input-group'>
-        <input id='dashboard-search-experiments' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' aria-label='{{ 'Search'|trans }}' />
-        <div class='input-group-append'>
-          <button type='submit' class='btn btn-sm btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button>
-        </div>
-      </div>
-    </form>
-    <hr>
-    {% if App.experimentsCategoryArr|filter(c => c.is_current_team == 1) %}
-      <h4>{{ 'Browse by category'|trans }}</h4>
-      <div class='d-flex my-2 flex-wrap lh-150'>
-        {% for category in App.experimentsCategoryArr|filter(c => c.is_current_team == 1) -%}
-          <a href='experiments.php?mode=show&amp;category={{ category.id }}' class='btn mr-2 catstat-btn category-btn mb-1' style='--bg: #{{ category.color }}'>{{ category.title }}</a>
-        {%- endfor %}
-      </div>
-      <hr>
-    {% endif %}
-    {% if experimentsStatusArr|filter(c => c.is_current_team == 1) %}
-      <h4>{{ 'Browse by status'|trans }}</h4>
-      <div class='d-flex my-2 flex-wrap lh-150'>
-        {% for status in experimentsStatusArr|filter(c => c.is_current_team == 1) -%}
-          <a href='experiments.php?mode=show&amp;status={{ status.id }}' class='btn mr-2 catstat-btn status-btn mb-1' style='--bg: #{{ status.color }}'><i class='fas fa-circle fa-fw' style='--bg:#{{ status.color }}'></i> {{ status.title }}</a>
-        {%- endfor %}
-      </div>
-      <hr>
-    {% endif %}
-    <div class='d-flex justify-content-between'>
-      <h4 class='mb-0 mt-1'>{{ 'Last modified experiments'|trans }}</h4>
-      {% include 'scope-button.html' with {'btnId': 'scopeExp', 'reload': 'lastModifiedExp,scopeExp', 'target': 'scope_experiments'} %}
-    </div>
-    <div class='list-group mt-1' id='lastModifiedExp'>
-      {% for experiment in experimentsArr %}
-        <a href='experiments.php?mode=view&amp;id={{ experiment.id }}' class='list-group-item breakable'>
-          {%- if experiment.category_title -%}
-            <span style='--bg: #{{ experiment.category_color }}' class='d-inline-block catstat-btn category-btn mr-2'>{{ experiment.category_title }}</span>
-          {%- endif -%}
-          {{- experiment.title }} <span title='{{ experiment.modified_at }}' class='relative-moment text-nowrap smallgray'></span>
-        </a>
-      {% endfor %}
-    </div>
-  </div>
-  <div class='col-md-4 mt-2 mt-md-0'>
-    <div class='d-flex justify-content-between'>
-      <h3><a href='database.php'><i class='fas fa-cubes-stacked mr-2'></i>{% trans %}Resource{% plural 2 %}Resources{% endtrans %}</a></h3>
-      <div>
-        {% include 'create-new.html' with {'entityType': 'items'} %}
-      </div>
-    </div>
-    <form class='mt-2' action='database.php' aria-label='{{ 'Quick search resources'|trans }}'>
-      <label for='dashboard-search-resources' class='sr-only'>{{ 'Search resources'|trans }}</label>
-      <div class='input-group'>
-        <input id='dashboard-search-resources' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' />
-        <div class='input-group-append'>
-          <button type='submit' class='btn btn-sm btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button>
-        </div>
-      </div>
-    </form>
-    <hr>
-    <h4>{{ 'Browse by category'|trans }}</h4>
-    <div class='d-flex my-2 flex-wrap lh-150'>
-      {% for category in App.itemsCategoryArr|filter(c => c.is_current_team == 1) -%}
-        <a href='database.php?mode=show&amp;category={{ category.id }}' class='btn mr-2 catstat-btn category-btn lh-normal mb-1' style='--bg: #{{ category.color }}'>{{ category.title }}</a>
-      {%- endfor %}
-    </div>
-    <hr>
-    {% if itemsStatusArr|filter(c => c.is_current_team == 1) %}
-      <h4>{{ 'Browse by status'|trans }}</h4>
-      <div class='d-flex my-2 flex-wrap lh-150'>
-        {% for status in itemsStatusArr|filter(c => c.is_current_team == 1) -%}
-          <a href='database.php?mode=show&amp;status={{ status.id }}' class='btn mr-2 catstat-btn status-btn lh-normal border-0 mb-1' style='--bg: #{{ status.color }}'><i class='fas fa-circle fa-fw' style='--bg:#{{ status.color }}'></i> {{ status.title }}</a>
-        {%- endfor %}
-      </div>
-      <hr>
-    {% endif %}
-    <div class='d-flex justify-content-between'>
-      <h4 class='mb-0 mt-1'>{{ 'Last modified resources'|trans }}</h4>
-      {% include 'scope-button.html' with {'btnId': 'scopeItems', 'reload': 'lastModifiedResources,scopeItems', 'target': 'scope_items'} %}
-    </div>
-    <div class='list-group mt-1' id='lastModifiedResources'>
-      {% for item in itemsArr %}
-        <a href='database.php?mode=view&amp;id={{ item.id }}' class='list-group-item breakable'>
-          {% if item.category_title %}
-            <span style='--bg: #{{ item.category_color }}' class='d-inline-block catstat-btn category-btn mr-2'>{{ item.category_title }}</span>
-          {% endif %}
-          {{ item.title }} <span title='{{ item.modified_at }}' class='relative-moment text-nowrap smallgray'></span>
-        </a>
-      {% endfor %}
-    </div>
-  </div>
-  <div class='col-md-4 mt-2 mt-md-0'>
-    <div class='d-flex justify-content-between'>
-      <h3><a href='scheduler.php'><i class='far fa-calendar-alt mr-2'></i>{{ 'Scheduled bookings'|trans }}</a></h3>
-      <div>
-        {% include 'scope-button.html' with {'btnId': 'scopeEvent', 'reload': 'scheduledBookings,scopeEvent', 'target': 'scope_events'} %}
-        <a href='scheduler.php' class='btn btn-secondary'>{{ 'Scheduler'|trans }}</a>
-      </div>
-    </div>
-    <hr>
-    <div class='list-group mt-1' id='scheduledBookings'>
+    <p class='hub-home-note'>{{ 'Bookings only — personal plans and lab events are not part of this first slice.'|trans }}</p>
+    <div class='hub-home-cards'>
       {% for booking in bookingsArr|sort((a, b) => (a.start|date('U')) - (b.start|date('U'))) %}
-        <a href='scheduler.php?items[]={{ booking.items_id }}&amp;start={{ booking.start|url_encode }}' class='list-group-item breakable'>
-          {% if booking.items_category_title %}
-            <span style='--bg: {{ booking.color }}' class='d-inline-block catstat-btn category-btn mr-2'>{{ booking.items_category_title }}</span>
-          {% endif %}
-          {{ booking.title }} <span title='{{ booking.start|date('Y-m-d H:i:s') }}' class='relative-moment text-nowrap smallgray'></span>
+        <a href='scheduler.php?items[]={{ booking.items_id }}&amp;start={{ booking.start|url_encode }}' class='hub-home-card hub-home-booking'>
+          <span class='hub-home-card-title'>{{ booking.title_only }}</span>
+          <span class='hub-home-card-meta'>
+            <span><i class='far fa-clock mr-1'></i>{{ booking.start|date('H:i') }}–{{ booking.end|date('H:i') }}</span>
+            {% if booking.item_title %}<span class='ml-2'>{{ booking.item_title }}</span>{% endif %}
+          </span>
         </a>
+      {% else %}
+        <p class='hub-home-empty'>{{ 'No bookings today.'|trans }}</p>
       {% endfor %}
     </div>
-  </div>
+  </section>
+
+  <section class='hub-home-section hub-home-recent' aria-labelledby='home-recent-title'>
+    <div class='hub-home-section-header'>
+      <h3 id='home-recent-title'><i class='fas fa-clock-rotate-left mr-2'></i>{{ 'Recently modified experiments'|trans }}</h3>
+      <a href='experiments.php' class='btn btn-sm btn-secondary'>{{ 'Experiments'|trans }}</a>
+    </div>
+    <div class='hub-home-cards'>
+      {% for experiment in experimentsArr %}
+        <a href='experiments.php?mode=view&amp;id={{ experiment.id }}' class='hub-home-card'>
+          <span class='hub-home-card-title'>{{ experiment.title }}</span>
+          <span class='hub-home-card-meta'>
+            {% if experiment.category_title %}
+              <span style='--bg: #{{ experiment.category_color }}' class='catstat-btn category-btn mr-2'>{{ experiment.category_title }}</span>
+            {% endif %}
+            <span title='{{ experiment.modified_at }}' class='relative-moment'></span>
+          </span>
+        </a>
+      {% else %}
+        <p class='hub-home-empty'>{{ 'No recent experiments.'|trans }}</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class='hub-home-section hub-home-ongoing' aria-labelledby='home-ongoing-title'>
+    <div class='hub-home-section-header'>
+      <h3 id='home-ongoing-title'><i class='fas fa-flask mr-2'></i>{{ 'Ongoing experiments'|trans }}</h3>
+      <button type='button' data-action='toggle-create-modal' data-type='experiments' class='btn btn-sm btn-primary'>+ {{ 'New experiment'|trans }}</button>
+    </div>
+    <div class='hub-home-cards'>
+      {% for experiment in ongoingExperimentsArr %}
+        <a href='experiments.php?mode=view&amp;id={{ experiment.id }}' class='hub-home-card'>
+          <span class='hub-home-card-title'>{{ experiment.title }}</span>
+          <span class='hub-home-card-meta'>
+            {% if experiment.status_title %}
+              <span style='--bg: #{{ experiment.status_color }}' class='catstat-btn status-btn mr-2'><i class='fas fa-circle fa-fw'></i> {{ experiment.status_title }}</span>
+            {% endif %}
+            <span>{{ 'Created at'|trans }} <span title='{{ experiment.created_at }}' class='relative-moment'></span></span>
+          </span>
+        </a>
+      {% else %}
+        <p class='hub-home-empty'>{{ 'No ongoing experiments.'|trans }}</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class='hub-home-section hub-home-resources' aria-labelledby='home-resources-title'>
+    <div class='hub-home-section-header'>
+      <h3 id='home-resources-title'><i class='fas fa-cubes-stacked mr-2'></i>{{ 'Last modified resources'|trans }}</h3>
+      {% include 'create-new.html' with {'entityType': 'items'} %}
+    </div>
+    <form class='hub-home-search' action='database.php' aria-label='{{ 'Quick search resources'|trans }}'>
+      <label for='dashboard-search-resources' class='sr-only'>{{ 'Search resources'|trans }}</label>
+      <div class='input-group input-group-sm'>
+        <input id='dashboard-search-resources' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' aria-label='{{ 'Search'|trans }}' />
+        <div class='input-group-append'>
+          <button type='submit' class='btn btn-sm btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button>
+        </div>
+      </div>
+    </form>
+    <div class='hub-home-cards'>
+      {% for item in itemsArr %}
+        <a href='database.php?mode=view&amp;id={{ item.id }}' class='hub-home-card'>
+          <span class='hub-home-card-title'>{{ item.title }}</span>
+          <span class='hub-home-card-meta'>
+            {% if item.category_title %}
+              <span style='--bg: #{{ item.category_color }}' class='catstat-btn category-btn mr-2'>{{ item.category_title }}</span>
+            {% endif %}
+            <span title='{{ item.modified_at }}' class='relative-moment'></span>
+          </span>
+        </a>
+      {% else %}
+        <p class='hub-home-empty'>{{ 'No resources yet.'|trans }}</p>
+      {% endfor %}
+    </div>
+    <a href='database.php' class='hub-home-more'>{{ 'Browse resources'|trans }} <i class='fas fa-arrow-right ml-1'></i></a>
+  </section>
 </div>
 
 {% endblock body %}

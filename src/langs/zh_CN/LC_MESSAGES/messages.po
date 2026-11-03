@@ -6912,3 +6912,43 @@ msgstr "全部标为已读"
 #: src/templates/hub-sidebar.html
 msgid "View all notifications"
 msgstr "查看全部通知"
+
+#: src/templates/dashboard.html
+msgid "Recently modified experiments"
+msgstr "最近修改的实验"
+
+#: src/templates/dashboard.html
+msgid "No recent experiments."
+msgstr "暂无最近修改的实验。"
+
+#: src/templates/dashboard.html
+msgid "Ongoing experiments"
+msgstr "进行中的实验"
+
+#: src/templates/dashboard.html
+msgid "New experiment"
+msgstr "新建实验"
+
+#: src/templates/dashboard.html
+msgid "No ongoing experiments."
+msgstr "暂无进行中的实验。"
+
+#: src/templates/dashboard.html
+msgid "Today's bookings"
+msgstr "今日预订"
+
+#: src/templates/dashboard.html
+msgid "Bookings only — personal plans and lab events are not part of this first slice."
+msgstr "仅显示资源预订；个人计划和实验室事件不在本阶段范围内。"
+
+#: src/templates/dashboard.html
+msgid "No bookings today."
+msgstr "今日暂无预订。"
+
+#: src/templates/dashboard.html
+msgid "Browse resources"
+msgstr "浏览资源"
+
+#: src/templates/dashboard.html
+msgid "No resources yet."
+msgstr "暂无资源。"
