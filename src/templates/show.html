@@ -264,24 +264,6 @@
 
     {# RIGHT #}
 
-    {# PROJECT #}
-    {% if App.projectsAllArr %}
-      <div class='dropdown ml-auto' id='projectFilterDropdown'>
-        <button type='button' class='btn btn-ghost dropdown-toggle' id='projectFilterPlaceholder' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>
-          {{ 'Project'|trans }}
-        </button>
-        <div class='dropdown-menu dropdown-menu-right p-2 filter-menu' id='projectFilterMenu'>
-          <select id='projectFilter' name='project' class='form-control' aria-label='{{ 'Filter project'|trans }}' placeholder='{{ 'Filter project'|trans }}'>
-            <option value='all' {{ App.Request.query.get('project') is empty or App.Request.query.get('project') == 'all' ? 'selected' }}>{{ 'All projects (including unassigned)'|trans }}</option>
-            <option value='unassigned' {{ App.Request.query.get('project') == 'unassigned' ? 'selected' }}>{{ 'Unassigned'|trans }}</option>
-            {% for project in App.projectsAllArr %}
-              <option value='{{ project.id }}' {{ App.Request.query.get('project') == project.id ? 'selected' }}>{{ project.name }}{% if project.state == 2 %} ({{ 'Archived'|trans }}){% endif %}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
-    {% endif %}
-
     {# CATEGORY #}
     <div class='dropdown ml-auto' id='categoryFilterDropdown'>
       <button
@@ -389,6 +371,24 @@
         </select>
       </div>
     </div>
+
+    {# PROJECT #}
+    {% if App.projectsAllArr %}
+      <div class='dropdown ml-2' id='projectFilterDropdown'>
+        <button type='button' class='btn btn-ghost dropdown-toggle' id='projectFilterPlaceholder' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>
+          {{ 'Project'|trans }}
+        </button>
+        <div class='dropdown-menu dropdown-menu-right p-2 filter-menu' id='projectFilterMenu'>
+          <select id='projectFilter' name='project' class='form-control' aria-label='{{ 'Filter project'|trans }}' placeholder='{{ 'Filter project'|trans }}'>
+            <option value='all' {{ App.Request.query.get('project') is empty or App.Request.query.get('project') == 'all' ? 'selected' }}>{{ 'All projects (including unassigned)'|trans }}</option>
+            <option value='unassigned' {{ App.Request.query.get('project') == 'unassigned' ? 'selected' }}>{{ 'Unassigned'|trans }}</option>
+            {% for project in App.projectsAllArr %}
+              <option value='{{ project.id }}' {{ App.Request.query.get('project') == project.id ? 'selected' }}>{{ project.name }}{% if project.state == 2 %} ({{ 'Archived'|trans }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    {% endif %}
 
     {# OWNER #}
     <div class='dropdown ml-2' id='filterOwnerDropdown'>
