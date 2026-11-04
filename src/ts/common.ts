@@ -201,6 +201,12 @@ on('delete-selected-entities', async () => {
 // PROJECTS
 
 on('create-project', (el: HTMLElement, event: Event) => {
+  // The form carries data-action so Enter/submit works; only submit button
+  // clicks should validate. Clicks in Description/blank form areas must not
+  // steal focus by running creation validation.
+  if (event.type === 'click' && !(event.target as HTMLElement).closest('button[type="submit"]')) {
+    return;
+  }
   event.preventDefault();
   const form = el.closest('form') as HTMLFormElement | null;
   if (!form) return;

@@ -150,3 +150,24 @@
     box-shadow: none;
   }
 }
+
+// The create form carries data-action for submit handling, but the global
+// [data-action] rule must not turn the entire form into a clickable surface.
+#createProjectModal form[data-action='create-project'] {
+  cursor: default;
+
+  .modal-body,
+  label,
+  p {
+    cursor: default;
+  }
+
+  input,
+  textarea {
+    cursor: text;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
