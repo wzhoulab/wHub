@@ -7033,3 +7033,7 @@ msgstr "搜索实验..."
 #: Home schedule note
 msgid "Resource bookings only."
 msgstr "仅显示资源预订。"
+
+#: Project modal validation
+msgid "A project name is required."
+msgstr "项目名称不能为空。"

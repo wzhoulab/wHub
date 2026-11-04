@@ -204,6 +204,13 @@ on('create-project', (el: HTMLElement, event: Event) => {
   event.preventDefault();
   const form = el.closest('form') as HTMLFormElement | null;
   if (!form) return;
+  const nameInput = form.querySelector<HTMLInputElement>('#createProjectName');
+  if (!nameInput || nameInput.value.trim() === '') {
+    nameInput?.classList.add('is-invalid');
+    nameInput?.focus();
+    return;
+  }
+  nameInput.classList.remove('is-invalid');
   const params = collectForm(form);
   params['notifOnSaved'] = 0;
   ApiC.post(`${Model.User}/me/projects`, params).then(async (response) => {
@@ -265,6 +272,13 @@ if (addExistingSearch && addExistingType) {
   addExistingType.addEventListener('change', filterCandidates);
 }
 
+
+const createProjectName = document.getElementById('createProjectName') as HTMLInputElement | null;
+createProjectName?.addEventListener('input', () => {
+  if (createProjectName.value.trim() !== '') {
+    createProjectName.classList.remove('is-invalid');
+  }
+});
 // code to hide navbar on scroll down, and show it on scroll up.
 // The wzhoulabHUB sidebar is fixed; it must not be hidden or contribute a top offset.
 const root = document.documentElement;
@@ -1331,6 +1345,13 @@ on('replace-with-next', (el: HTMLElement) => {
 // TODO this requires jquery for now. Not in BS5.
 on('toggle-modal', (el: HTMLElement) => {
   const modalSelector = `#${el.dataset.target}`;
+  // Project creation deliberately does not autofocus Name: users may fill
+  // Description first. Name is validated only when Create is clicked.
+  if (modalSelector === '#createProjectModal') {
+    document.getElementById('createProjectName')?.classList.remove('is-invalid');
+    showModal(modalSelector);
+    return;
+  }
   showModalAndFocusFirstInput(modalSelector);
 });
 

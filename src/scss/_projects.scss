@@ -143,3 +143,10 @@
     max-width: 220px;
   }
 }
+
+#createProjectModal {
+  .form-control:focus {
+    border-color: var(--medium);
+    box-shadow: none;
+  }
+}
