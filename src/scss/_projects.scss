@@ -171,3 +171,20 @@
     cursor: pointer;
   }
 }
+
+// Project edit/Add existing forms carry data-action for submission, but their
+// whole surface must not appear clickable.
+.hub-project-edit[data-action],
+.hub-project-add-existing form[data-action] {
+  cursor: default;
+
+  input,
+  textarea {
+    cursor: text;
+  }
+
+  select,
+  button {
+    cursor: pointer;
+  }
+}

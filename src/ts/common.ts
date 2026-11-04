@@ -229,6 +229,9 @@ on('create-project', (el: HTMLElement, event: Event) => {
 });
 
 on('update-project', (el: HTMLElement, event: Event) => {
+  if (event.type === 'click' && !(event.target as HTMLElement).closest('button[type="submit"]')) {
+    return;
+  }
   event.preventDefault();
   const form = el.closest('form') as HTMLFormElement | null;
   if (!form) return;
@@ -251,6 +254,10 @@ on('set-experiment-project', (el: HTMLElement) => {
 });
 
 on('add-experiment-to-project', (el: HTMLElement, event: Event) => {
+  // Opening the experiment select must not submit/move the first option.
+  if (event.type === 'click' && !(event.target as HTMLElement).closest('button[type="submit"]')) {
+    return;
+  }
   event.preventDefault();
   const form = el.closest('form') as HTMLFormElement | null;
   if (!form) return;
