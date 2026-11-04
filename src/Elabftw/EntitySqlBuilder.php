@@ -250,6 +250,9 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.last_signed_by,
                 entity.timestamped,
                 entity.timestampedby';
+            if ($this->entity->entityType === EntityType::Experiments) {
+                $this->selectSql[] = 'entity.project_id';
+            }
             // only include columns (created_at, locked_at, timestamped_at, entity.metadata) if actually searching for it
             if (!empty(array_column($this->entity->extendedValues, 'additional_columns'))) {
                 $this->selectSql[] = implode(', ', array_unique(array_column($this->entity->extendedValues, 'additional_columns')));
