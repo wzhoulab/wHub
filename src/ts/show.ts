@@ -1293,18 +1293,39 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 
-  // project filter (single select; keeps the same URL query flow)
+  // project filter (single select; same TomSelect/dropdown behavior as the
+  // other experiment filters)
   const projectFilter = document.getElementById('projectFilter') as HTMLSelectElement | null;
   if (projectFilter) {
-    projectFilter.addEventListener('change', () => {
-      const url = new URL(window.location.href);
-      if (projectFilter.value === '') {
-        url.searchParams.delete('project');
-      } else {
-        url.searchParams.set('project', projectFilter.value);
-      }
-      window.location.href = url.toString();
+    const projectControl = new TomSelect(projectFilter, {
+      dropdownParent: '#projectFilterMenu',
+      maxOptions: 512,
+      onChange(value: string | null | undefined) {
+        const url = new URL(window.location.href);
+        if (!value || value === 'all') {
+          url.searchParams.delete('project');
+        } else {
+          url.searchParams.set('project', value);
+        }
+        window.location.href = url.toString();
+      },
     });
+    const projectDropdown = document.getElementById('projectFilterDropdown');
+    if (projectDropdown) {
+      $(projectDropdown).on('shown.bs.dropdown', function() {
+        projectControl.open();
+        window.requestAnimationFrame(() => {
+          const input = document.querySelector<HTMLInputElement>('#projectFilterMenu .ts-control input');
+          input?.focus();
+        });
+      });
+    }
+    const projectMenu = document.getElementById('projectFilterMenu');
+    if (projectMenu) {
+      $(projectMenu).on('click', function(event) {
+        event.stopPropagation();
+      });
+    }
   }
 
   // tags tomselect
