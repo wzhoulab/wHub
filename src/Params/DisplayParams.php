@@ -19,6 +19,7 @@ use Elabftw\Enums\Orderby;
 use Elabftw\Enums\Scope;
 use Elabftw\Enums\Sort;
 use Elabftw\Enums\State;
+use Elabftw\Models\Projects;
 use Elabftw\Models\Tags2Entity;
 use Elabftw\Models\Users\Users;
 use Elabftw\Services\Check;
@@ -199,12 +200,20 @@ final class DisplayParams extends BaseQueryParams
         $this->filterSql .= $this->getSqlIn('entity.category', $query->getString('category'));
         // BOOKABLE
         $this->filterSql .= $this->getSqlIn('entity.is_bookable', $query->getString('bookable'));
-        // PROJECT FILTER (owner projects; unassigned is a nullable relation)
-        $project = $query->getString('project');
-        if ($project === 'unassigned') {
-            $this->filterSql .= ' AND entity.project_id IS NULL';
-        } elseif ($project !== '' && $project !== 'all' && Check::id((int) $project) !== false) {
-            $this->appendFilterSql(FilterableColumn::Project, (int) $project);
+        // PROJECT FILTER (Experiments only; owner projects; unassigned is a
+        // nullable relation). Do not let a foreign Project id become a
+        // filter/membership oracle when the Experiment itself is readable.
+        if ($this->entityType === EntityType::Experiments) {
+            $project = $query->getString('project');
+            if ($project === 'unassigned') {
+                $this->filterSql .= ' AND entity.project_id IS NULL';
+            } elseif ($project !== '' && $project !== 'all' && Check::id((int) $project) !== false) {
+                if ((new Projects($this->requester))->isOwned((int) $project)) {
+                    $this->appendFilterSql(FilterableColumn::Project, (int) $project);
+                } else {
+                    $this->filterSql .= ' AND 1=0';
+                }
+            }
         }
         // STATUS FILTER
         $this->filterSql .= $this->getSqlIn('entity.status', $query->getString('status'));

@@ -251,7 +251,13 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.timestamped,
                 entity.timestampedby';
             if ($this->entity->entityType === EntityType::Experiments) {
-                $this->selectSql[] = 'entity.project_id';
+                // Expose the relation only to the Project owner; a reader of a
+                // shared Experiment must not learn a private Project id.
+                $this->selectSql[] = sprintf(
+                    'CASE WHEN project_owner.userid = %d THEN entity.project_id ELSE NULL END AS project_id',
+                    $this->entity->Users->getUserid(),
+                );
+                $this->joinsSql[] = 'LEFT JOIN projects AS project_owner ON (project_owner.id = entity.project_id)';
             }
             // only include columns (created_at, locked_at, timestamped_at, entity.metadata) if actually searching for it
             if (!empty(array_column($this->entity->extendedValues, 'additional_columns'))) {

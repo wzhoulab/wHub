@@ -172,6 +172,19 @@ final class Projects extends AbstractRest
         return $this->readOne();
     }
 
+    /** Owner-only check used by Experiment project filters. */
+    public function isOwned(int $projectId): bool
+    {
+        $this->Users->isSelfOrExplode();
+        $userid = $this->Users->getUserid();
+        $sql = 'SELECT 1 FROM projects WHERE id = :id AND userid = :userid LIMIT 1';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':id', $projectId, PDO::PARAM_INT);
+        $req->bindParam(':userid', $userid, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        return (bool) $req->fetchColumn();
+    }
+
     /** Ensure a Project can be selected for a new/existing Experiment. */
     public function assertAssignable(int $projectId): array
     {

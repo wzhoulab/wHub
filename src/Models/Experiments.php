@@ -23,7 +23,9 @@ use Elabftw\Enums\AccessType;
 use Elabftw\Enums\State;
 use Elabftw\Models\Links\Experiments2ExperimentsLinks;
 use Elabftw\Interfaces\ContentParamsInterface;
+use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Services\Filter;
+use Exception;
 use Elabftw\Traits\InsertTagsTrait;
 use PDO;
 use Override;
@@ -34,6 +36,8 @@ use function array_unique;
 use function array_values;
 use function implode;
 use function sprintf;
+use function array_column;
+use function in_array;
 
 /**
  * All about the experiments
@@ -178,6 +182,44 @@ final class Experiments extends AbstractConcreteEntity
             }
         }
         return parent::update($params);
+    }
+
+    /** Redact a private Project association from a shared Experiment. */
+    #[Override]
+    public function readOne(): array
+    {
+        $data = parent::readOne();
+        if (!empty($data['project_id'])) {
+            try {
+                (new Projects($this->Users, (int) $data['project_id']))->readOne();
+            } catch (Exception) {
+                $data['project_id'] = null;
+            }
+        }
+        $this->entityData = $data;
+        return $data;
+    }
+
+    /** Also cover full-select list/API rows, which bypass the safe projection. */
+    #[Override]
+    public function readShow(QueryParamsInterface $displayParams, bool $extended = false, string $can = 'canread'): array
+    {
+        $rows = parent::readShow($displayParams, $extended, $can);
+        if ($rows === array()) {
+            return $rows;
+        }
+        try {
+            $owned = array_map('intval', array_column((new Projects($this->Users))->readAllStates(), 'id'));
+        } catch (Exception) {
+            $owned = array();
+        }
+        foreach ($rows as &$row) {
+            if (!empty($row['project_id']) && !in_array((int) $row['project_id'], $owned, true)) {
+                $row['project_id'] = null;
+            }
+        }
+        unset($row);
+        return $rows;
     }
 
     #[Override]

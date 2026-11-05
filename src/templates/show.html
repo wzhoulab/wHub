@@ -373,7 +373,7 @@
     </div>
 
     {# PROJECT #}
-    {% if App.projectsAllArr %}
+    {% if scriptName == 'experiments.php' and App.projectsAllArr %}
       <div class='dropdown ml-2' id='projectFilterDropdown'>
         <button type='button' class='btn btn-ghost dropdown-toggle' id='projectFilterPlaceholder' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>
           {{ 'Project'|trans }}

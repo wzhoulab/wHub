@@ -122,6 +122,7 @@
     currentCategory: string;
     currentStatus: string;
     currentOwner: string;
+    currentProject: string;
     currentTags: string[];
     currentState: string;
     currentScope: string;
@@ -286,6 +287,7 @@
       currentCategory: getCurrentUrlParam('category'),
       currentStatus: getCurrentUrlParam('status'),
       currentOwner: getCurrentUrlParam('owner'),
+      currentProject: getCurrentUrlParam('project'),
       currentTags: getCurrentUrlTags(),
       currentState: getCurrentUrlParam('state'),
       currentScope: getCurrentUrlParam('scope'),
@@ -308,6 +310,7 @@
       context.currentStatus,
       context.currentCategory,
       context.currentOwner,
+      context.currentProject,
       context.currentTags,
       context.currentState,
       context.currentScope,
@@ -389,6 +392,7 @@
       currentCategory,
       currentStatus,
       currentOwner,
+      currentProject,
       currentTags,
       currentState,
       currentScope,
@@ -429,6 +433,9 @@
       }
       if (currentOwner.length > 0) {
         params['owner'] = currentOwner;
+      }
+      if (currentProject.length > 0) {
+        params['project'] = currentProject;
       }
 
       currentTags.forEach((tag, index) => {
