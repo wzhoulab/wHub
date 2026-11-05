@@ -509,6 +509,73 @@ abstract class AbstractEntity extends AbstractRest
     }
 
     /**
+     * Read the current user's most recently viewed entities of this type.
+     *
+     * Only genuine view activity stored by UserActivity is used: modified_at is
+     * never treated as a view. Permission and state filters match the regular
+     * list queries, so an entity that is no longer readable (or was deleted)
+     * never leaks its identity, while an archived-but-readable one still shows.
+     *
+     * @param null|int $limit null means no limit (the rolling window is $since)
+     * @return array<int, array<string, mixed>>
+     */
+    public function readRecentActivity(?int $limit = null, ?DateTimeImmutable $since = null): array
+    {
+        $this->alwaysShowOwned = ($this->Users->userData['always_show_owned'] ?? 0) === 1;
+        $EntitySqlBuilder = $this->getSqlBuilder();
+
+        $sql = sprintf(
+            'SELECT act.entity_id AS id,
+                entity.title,
+                categoryt.title AS category_title,
+                categoryt.color AS category_color,
+                act.last_activity_at
+            FROM users_activity AS act
+            INNER JOIN %1$s AS entity
+                ON (entity.id = act.entity_id)
+            LEFT JOIN users2teams
+                ON (users2teams.users_id = entity.userid
+                    AND users2teams.teams_id = :team)
+            LEFT JOIN %2$s AS categoryt
+                ON (categoryt.id = entity.category)
+            WHERE act.userid = :userid
+                AND act.entity_type = :entity_type
+                AND entity.state <> :deleted_state
+                %3$s
+                %4$s
+                %5$s
+            ORDER BY act.last_activity_at DESC, act.entity_id DESC
+            %6$s',
+            $this->entityType->value,
+            $this->entityType->toCategoryTable(),
+            $this->getActivityScopeSql(),
+            $EntitySqlBuilder->getCanFilter(AccessType::Read->value),
+            $since === null ? '' : 'AND act.last_activity_at >= :since',
+            $limit === null ? '' : sprintf('LIMIT %d', $limit),
+        );
+
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':userid', $this->Users->getUserid(), PDO::PARAM_INT);
+        $req->bindValue(':team', $this->Users->getTeam(), PDO::PARAM_INT);
+        $req->bindValue(':entity_type', $this->entityType->value);
+        $req->bindValue(':deleted_state', State::Deleted->value, PDO::PARAM_INT);
+        if ($since !== null) {
+            $req->bindValue(':since', $since->format('Y-m-d H:i:s.u'));
+        }
+        $this->Db->execute($req);
+        return $req->fetchAll();
+    }
+
+    /**
+     * Extra SQL restricting activity history for this entity type. Experiments
+     * override it so only the user's own experiments enter Recent views.
+     */
+    protected function getActivityScopeSql(): string
+    {
+        return '';
+    }
+
+    /**
      * Read the tags of the entity
      * $items the results of all items from readShow()
      */

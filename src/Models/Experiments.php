@@ -155,6 +155,16 @@ final class Experiments extends AbstractConcreteEntity
         return $req->fetchAll();
     }
 
+    /**
+     * Recent views are strictly the user's own experiments, even when a peer's
+     * experiment is readable or coeditable.
+     */
+    #[Override]
+    protected function getActivityScopeSql(): string
+    {
+        return 'AND entity.userid = :userid';
+    }
+
     /** Assign an optional Project after the normal create path, with checks. */
     #[Override]
     public function postAction(Action $action, array $reqBody): int
