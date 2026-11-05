@@ -3,15 +3,6 @@
  * Flyouts remain authoritative.
  */
 
-// Brand action text stays white in both themes (--white flips in dark mode).
-$hub-brand-action-fg: #fff;
-// Same brand pair as the shared .hub-primary-action, reused for Home text links.
-$hub-brand-action-bg: #303c73;
-$hub-brand-action-hover: #555f8c;
-// Dark surfaces need a lighter brand tint: #303c73 has no usable contrast there.
-$hub-brand-text-dark: #a9b4dd;
-$hub-brand-text-dark-hover: #c9d0ef;
-
 .hub-home-grid {
   align-items: flex-start;
   display: flex;
@@ -90,7 +81,7 @@ $hub-brand-text-dark-hover: #c9d0ef;
   background: none;
   border: 0;
   border-radius: 2px;
-  color: $hub-brand-action-bg;
+  color: var(--hub-text-action);
   cursor: pointer;
   display: inline-flex;
   font-size: 0.875rem;
@@ -101,26 +92,13 @@ $hub-brand-text-dark-hover: #c9d0ef;
 
   &:hover,
   &:focus-visible {
-    color: $hub-brand-action-hover;
+    color: var(--hub-text-action-hover);
     text-decoration: underline;
   }
 
   &:focus-visible {
-    outline: 2px solid $hub-brand-action-hover;
+    outline: 2px solid var(--hub-text-action-hover);
     outline-offset: 2px;
-  }
-}
-
-.dark-mode .hub-home-text-action {
-  color: $hub-brand-text-dark;
-
-  &:hover,
-  &:focus-visible {
-    color: $hub-brand-text-dark-hover;
-  }
-
-  &:focus-visible {
-    outline-color: $hub-brand-text-dark-hover;
   }
 }
 
@@ -184,10 +162,22 @@ $hub-brand-text-dark-hover: #c9d0ef;
   margin-bottom: 0.75rem;
 }
 
+/* Browse resources mirrors the View all / Scheduler text-link treatment. */
 .hub-home-more {
-  display: inline-block;
+  align-items: center;
+  color: var(--hub-text-action);
+  display: inline-flex;
   font-size: 0.875rem;
+  font-weight: 600;
+  gap: 0.25rem;
+  line-height: 1.4;
   margin-top: 0.75rem;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--hub-text-action-hover);
+    text-decoration: underline;
+  }
 }
 
 @media (max-width: 991.98px) {

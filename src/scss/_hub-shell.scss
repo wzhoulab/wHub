@@ -6,12 +6,15 @@
   --hub-page-bg: #fff;
   --hub-utility-size: 50px;
   --hub-utility-inset: 24px;
-  --hub-footer-credit-link: #303c73;
+  /* Shared brand tint for text-link actions (Home links, footer credit). */
+  --hub-text-action: #303c73;
+  --hub-text-action-hover: #555f8c;
 }
 
 .dark-mode {
-  --hub-footer-credit-link: #555f8c;
   --hub-page-bg: #1e1e1e;
+  --hub-text-action: #a9b4dd;
+  --hub-text-action-hover: #c9d0ef;
 }
 
 body {
