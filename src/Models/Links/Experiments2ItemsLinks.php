@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Elabftw\Models\Links;
 
+use Elabftw\Enums\EntityType;
+use Elabftw\Models\UserActivity;
 use Override;
 
 /**
@@ -29,5 +31,18 @@ final class Experiments2ItemsLinks extends AbstractItemsLinks
     protected function getOtherImportTypeTable(): string
     {
         return 'experiments2experiments';
+    }
+
+    /**
+     * A resource newly linked from one of the user's own experiments counts as
+     * a genuine "recently used resource" event.
+     */
+    #[Override]
+    protected function recordActivity(): void
+    {
+        if ((int) ($this->Entity->entityData['userid'] ?? 0) !== $this->Entity->Users->getUserid()) {
+            return;
+        }
+        (new UserActivity($this->Entity->Users))->record(EntityType::Items, (int) $this->id);
     }
 }

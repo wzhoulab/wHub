@@ -38,6 +38,7 @@ use Elabftw\Models\StorageUnits;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\TeamTags;
 use Elabftw\Models\Templates;
+use Elabftw\Models\UserActivity;
 use Elabftw\Models\UserRequestActions;
 use Elabftw\Params\DisplayParams;
 use Elabftw\Params\BaseQueryParams;
@@ -181,6 +182,7 @@ abstract class AbstractEntityController implements ControllerInterface
      */
     protected function view(): Response
     {
+        $this->recordViewActivity();
         $RequestActions = new RequestActions($this->App->Users, $this->Entity);
         // the mode parameter is for the uploads tpl
         $renderArr = array(
@@ -208,6 +210,33 @@ abstract class AbstractEntityController implements ControllerInterface
         $Response->setContent($this->App->render('view.html', $renderArr));
 
         return $Response;
+    }
+
+    /**
+     * Record a genuine detail-page view for the signed-in user.
+     *
+     * view() is only reached after the entity was read with a successful
+     * permission check, so a denied or missing object never records anything.
+     * Experiments only enter the personal history when the user created them;
+     * resources may be personal or team/shared.
+     */
+    private function recordViewActivity(): void
+    {
+        $entityId = $this->Entity->id ?? 0;
+        if ($entityId < 1) {
+            return;
+        }
+        $UserActivity = new UserActivity($this->App->Users);
+        if ($this->Entity->entityType === EntityType::Experiments) {
+            if ((int) ($this->Entity->entityData['userid'] ?? 0) !== $this->App->Users->getUserid()) {
+                return;
+            }
+            $UserActivity->record(EntityType::Experiments, $entityId);
+            return;
+        }
+        if ($this->Entity->entityType === EntityType::Items) {
+            $UserActivity->record(EntityType::Items, $entityId);
+        }
     }
 
     /**

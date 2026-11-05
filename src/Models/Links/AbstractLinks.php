@@ -166,9 +166,17 @@ abstract class AbstractLinks extends AbstractRest
         if ($res && $req->rowCount() > 0) {
             $this->createChangelog();
             $this->Entity->touch();
+            $this->recordActivity();
         }
         return $this->id;
     }
+
+    /**
+     * Hook for the recent-activity history. Only genuine user-created links
+     * count: duplicate/no-op inserts (rowCount 0), removals, and links copied
+     * from templates or imports never reach this point.
+     */
+    protected function recordActivity(): void {}
 
     abstract protected function getTargetType(): EntityType;
 

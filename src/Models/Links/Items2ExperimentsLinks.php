@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 namespace Elabftw\Models\Links;
 
+use Elabftw\Enums\EntityType;
+use Elabftw\Models\Experiments;
+use Elabftw\Models\UserActivity;
 use Override;
 
 /**
@@ -29,5 +32,20 @@ final class Items2ExperimentsLinks extends AbstractExperimentsLinks
     protected function getOtherImportTypeTable(): string
     {
         return 'items2items';
+    }
+
+    /**
+     * The reverse UI links an experiment to a resource. It counts as a genuine
+     * "recently used resource" event only when the experiment belongs to the
+     * user performing the action.
+     */
+    #[Override]
+    protected function recordActivity(): void
+    {
+        $experiment = new Experiments($this->Entity->Users, (int) $this->id);
+        if ((int) ($experiment->entityData['userid'] ?? 0) !== $this->Entity->Users->getUserid()) {
+            return;
+        }
+        (new UserActivity($this->Entity->Users))->record(EntityType::Items, (int) $this->Entity->id);
     }
 }
