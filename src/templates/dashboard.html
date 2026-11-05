@@ -24,29 +24,34 @@
   <div class='hub-home-column hub-home-left'>
   <section class='hub-home-section hub-home-recent' aria-labelledby='home-recent-title'>
     <div class='hub-home-section-header'>
-      <h3 id='home-recent-title'><i class='fas fa-clock-rotate-left mr-2'></i>{{ 'Recently modified experiments'|trans }}</h3>
-      <a href='experiments.php' class='btn btn-sm btn-secondary'>{{ 'Experiments'|trans }}</a>
+      <h3 id='home-recent-title'><svg class='hub-home-section-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-history'></use></svg>{{ 'Recent views'|trans }}</h3>
+      <div class='hub-home-actions'>
+        <a href='experiments.php' class='btn btn-primary hub-primary-action'>{{ 'Experiments'|trans }}</a>
+        <button type='button' class='btn btn-primary hub-primary-action' data-action='toggle-modal' data-target='recentViewsModal'>{{ 'View all'|trans }}</button>
+      </div>
     </div>
     <div class='hub-home-cards'>
-      {% for experiment in experimentsArr %}
+      {% for experiment in recentExperimentsArr %}
         <a href='experiments.php?mode=view&amp;id={{ experiment.id }}' class='hub-home-card'>
           <span class='hub-home-card-title'>{{ experiment.title }}</span>
           <span class='hub-home-card-meta'>
             {% if experiment.category_title %}
               <span style='--bg: #{{ experiment.category_color }}' class='catstat-btn category-btn mr-2'>{{ experiment.category_title }}</span>
             {% endif %}
-            <span title='{{ experiment.modified_at }}' class='relative-moment'></span>
+            <span>{{ experiment.activity_date }}</span>
           </span>
         </a>
       {% else %}
-        <p class='hub-home-empty'>{{ 'No recent experiments.'|trans }}</p>
+        <p class='hub-home-empty'>{{ 'No recent views yet.'|trans }}</p>
       {% endfor %}
     </div>
   </section>
   <section class='hub-home-section hub-home-ongoing' aria-labelledby='home-ongoing-title'>
     <div class='hub-home-section-header'>
-      <h3 id='home-ongoing-title'><i class='fas fa-flask mr-2'></i>{{ 'Ongoing experiments'|trans }}</h3>
-      <button type='button' data-action='toggle-create-modal' data-type='experiments' class='btn btn-sm btn-primary hub-primary-action'>+ {{ 'New experiment'|trans }}</button>
+      <h3 id='home-ongoing-title'><svg class='hub-home-section-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-notebook-pen'></use></svg>{{ 'Ongoing experiments'|trans }}</h3>
+      <div class='hub-home-actions'>
+        <button type='button' data-action='toggle-create-modal' data-type='experiments' class='btn btn-primary hub-primary-action'>+ {{ 'New experiment'|trans }}</button>
+      </div>
     </div>
     <div class='hub-home-cards'>
       {% for experiment in ongoingExperimentsArr %}
@@ -68,8 +73,10 @@
   <div class='hub-home-column hub-home-right'>
   <section class='hub-home-section hub-home-schedule' aria-labelledby='home-schedule-title'>
     <div class='hub-home-section-header'>
-      <h3 id='home-schedule-title'><i class='far fa-calendar-alt mr-2'></i>{{ "Today's bookings"|trans }}</h3>
-      <a href='scheduler.php' class='btn btn-sm btn-secondary'>{{ 'Scheduler'|trans }}</a>
+      <h3 id='home-schedule-title'><svg class='hub-home-section-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-calendar-days'></use></svg>{{ "Today's bookings"|trans }}</h3>
+      <div class='hub-home-actions'>
+        <a href='scheduler.php' class='btn btn-primary hub-primary-action'>{{ 'Scheduler'|trans }}</a>
+      </div>
     </div>
     <p class='hub-home-note'>{{ 'Resource bookings only.'|trans }}</p>
     <div class='hub-home-cards'>
@@ -88,8 +95,10 @@
   </section>
   <section class='hub-home-section hub-home-resources' aria-labelledby='home-resources-title'>
     <div class='hub-home-section-header'>
-      <h3 id='home-resources-title'><i class='fas fa-cubes-stacked mr-2'></i>{{ 'Last modified resources'|trans }}</h3>
-      {% include 'create-new.html' with {'entityType': 'items'} %}
+      <h3 id='home-resources-title'><svg class='hub-home-section-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-history'></use></svg>{{ 'Recently used resources'|trans }}</h3>
+      <div class='hub-home-actions hub-home-create'>
+        {% include 'create-new.html' with {'entityType': 'items'} %}
+      </div>
     </div>
     <form class='hub-home-search' action='database.php' aria-label='{{ 'Quick search resources'|trans }}'>
       <label for='dashboard-search-resources' class='sr-only'>{{ 'Search resources'|trans }}</label>
@@ -101,23 +110,25 @@
       </div>
     </form>
     <div class='hub-home-cards'>
-      {% for item in itemsArr %}
+      {% for item in recentItemsArr %}
         <a href='database.php?mode=view&amp;id={{ item.id }}' class='hub-home-card'>
           <span class='hub-home-card-title'>{{ item.title }}</span>
           <span class='hub-home-card-meta'>
             {% if item.category_title %}
               <span style='--bg: #{{ item.category_color }}' class='catstat-btn category-btn mr-2'>{{ item.category_title }}</span>
             {% endif %}
-            <span title='{{ item.modified_at }}' class='relative-moment'></span>
+            <span>{{ item.activity_date }}</span>
           </span>
         </a>
       {% else %}
-        <p class='hub-home-empty'>{{ 'No resources yet.'|trans }}</p>
+        <p class='hub-home-empty'>{{ 'No recently used resources yet.'|trans }}</p>
       {% endfor %}
     </div>
     <a href='database.php' class='hub-home-more'>{{ 'Browse resources'|trans }} <i class='fas fa-arrow-right ml-1'></i></a>
   </section>
   </div>
 </div>
+
+{% include 'recent-views-modal.html' %}
 
 {% endblock body %}

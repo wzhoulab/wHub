@@ -16,7 +16,6 @@ use DateTimeImmutable;
 use IntlDateFormatter;
 use Elabftw\Elabftw\PermissionsHelper;
 use Elabftw\Enums\EntityType;
-use Elabftw\Enums\Orderby;
 use Elabftw\Models\Experiments;
 use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\FavTags;
@@ -62,12 +61,6 @@ final class DashboardController extends AbstractHtmlController
     #[Override]
     protected function getData(): array
     {
-        $DisplayParamsExp = new DisplayParams(
-            $this->app->Users,
-            EntityType::Experiments,
-            orderby: Orderby::Lastchange,
-            limit: self::SHOWN_NUMBER,
-        );
         $Experiments = new Experiments($this->app->Users);
         $Items = new Items($this->app->Users);
         $ItemsTypes = new ItemsTypes($this->app->Users);
@@ -79,13 +72,6 @@ final class DashboardController extends AbstractHtmlController
             $Items,
             start: $todayStart->format('Y-m-d H:i:s'),
             end: $todayEnd->format('Y-m-d H:i:s'),
-        );
-        // for items we need to create a new DisplayParams object, otherwise the scope setting will also apply here
-        $DisplayParamsItems = new DisplayParams(
-            $this->app->Users,
-            EntityType::Items,
-            orderby: Orderby::Lastchange,
-            limit: self::SHOWN_NUMBER,
         );
         $PermissionsHelper = new PermissionsHelper();
         $ExperimentsStatus = new ExperimentsStatus($this->app->Teams);
@@ -103,6 +89,19 @@ final class DashboardController extends AbstractHtmlController
         $FavTags = new FavTags($this->app->Users);
         $favTagsArr = $FavTags->readAll();
 
+        // Stage 3C: Home shows the user's actual activity, not last-modified
+        // timestamps. Home keeps the newest rows without an age cutoff while
+        // View all covers the rolling previous seven days.
+        $recentExperimentsArr = $this->withActivityDates(
+            $Experiments->readRecentActivity(self::SHOWN_NUMBER),
+        );
+        $recentItemsArr = $this->withActivityDates(
+            $Items->readRecentActivity(self::SHOWN_NUMBER),
+        );
+        $recentViewsModalArr = $this->withActivityDates(
+            $Experiments->readRecentActivity(null, $now->modify('-7 days')),
+        );
+
         return array_merge(
             parent::getData(),
             array(
@@ -110,12 +109,13 @@ final class DashboardController extends AbstractHtmlController
                     $Scheduler->getQueryParams(new InputBag(array('eventOwner' => $this->app->Users->getUserid()))),
                 ),
                 'itemsStatusArr' => $ItemsStatus->readAll(),
-                'experimentsArr' => $Experiments->readLatestForDashboard($DisplayParamsExp),
+                'recentExperimentsArr' => $recentExperimentsArr,
+                'recentViewsModalArr' => $recentViewsModalArr,
                 'ongoingExperimentsArr' => $Experiments->readOngoingForDashboard($ongoingStatusIds),
                 'homeDate' => $this->getHomeDate($now),
                 'experimentsStatusArr' => $experimentsStatusArr,
                 'favTagsArr' => $favTagsArr,
-                'itemsArr' => $Items->readLatestForDashboard($DisplayParamsItems),
+                'recentItemsArr' => $recentItemsArr,
                 'itemsTemplatesArr' => $ItemsTypes->readAllSimple($DisplayParamsItemsTypes),
                 'requestActionsArr' => $UserRequestActions->readAllFull(),
                 'templatesArr' => $Templates->readAllSimple($DisplayParamsTemplates),
@@ -123,6 +123,40 @@ final class DashboardController extends AbstractHtmlController
                 'visibilityArr' => $PermissionsHelper->getAssociativeArray(),
             ),
         );
+    }
+
+    /**
+     * Add the display-only localized year/month/day to each activity row.
+     *
+     * Ordering always uses the stored full timestamp; the card only shows the
+     * calendar date, never a time or a relative "x days ago".
+     *
+     * @param array<int, array<string, mixed>> $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function withActivityDates(array $rows): array
+    {
+        foreach ($rows as &$row) {
+            $row['activity_date'] = $this->formatActivityDate((string) $row['last_activity_at']);
+        }
+        return $rows;
+    }
+
+    /** Localized calendar date in the same timezone as the rest of Home. */
+    private function formatActivityDate(string $timestamp): string
+    {
+        $date = new DateTimeImmutable($timestamp);
+        if (str_starts_with($this->app->getLang(), 'zh')) {
+            return sprintf('%s年%s月%s日', $date->format('Y'), $date->format('n'), $date->format('j'));
+        }
+        $formatter = new IntlDateFormatter(
+            $this->app->getLang(),
+            IntlDateFormatter::MEDIUM,
+            IntlDateFormatter::NONE,
+            $date->getTimezone(),
+            IntlDateFormatter::GREGORIAN,
+        );
+        return $formatter->format($date) ?: $date->format('M j, Y');
     }
 
     /** Full localized date in the same instance timezone as Today's bookings. */

@@ -6966,9 +6966,6 @@ msgstr "项目"
 msgid "Active"
 msgstr "活跃"
 
-msgid "Archived"
-msgstr "已归档"
-
 msgid "Active Projects"
 msgstr "活跃项目"
 
@@ -7037,3 +7034,22 @@ msgstr "仅显示资源预订。"
 #: Project modal validation
 msgid "A project name is required."
 msgstr "项目名称不能为空。"
+
+#: Stage 3C Home activity
+msgid "Recent views"
+msgstr "最近浏览"
+
+msgid "Recently used resources"
+msgstr "最近使用的资源"
+
+msgid "View all"
+msgstr "查看全部"
+
+msgid "No recent views yet."
+msgstr "暂无浏览记录。"
+
+msgid "No recently used resources yet."
+msgstr "暂无最近使用的资源。"
+
+msgid "No recent views in the last seven days."
+msgstr "近七天暂无浏览记录。"

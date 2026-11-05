@@ -1,0 +1,31 @@
+{# Stage 3C: rolling seven-day list of the user's own recently viewed experiments.
+   Kept as a Home-scoped modal so "View all" never navigates away from Home. #}
+<div class='modal fade' id='recentViewsModal' tabindex='-1' role='dialog' aria-labelledby='recentViewsModalLabel'>
+  <div class='modal-dialog modal-dialog-centered modal-dialog-scrollable' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='recentViewsModalLabel'>{{ 'Recent views'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>&times;</button>
+      </div>
+      <div class='modal-body'>
+        {% if recentViewsModalArr is empty %}
+          <p class='hub-home-empty'>{{ 'No recent views in the last seven days.'|trans }}</p>
+        {% else %}
+          <div class='hub-home-cards'>
+            {% for experiment in recentViewsModalArr %}
+              <a href='experiments.php?mode=view&amp;id={{ experiment.id }}' class='hub-home-card'>
+                <span class='hub-home-card-title'>{{ experiment.title }}</span>
+                <span class='hub-home-card-meta'>
+                  {% if experiment.category_title %}
+                    <span style='--bg: #{{ experiment.category_color }}' class='catstat-btn category-btn mr-2'>{{ experiment.category_title }}</span>
+                  {% endif %}
+                  <span>{{ experiment.activity_date }}</span>
+                </span>
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>

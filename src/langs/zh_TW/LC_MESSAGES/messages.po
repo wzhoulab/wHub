@@ -6889,3 +6889,22 @@ msgstr "已滿"
 #: src/templates/storage-list.html:50
 msgid "Capacity"
 msgstr "容量"
+
+#: Stage 3C Home activity
+msgid "Recent views"
+msgstr "最近瀏覽"
+
+msgid "Recently used resources"
+msgstr "最近使用的資源"
+
+msgid "View all"
+msgstr "查看全部"
+
+msgid "No recent views yet."
+msgstr "暫無瀏覽記錄。"
+
+msgid "No recently used resources yet."
+msgstr "暫無最近使用的資源。"
+
+msgid "No recent views in the last seven days."
+msgstr "近七天暫無瀏覽記錄。"
