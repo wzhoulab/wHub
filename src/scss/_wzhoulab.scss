@@ -292,3 +292,30 @@ h3.togglable-section-title {
     top: 12px;
   }
 }
+
+/* Search fields across wHub: no Bootstrap blue focus halo. */
+input[type='search']:focus,
+#extendedArea:focus,
+#searchBar input:focus,
+.search-bar-fallback input:focus,
+.search-bar-input-group input:focus,
+.ag-input-field-input:focus,
+.ts-control input:focus {
+  border-color: var(--secondary-muted);
+  box-shadow: none;
+}
+
+/* Primary create actions use the wHub brand navy, not the default blue. */
+.hub-primary-action {
+  background-color: #303c73;
+  border-color: #303c73;
+
+  &:hover,
+  &:focus,
+  &:active,
+  &.active {
+    background-color: #252f5a;
+    border-color: #252f5a;
+    box-shadow: none;
+  }
+}

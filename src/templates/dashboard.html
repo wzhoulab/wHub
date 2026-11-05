@@ -7,7 +7,7 @@
   <header class='hub-home-header'>
     <div class='hub-title-row hub-home-header-main'>
       <h1 id='pageTitle'>{{ 'Welcome %s'|trans|format(App.Users.userData.firstname) }}</h1>
-      <button type='button' class='btn btn-primary' data-action='toggle-modal' data-target='createProjectModal'>+ {{ 'New Project'|trans }}</button>
+      <button type='button' class='btn btn-primary hub-primary-action' data-action='toggle-modal' data-target='createProjectModal'>+ {{ 'New Project'|trans }}</button>
     </div>
     <h2 class='hub-home-date'>{{ homeDate }}</h2>
   </header>
@@ -46,7 +46,7 @@
   <section class='hub-home-section hub-home-ongoing' aria-labelledby='home-ongoing-title'>
     <div class='hub-home-section-header'>
       <h3 id='home-ongoing-title'><i class='fas fa-flask mr-2'></i>{{ 'Ongoing experiments'|trans }}</h3>
-      <button type='button' data-action='toggle-create-modal' data-type='experiments' class='btn btn-sm btn-primary'>+ {{ 'New experiment'|trans }}</button>
+      <button type='button' data-action='toggle-create-modal' data-type='experiments' class='btn btn-sm btn-primary hub-primary-action'>+ {{ 'New experiment'|trans }}</button>
     </div>
     <div class='hub-home-cards'>
       {% for experiment in ongoingExperimentsArr %}

@@ -4,7 +4,7 @@
   <div class='hub-title-row'>
     <h1 id='pageTitle'>{{ project.name }}</h1>
     {% if project.state == 1 %}
-      <button type='button' class='btn btn-primary' data-action='toggle-create-modal' data-type='experiments' data-project-id='{{ project.id }}'>+ {{ 'New experiment'|trans }}</button>
+      <button type='button' class='btn btn-primary hub-primary-action' data-action='toggle-create-modal' data-type='experiments' data-project-id='{{ project.id }}'>+ {{ 'New experiment'|trans }}</button>
     {% endif %}
   </div>
 {% endblock %}
