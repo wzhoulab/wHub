@@ -40,6 +40,13 @@ final="$("${CURL[@]}" -b "$TMP/cookies" -c "$TMP/cookies" -L \
 grep -qi 'experiments' "$TMP/dashboard.html" || fail "dashboard does not look like eLabFTW"
 pass "demo login reaches dashboard"
 
+# 3b. Stage 3C Home sections use real activity data and the Lucide history icon.
+grep -q 'Recent views' "$TMP/dashboard.html" || fail "Home is missing the Recent views section"
+grep -q 'Recently used resources' "$TMP/dashboard.html" || fail "Home is missing the Recently used resources section"
+grep -q 'hub-icon-history' "$TMP/dashboard.html" || fail "Home is missing the Lucide history icon"
+grep -q 'recentViewsModal' "$TMP/dashboard.html" || fail "Home is missing the View all modal"
+pass "Home shows Stage 3C activity sections and icons"
+
 # 4. Core entry points. These are GETs only; no records are created.
 code="$("${CURL[@]}" -b "$TMP/cookies" -o "$TMP/experiments.html" -w '%{http_code}' "$BASE/experiments.php")"
 [[ "$code" == "200" ]] || fail "experiments.php returned HTTP $code"
