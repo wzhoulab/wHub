@@ -188,3 +188,26 @@
     cursor: pointer;
   }
 }
+
+// Keep the Project filter at the same width as Category/Status even when a
+// long Project name is selected. TomSelect otherwise grows to fit its label.
+#projectFilterDropdown {
+  #projectFilterMenu {
+    max-width: 288px;
+    width: 288px;
+  }
+
+  .ts-wrapper,
+  .ts-control {
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .ts-control > .item {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
