@@ -26,8 +26,7 @@
     <div class='hub-home-section-header'>
       <h3 id='home-recent-title'><svg class='hub-home-section-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-history'></use></svg>{{ 'Recent views'|trans }}</h3>
       <div class='hub-home-actions'>
-        <a href='experiments.php' class='btn btn-primary hub-primary-action'>{{ 'Experiments'|trans }}</a>
-        <button type='button' class='btn btn-primary hub-primary-action' data-action='toggle-modal' data-target='recentViewsModal'>{{ 'View all'|trans }}</button>
+        <button type='button' class='hub-home-text-action' data-action='toggle-modal' data-target='recentViewsModal'>{{ 'View all'|trans }}</button>
       </div>
     </div>
     <div class='hub-home-cards'>
@@ -75,7 +74,7 @@
     <div class='hub-home-section-header'>
       <h3 id='home-schedule-title'><svg class='hub-home-section-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-calendar-days'></use></svg>{{ "Today's bookings"|trans }}</h3>
       <div class='hub-home-actions'>
-        <a href='scheduler.php' class='btn btn-primary hub-primary-action'>{{ 'Scheduler'|trans }}</a>
+        <a href='scheduler.php' class='hub-home-text-action'>{{ 'Scheduler'|trans }}</a>
       </div>
     </div>
     <p class='hub-home-note'>{{ 'Resource bookings only.'|trans }}</p>
@@ -96,8 +95,10 @@
   <section class='hub-home-section hub-home-resources' aria-labelledby='home-resources-title'>
     <div class='hub-home-section-header'>
       <h3 id='home-resources-title'><svg class='hub-home-section-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-history'></use></svg>{{ 'Recently used resources'|trans }}</h3>
-      <div class='hub-home-actions hub-home-create'>
-        {% include 'create-new.html' with {'entityType': 'items'} %}
+      <div class='hub-home-actions'>
+        {% if not App.isAnonymous() %}
+          <button type='button' data-action='toggle-create-modal' data-type='items' class='btn btn-primary hub-primary-action'>+ {{ 'New resource'|trans }}</button>
+        {% endif %}
       </div>
     </div>
     <form class='hub-home-search' action='database.php' aria-label='{{ 'Quick search resources'|trans }}'>

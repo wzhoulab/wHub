@@ -7053,3 +7053,7 @@ msgstr "暂无最近使用的资源。"
 
 msgid "No recent views in the last seven days."
 msgstr "近七天暂无浏览记录。"
+
+#: Stage 3C final Home polish
+msgid "New resource"
+msgstr "新建资源"

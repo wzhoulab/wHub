@@ -6908,3 +6908,7 @@ msgstr "暫無最近使用的資源。"
 
 msgid "No recent views in the last seven days."
 msgstr "近七天暫無瀏覽記錄。"
+
+#: Stage 3C final Home polish
+msgid "New resource"
+msgstr "新增資源"

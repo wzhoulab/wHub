@@ -5,6 +5,12 @@
 
 // Brand action text stays white in both themes (--white flips in dark mode).
 $hub-brand-action-fg: #fff;
+// Same brand pair as the shared .hub-primary-action, reused for Home text links.
+$hub-brand-action-bg: #303c73;
+$hub-brand-action-hover: #555f8c;
+// Dark surfaces need a lighter brand tint: #303c73 has no usable contrast there.
+$hub-brand-text-dark: #a9b4dd;
+$hub-brand-text-dark-hover: #c9d0ef;
 
 .hub-home-grid {
   align-items: flex-start;
@@ -75,22 +81,46 @@ $hub-brand-action-fg: #fff;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-left: auto;
 }
 
-/* Home reuses the shared Resource Create button but keeps the brand action
-   styling scoped to Home instead of changing create-new.html globally. */
-.hub-home-create .btn {
-  background-color: #303c73 !important;
-  border-color: #303c73 !important;
-  box-shadow: none !important;
-  color: $hub-brand-action-fg !important;
+/* Discreet Home-only text-link actions (View all, Scheduler). They keep link
+   or button semantics while matching the existing text links on Home. */
+.hub-home-text-action {
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  color: $hub-brand-action-bg;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 0;
+  text-decoration: none;
 
   &:hover,
-  &:focus,
-  &:active {
-    background-color: #555f8c !important;
-    border-color: #555f8c !important;
-    color: $hub-brand-action-fg !important;
+  &:focus-visible {
+    color: $hub-brand-action-hover;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $hub-brand-action-hover;
+    outline-offset: 2px;
+  }
+}
+
+.dark-mode .hub-home-text-action {
+  color: $hub-brand-text-dark;
+
+  &:hover,
+  &:focus-visible {
+    color: $hub-brand-text-dark-hover;
+  }
+
+  &:focus-visible {
+    outline-color: $hub-brand-text-dark-hover;
   }
 }
 
