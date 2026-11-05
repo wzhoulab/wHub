@@ -307,15 +307,19 @@ input[type='search']:focus,
 
 /* Primary create actions use the wHub brand navy, not the default blue. */
 .hub-primary-action {
-  background-color: #303c73;
-  border-color: #303c73;
+  background-color: #303c73 !important;
+  border-color: #303c73 !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  transition: none !important;
 
   &:hover,
   &:focus,
   &:active,
   &.active {
-    background-color: #252f5a;
-    border-color: #252f5a;
-    box-shadow: none;
+    background-color: #555f8c !important;
+    border-color: #555f8c !important;
+    box-shadow: none !important;
+    color: #fff !important;
   }
 }
