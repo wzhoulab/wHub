@@ -259,6 +259,17 @@
   text-decoration: line-through;
 }
 
+// A plan can have a start time with no end time. FullCalendar still reserves a
+// display height, so add an arrow to the start time and a dashed bottom edge to
+// show the plan is open-ended rather than a fixed-duration booking.
+.hub-plan-open-ended {
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.8) !important;
+}
+
+.hub-plan-open-ended .fc-event-time::after {
+  content: ' \2192';
+}
+
 // The plan form carries data-action for submit handling; keep the form surface
 // from inheriting the global pointer cursor.
 #planModal form[data-action='save-plan'] {

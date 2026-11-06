@@ -29,6 +29,7 @@ use function sprintf;
 use function trim;
 use function filter_var;
 use function preg_match;
+use function strlen;
 
 /**
  * Owner-only personal daily plans. A plan belongs to one user and one calendar
@@ -227,13 +228,13 @@ final class PersonalPlans extends AbstractRest
         if ($time === '') {
             return null;
         }
-        foreach (array('!H:i:s', '!H:i') as $format) {
-            $parsed = DateTimeImmutable::createFromFormat($format, $time);
-            if ($parsed !== false) {
-                return $parsed->format('H:i:s');
-            }
+        // Accept only a real 24-hour clock time. DateTimeImmutable alone would
+        // silently roll values such as 25:00 over to 01:00, which the API must
+        // reject rather than persist with a different meaning.
+        if (preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $time) !== 1) {
+            throw new ImproperActionException('A valid plan time is required.');
         }
-        throw new ImproperActionException('A valid plan time is required.');
+        return strlen($time) === 5 ? $time . ':00' : $time;
     }
 
     private function validateTimeRange(?string $start, ?string $end): void

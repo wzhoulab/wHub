@@ -174,6 +174,14 @@ if (calendarEl) {
     completed: number;
   };
   const plansData: PersonalPlan[] = JSON.parse(calendarEl.dataset.plans || '[]');
+  // A start-only plan is persisted with a null end. FullCalendar still gives
+  // such an event a display height, so mark it as open-ended to avoid reading
+  // the block as a user-defined or resource-occupying interval.
+  const planClassNames = (plan: Pick<PersonalPlan, 'start_time' | 'end_time' | 'completed'>): string[] => [
+    'hub-plan-event',
+    ...(Number(plan.completed) === 1 ? ['hub-plan-completed'] : []),
+    ...(plan.start_time && !plan.end_time ? ['hub-plan-open-ended'] : []),
+  ];
   const planEvents = plansData.map(plan => ({
     id: `plan-${plan.id}`,
     title: plan.title,
@@ -184,7 +192,7 @@ if (calendarEl) {
     backgroundColor: plan.completed ? '#6c757d' : '#303c73',
     borderColor: plan.completed ? '#6c757d' : '#303c73',
     textColor: '#fff',
-    classNames: ['hub-plan-event', ...(plan.completed ? ['hub-plan-completed'] : [])],
+    classNames: planClassNames(plan),
     extendedProps: {
       is_plan: true,
       plan_id: plan.id,
@@ -347,7 +355,11 @@ if (calendarEl) {
     // user can see events as disabled if they don't have booking permissions. See #5930
     eventClassNames: (info) => {
       if (info.event.extendedProps.is_plan) {
-        return info.event.extendedProps.completed ? ['hub-plan-event', 'hub-plan-completed'] : ['hub-plan-event'];
+        return planClassNames({
+          start_time: info.event.extendedProps.start_time ?? null,
+          end_time: info.event.extendedProps.end_time ?? null,
+          completed: Number(info.event.extendedProps.completed),
+        });
       }
       const canBook = Number(info.event.extendedProps.canbook);
       const eventOwnerId = Number(info.event.extendedProps.userid);
