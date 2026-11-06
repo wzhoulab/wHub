@@ -14,6 +14,7 @@ namespace Elabftw\Elabftw;
 
 use Elabftw\Enums\Scope;
 use Elabftw\Models\Items;
+use Elabftw\Models\PersonalPlans;
 use Elabftw\Models\ResourcesCategories;
 use Exception;
 use Symfony\Component\HttpFoundation\Response;
@@ -55,6 +56,7 @@ try {
     $renderArr = array(
         'bookableCategories' => $bookableCategories,
         'itemsArr' => $bookableItemsArr,
+        'plansArr' => (new PersonalPlans($App->Users))->readAll(),
         'pageTitle' => _('Scheduler'),
     );
 

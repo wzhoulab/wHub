@@ -292,6 +292,144 @@ createProjectName?.addEventListener('input', () => {
     createProjectName.classList.remove('is-invalid');
   }
 });
+
+// PERSONAL PLANS
+
+type PersonalPlan = {
+  id: number;
+  title: string;
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
+  completed: number;
+};
+
+function clearPlanErrors(): void {
+  ['planTitle', 'planDate', 'planTimeError'].forEach(id => document.getElementById(id)?.classList.remove('is-invalid'));
+  ['planTitleError', 'planDateError', 'planTimeError'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('d-block');
+  });
+}
+
+export function openPlanModal(plan: Partial<PersonalPlan> = {}, mode: 'quick' | 'detailed' = 'detailed', date = ''): void {
+  const modal = document.getElementById('planModal') as HTMLElement | null;
+  if (!modal) return;
+  clearPlanErrors();
+  const isEdit = Boolean(plan.id);
+  const detailed = mode === 'detailed';
+  document.getElementById('planTimeFields')?.toggleAttribute('hidden', !detailed);
+  document.getElementById('planCompletedField')?.toggleAttribute('hidden', !isEdit);
+  const deleteBtn = document.getElementById('deletePlanBtn') as HTMLButtonElement | null;
+  if (deleteBtn) deleteBtn.toggleAttribute('hidden', !isEdit);
+  const idInput = document.getElementById('planId') as HTMLInputElement;
+  idInput.value = plan.id ? String(plan.id) : '';
+  (document.getElementById('planTitle') as HTMLInputElement).value = plan.title ?? '';
+  (document.getElementById('planDate') as HTMLInputElement).value = plan.date || date || modal.dataset.today || '';
+  (document.getElementById('planStart') as HTMLInputElement).value = plan.start_time ? plan.start_time.slice(0, 5) : '';
+  (document.getElementById('planEnd') as HTMLInputElement).value = plan.end_time ? plan.end_time.slice(0, 5) : '';
+  (document.getElementById('planCompleted') as HTMLInputElement).checked = Number(plan.completed) === 1;
+  const label = document.getElementById('planModalLabel');
+  if (label) label.textContent = isEdit ? i18next.t('Edit Personal Plan') : i18next.t('New Personal Plan');
+  showModalAndFocusFirstInput('#planModal');
+}
+
+on('open-plan-modal', (el: HTMLElement) => {
+  const mode = (el.dataset.mode === 'quick' ? 'quick' : 'detailed');
+  const date = el.dataset.date ?? '';
+  const id = Number(el.dataset.id ?? 0);
+  if (id > 0) {
+    ApiC.getJson<PersonalPlan>(`${Model.User}/me/personal_plans/${id}`).then(plan => openPlanModal(plan, 'detailed'));
+    return;
+  }
+  openPlanModal({}, mode, date);
+});
+
+on('save-plan', (el: HTMLElement, event: Event) => {
+  if (event.type === 'click' && !(event.target as HTMLElement).closest('button[type="submit"]')) return;
+  event.preventDefault();
+  const form = el.closest('form') as HTMLFormElement | null;
+  if (!form) return;
+  clearPlanErrors();
+  const title = (document.getElementById('planTitle') as HTMLInputElement);
+  const date = (document.getElementById('planDate') as HTMLInputElement);
+  let valid = true;
+  if (title.value.trim() === '') {
+    title.classList.add('is-invalid');
+    document.getElementById('planTitleError')?.classList.add('d-block');
+    valid = false;
+  }
+  if (date.value === '') {
+    date.classList.add('is-invalid');
+    document.getElementById('planDateError')?.classList.add('d-block');
+    valid = false;
+  }
+  if (!valid) {
+    (title.value.trim() === '' ? title : date).focus();
+    return;
+  }
+  const start = (document.getElementById('planStart') as HTMLInputElement).value;
+  const end = (document.getElementById('planEnd') as HTMLInputElement).value;
+  if (end !== '' && start === '') {
+    document.getElementById('planTimeError')?.classList.add('d-block');
+    (document.getElementById('planStart') as HTMLInputElement).classList.add('is-invalid');
+    return;
+  }
+  if (end !== '' && start !== '' && end < start) {
+    document.getElementById('planTimeError')?.classList.add('d-block');
+    (document.getElementById('planEnd') as HTMLInputElement).classList.add('is-invalid');
+    return;
+  }
+  const params = {
+    title: title.value.trim(),
+    date: date.value,
+    start_time: start || null,
+    end_time: end || null,
+    completed: (document.getElementById('planCompleted') as HTMLInputElement).checked ? 1 : 0,
+    notifOnSaved: 0,
+  };
+  const id = Number((document.getElementById('planId') as HTMLInputElement).value);
+  const request = id > 0
+    ? ApiC.patch(`${Model.User}/me/personal_plans/${id}`, params)
+    : ApiC.post(`${Model.User}/me/personal_plans`, params);
+  request.then(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('plan');
+    window.location.href = url.toString();
+  });
+});
+
+on('toggle-plan-completion', (el: HTMLElement) => {
+  const checkbox = el as HTMLInputElement;
+  const id = Number(checkbox.dataset.id);
+  if (!id) return;
+  ApiC.patch(`${Model.User}/me/personal_plans/${id}`, { completed: checkbox.checked ? 1 : 0, notifOnSaved: 0 })
+    .then(() => {
+      const card = checkbox.closest('.hub-home-plan');
+      card?.classList.toggle('hub-home-plan-completed', checkbox.checked);
+      if (window.location.pathname.endsWith('/scheduler.php')) window.location.reload();
+    })
+    .catch(() => { checkbox.checked = !checkbox.checked; });
+});
+
+on('delete-plan', () => {
+  const id = Number((document.getElementById('planId') as HTMLInputElement).value);
+  if (!id || !window.confirm(i18next.t('Delete this personal plan?'))) return;
+  ApiC.delete(`${Model.User}/me/personal_plans/${id}`, { notifOnSaved: 0 }).then(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('plan');
+    window.location.href = url.toString();
+  });
+});
+
+document.getElementById('planTitle')?.addEventListener('input', () => {
+  const input = document.getElementById('planTitle');
+  if (input && (input as HTMLInputElement).value.trim() !== '') {
+    input.classList.remove('is-invalid');
+    document.getElementById('planTitleError')?.classList.remove('d-block');
+  }
+});
+
 // code to hide navbar on scroll down, and show it on scroll up.
 // The wzhoulabHUB sidebar is fixed; it must not be hidden or contribute a top offset.
 const root = document.documentElement;

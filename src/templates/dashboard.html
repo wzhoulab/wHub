@@ -72,23 +72,49 @@
   <div class='hub-home-column hub-home-right'>
   <section class='hub-home-section hub-home-schedule' aria-labelledby='home-schedule-title'>
     <div class='hub-home-section-header'>
-      <h3 id='home-schedule-title'><svg class='hub-home-section-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-calendar-days'></use></svg>{{ "Today's bookings"|trans }}</h3>
+      <h3 id='home-schedule-title'><svg class='hub-home-section-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-calendar-days'></use></svg>{{ "Today's schedule"|trans }}</h3>
       <div class='hub-home-actions'>
-        <a href='scheduler.php' class='hub-home-text-action'>{{ 'Scheduler'|trans }}</a>
+        <button type='button' class='hub-home-text-action' data-action='open-plan-modal' data-mode='quick' data-date='{{ today }}'>{{ 'Add Events'|trans }}</button>
       </div>
     </div>
-    <p class='hub-home-note'>{{ 'Resource bookings only.'|trans }}</p>
-    <div class='hub-home-cards'>
-      {% for booking in bookingsArr|sort((a, b) => (a.start|date('U')) - (b.start|date('U'))) %}
-        <a href='scheduler.php?items[]={{ booking.items_id }}&amp;start={{ booking.start|url_encode }}' class='hub-home-card hub-home-booking'>
-          <span class='hub-home-card-title'>{{ booking.title_only }}</span>
-          <span class='hub-home-card-meta'>
-            <span><i class='far fa-clock mr-1'></i>{{ booking.start|date('H:i') }}–{{ booking.end|date('H:i') }}</span>
-            {% if booking.item_title %}<span class='ml-2'>{{ booking.item_title }}</span>{% endif %}
-          </span>
-        </a>
+    <div class='hub-home-cards hub-home-schedule-list'>
+      {% for item in scheduleItemsArr %}
+        {% if item.kind == 'plan' %}
+          <div class='hub-home-card hub-home-schedule-item hub-home-plan{% if item.completed %} hub-home-plan-completed{% endif %}'>
+            <input
+              type='checkbox'
+              class='hub-home-plan-checkbox'
+              data-action='toggle-plan-completion'
+              data-id='{{ item.id }}'
+              aria-label='{{ 'Toggle plan completion'|trans }}'
+              {{ item.completed ? 'checked' : '' }}
+            />
+            <div class='hub-home-plan-body'>
+              <a href='{{ item.href }}' class='hub-home-card-title'>{{ item.title }}</a>
+              <span class='hub-home-card-meta'>
+                <span class='hub-home-schedule-kind'>{{ 'Plan'|trans }}</span>
+                {% if item.start_time %}
+                  <span><i class='far fa-clock mr-1'></i>{{ item.start_time|date('H:i') }}{% if item.end_time %}–{{ item.end_time|date('H:i') }}{% endif %}</span>
+                {% else %}
+                  <span>{{ 'No fixed time'|trans }}</span>
+                {% endif %}
+              </span>
+            </div>
+          </div>
+        {% else %}
+          <a href='{{ item.href }}' class='hub-home-card hub-home-schedule-item hub-home-booking'>
+            <div class='hub-home-plan-body'>
+              <span class='hub-home-card-title'>{{ item.title }}</span>
+              <span class='hub-home-card-meta'>
+                <span class='hub-home-schedule-kind'>{{ 'Booking'|trans }}</span>
+                <span><i class='far fa-clock mr-1'></i>{{ item.start|date('H:i') }}–{{ item.end|date('H:i') }}</span>
+                {% if item.item_title %}<span class='ml-2'>{{ item.item_title }}</span>{% endif %}
+              </span>
+            </div>
+          </a>
+        {% endif %}
       {% else %}
-        <p class='hub-home-empty'>{{ 'No bookings today.'|trans }}</p>
+        <p class='hub-home-empty'>{{ 'No plans or bookings today.'|trans }}</p>
       {% endfor %}
     </div>
   </section>

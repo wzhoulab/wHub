@@ -55,6 +55,7 @@ use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\Links\AbstractContainersLinks;
 use Elabftw\Models\Notifications\EventDeleted;
 use Elabftw\Models\Notifications\UserNotifications;
+use Elabftw\Models\PersonalPlans;
 use Elabftw\Models\Projects;
 use Elabftw\Models\ProcurementRequests;
 use Elabftw\Models\RequestActions;
@@ -443,6 +444,7 @@ final class Apiv2Controller extends AbstractApiController
             $this->Model->readOne();
             return match ($submodel) {
                 ApiSubModels::Notifications => new UserNotifications($this->Model, $this->subId),
+                ApiSubModels::PersonalPlans => new PersonalPlans($this->Model, $this->subId),
                 ApiSubModels::Projects => new Projects($this->Model, $this->subId),
                 ApiSubModels::RequestActions => new UserRequestActions($this->Model),
                 ApiSubModels::SigKeys => new SigKeys($this->requester, $this->subId),

@@ -1,0 +1,48 @@
+<div class='modal fade' id='planModal' tabindex='-1' role='dialog' aria-labelledby='planModalLabel' data-today='{{ 'now'|date('Y-m-d') }}'>
+  <div class='modal-dialog' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='planModalLabel'>{{ 'New Personal Plan'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>&times;</button>
+      </div>
+      <form id='planForm' data-action='save-plan'>
+        <input type='hidden' id='planId' name='id' value='' />
+        <div class='modal-body'>
+          <div class='form-group'>
+            <label for='planTitle'>{{ 'Title'|trans }} <span class='required-label'></span></label>
+            <input id='planTitle' name='title' class='form-control' maxlength='255' autocomplete='off' />
+            <div id='planTitleError' class='invalid-feedback'>{{ 'A plan title is required.'|trans }}</div>
+          </div>
+          <div class='form-group'>
+            <label for='planDate'>{{ 'Date'|trans }}</label>
+            <input id='planDate' name='date' type='date' class='form-control' />
+            <div id='planDateError' class='invalid-feedback'>{{ 'A valid plan date is required.'|trans }}</div>
+          </div>
+          <div id='planTimeFields' hidden>
+            <div class='form-row'>
+              <div class='form-group col-sm-6'>
+                <label for='planStart'>{{ 'Start time (optional)'|trans }}</label>
+                <input id='planStart' name='start_time' type='time' class='form-control' />
+              </div>
+              <div class='form-group col-sm-6'>
+                <label for='planEnd'>{{ 'End time (optional)'|trans }}</label>
+                <input id='planEnd' name='end_time' type='time' class='form-control' />
+              </div>
+            </div>
+            <div id='planTimeError' class='invalid-feedback'>{{ 'The end time cannot be before the start time.'|trans }}</div>
+            <div class='form-check' id='planCompletedField' hidden>
+              <input id='planCompleted' name='completed' type='checkbox' class='form-check-input' value='1' />
+              <label class='form-check-label' for='planCompleted'>{{ 'Completed'|trans }}</label>
+            </div>
+          </div>
+          <p class='smallgray'>{{ 'A plan is independent from your experiments and resource bookings.'|trans }}</p>
+        </div>
+        <div class='modal-footer'>
+          <button type='button' id='deletePlanBtn' class='btn btn-ghost mr-auto' data-action='delete-plan' hidden>{{ 'Delete'|trans }}</button>
+          <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='submit' class='btn btn-primary hub-primary-action'>{{ 'Save'|trans }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

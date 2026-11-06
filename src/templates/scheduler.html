@@ -48,7 +48,8 @@
 
     {# RIGHT PART: SETTINGS #}
     {# div is necessary to prevent the link being too high, align-self-end to put it at bottom #}
-    <div class='align-self-end'>
+    <div class='align-self-end d-flex align-items-center'>
+      <button type='button' class='btn btn-primary hub-primary-action mr-2' data-action='open-plan-modal' data-mode='detailed' data-date='{{ App.Request.query.get('date') }}'>+ {{ 'New plan'|trans }}</button>
       <button type='button' class='btn btn-ghost' data-action='toggle-modal' data-target='schedulerSettingsModal' aria-label='{{ 'Settings'|trans }}' title='{{ 'Settings'|trans }}' >
         <i class='fas fa-cogs fa-fw'></i>
       </button>
@@ -66,10 +67,9 @@
   {% include 'scheduler-pick-items-modal.html' %}
   {# Items already selected: Modal with checkboxes to confirm selection #}
   {% include 'scheduler-review-picked-items-modal.html' %}
-  {# No bookable items WARNING #}
-  {% if itemsArr|length == 0 %}{{ 'No bookable items.'|trans|msg('warning', false) }}{% else %}
+  {# No bookable items WARNING; personal plans remain available. #}
+  {% if itemsArr|length == 0 %}{{ 'No bookable items.'|trans|msg('warning', false) }}{% endif %}
   {% include 'loading-spinner.html' %}
-  <div id='scheduler' data-lang='{{ App.getJsLang }}' data-render='{{ itemsArr|length > 0 ? 'true' : 'false' }}' data-weekends='{{ App.Users.userData.show_weekends }}' data-layout='{{ App.Users.userData.scheduler_layout }}' data-user-id='{{ App.Users.userData.userid }}' data-is-admin='{{ App.Users.isAdmin ? 'true' : 'false' }}'></div>
-{% endif %}
+  <div id='scheduler' data-lang='{{ App.getJsLang }}' data-render='true' data-plans='{{ plansArr|json_encode|e('html_attr') }}' data-weekends='{{ App.Users.userData.show_weekends }}' data-layout='{{ App.Users.userData.scheduler_layout }}' data-user-id='{{ App.Users.userData.userid }}' data-is-admin='{{ App.Users.isAdmin ? 'true' : 'false' }}'></div>
 
 {% endblock body %}

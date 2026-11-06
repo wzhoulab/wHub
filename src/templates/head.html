@@ -50,6 +50,7 @@
 {% if App.Session.has('is_auth') and not App.isAnonymous() %}
   {% include 'create-new-modal.html' %}
   {% include 'create-project-modal.html' %}
+  {% include 'create-plan-modal.html' %}
 {% endif %}
 
   {% set pageSupportsWide = scriptName in ['experiments.php', 'database.php', 'templates.php', 'experiments-categories.php', 'experiments-status.php', 'resources-templates.php', 'resources-categories.php', 'resources-status.php'] %}

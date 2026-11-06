@@ -41,7 +41,7 @@ import { collectForm, TomSelect } from './misc';
 import { notify } from './notify';
 import { on } from './handlers';
 import { rebuildTomSelectOptions } from './misc';
-import { showModalAndFocusFirstInput} from './common';
+import { showModalAndFocusFirstInput, openPlanModal } from './common';
 
 type CancelNotificationPayload = {
   action: Action;
@@ -135,9 +135,12 @@ const endInput = (document.getElementById('schedulerEventModalEnd') as HTMLInput
 const params = new URLSearchParams(document.location.search.substring(1));
 // get the start parameter from url and use that as start time if it's there
 const start = params.get('start');
+const dateParam = params.get('date');
 let selectedDate = new Date().valueOf();
 if (start !== null) {
   selectedDate = new Date(decodeURIComponent(start)).valueOf();
+} else if (dateParam !== null) {
+  selectedDate = new Date(`${dateParam}T12:00:00`).valueOf();
 }
 
 // bind to the element #scheduler
@@ -161,6 +164,37 @@ if (calendarEl) {
 
   const categorySelect = document.getElementById('categorySelect') as HTMLSelectElement;
   categorySelect.value = params.get('category') ?? '';
+
+  type PersonalPlan = {
+    id: number;
+    title: string;
+    date: string;
+    start_time: string | null;
+    end_time: string | null;
+    completed: number;
+  };
+  const plansData: PersonalPlan[] = JSON.parse(calendarEl.dataset.plans || '[]');
+  const planEvents = plansData.map(plan => ({
+    id: `plan-${plan.id}`,
+    title: plan.title,
+    start: plan.start_time ? `${plan.date}T${plan.start_time}` : plan.date,
+    end: plan.end_time ? `${plan.date}T${plan.end_time}` : undefined,
+    allDay: !plan.start_time,
+    editable: false,
+    backgroundColor: plan.completed ? '#6c757d' : '#303c73',
+    borderColor: plan.completed ? '#6c757d' : '#303c73',
+    textColor: '#fff',
+    classNames: ['hub-plan-event', ...(plan.completed ? ['hub-plan-completed'] : [])],
+    extendedProps: {
+      is_plan: true,
+      plan_id: plan.id,
+      title_only: plan.title,
+      date: plan.date,
+      start_time: plan.start_time,
+      end_time: plan.end_time,
+      completed: Number(plan.completed),
+    },
+  }));
 
   // remove existing params to build new event sources for the calendar
   function buildEventSourcesUrl(): string {
@@ -300,21 +334,30 @@ if (calendarEl) {
       {
         url: buildEventSourcesUrl(),
       },
+      {
+        events: planEvents,
+      },
     ],
     // first day is monday
     firstDay: 1,
-    // remove possibility to book whole day, might add it later
-    allDaySlot: false,
+    // all-day area is needed for untimed personal plans; resource bookings remain timed.
+    allDaySlot: true,
     // background color before event validation
     eventBackgroundColor: 'var(--chrome-bg)',
     // user can see events as disabled if they don't have booking permissions. See #5930
     eventClassNames: (info) => {
+      if (info.event.extendedProps.is_plan) {
+        return info.event.extendedProps.completed ? ['hub-plan-event', 'hub-plan-completed'] : ['hub-plan-event'];
+      }
       const canBook = Number(info.event.extendedProps.canbook);
       const eventOwnerId = Number(info.event.extendedProps.userid);
       return (canBook === 0 && currentUserId !== eventOwnerId) ? ['calendar-event-disabled'] : [];
     },
     // prevent any actions on disabled events
-    eventAllow: (info, event) => Number(event.extendedProps.canbook) === 1,
+    eventAllow: (info, event) => {
+      if (event.extendedProps.is_plan) return false;
+      return Number(event.extendedProps.canbook) === 1;
+    },
     // selection
     select: function(info): void {
       const itemSelectEl = document.getElementById('itemSelect') as HTMLSelectElement & { tomselect?: TomSelect };
@@ -436,6 +479,17 @@ if (calendarEl) {
     },
     // on click activate modal window
     eventClick: function(info): void {
+      if (info.event.extendedProps.is_plan) {
+        openPlanModal({
+          id: Number(info.event.extendedProps.plan_id),
+          title: String(info.event.extendedProps.title_only),
+          date: String(info.event.extendedProps.date),
+          start_time: info.event.extendedProps.start_time ?? null,
+          end_time: info.event.extendedProps.end_time ?? null,
+          completed: Number(info.event.extendedProps.completed),
+        }, 'detailed');
+        return;
+      }
       const canBook = Number(info.event.extendedProps.canbook);
       const eventOwnerId = Number(info.event.extendedProps.userid);
       if (canBook === 0 && currentUserId !== eventOwnerId) {
@@ -521,9 +575,16 @@ if (calendarEl) {
   initTomSelect();
 
   // only try to render if we actually have some bookable items
-  if (calendarEl.dataset.render === 'true') {
-    calendar.render();
-    calendar.updateSize();
+  calendar.render();
+  calendar.updateSize();
+
+  // Home can link directly to a plan; locate/open it after the calendar mounts.
+  const requestedPlanId = Number(params.get('plan') ?? 0);
+  if (requestedPlanId > 0) {
+    const requestedPlan = plansData.find(plan => Number(plan.id) === requestedPlanId);
+    if (requestedPlan) {
+      window.setTimeout(() => openPlanModal(requestedPlan, 'detailed'), 100);
+    }
   }
 
   on('cancel-event', (el: HTMLElement) => {

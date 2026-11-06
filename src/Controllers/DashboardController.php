@@ -22,6 +22,7 @@ use Elabftw\Models\FavTags;
 use Elabftw\Models\Items;
 use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
+use Elabftw\Models\PersonalPlans;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\Templates;
 use Elabftw\Models\UserRequestActions;
@@ -38,6 +39,8 @@ use function _;
 use function in_array;
 use function sprintf;
 use function str_starts_with;
+use function urlencode;
+use function usort;
 
 /**
  * For dashboard.php
@@ -101,13 +104,17 @@ final class DashboardController extends AbstractHtmlController
         $recentViewsModalArr = $this->withActivityDates(
             $Experiments->readRecentActivity(null, $now->modify('-7 days')),
         );
+        $today = $now->format('Y-m-d');
+        $bookingsArr = $Scheduler->readAll(
+            $Scheduler->getQueryParams(new InputBag(array('eventOwner' => $this->app->Users->getUserid()))),
+        );
+        $plansArr = (new PersonalPlans($this->app->Users))->readForDate($today);
 
         return array_merge(
             parent::getData(),
             array(
-                'bookingsArr' => $Scheduler->readAll(
-                    $Scheduler->getQueryParams(new InputBag(array('eventOwner' => $this->app->Users->getUserid()))),
-                ),
+                'scheduleItemsArr' => $this->buildScheduleItems($plansArr, $bookingsArr),
+                'today' => $today,
                 'itemsStatusArr' => $ItemsStatus->readAll(),
                 'recentExperimentsArr' => $recentExperimentsArr,
                 'recentViewsModalArr' => $recentViewsModalArr,
@@ -123,6 +130,74 @@ final class DashboardController extends AbstractHtmlController
                 'visibilityArr' => $PermissionsHelper->getAssociativeArray(),
             ),
         );
+    }
+
+    /**
+     * Combine personal plans and the user's resource bookings for today.
+     * Untimed plans come first; timed plans/bookings then sort by start time.
+     *
+     * @param array<int, array<string, mixed>> $plans
+     * @param array<int, array<string, mixed>> $bookings
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildScheduleItems(array $plans, array $bookings): array
+    {
+        $items = array();
+        foreach ($plans as $plan) {
+            $start = $plan['start_time'] === null || $plan['start_time'] === '' ? null : (string) $plan['start_time'];
+            $end = $plan['end_time'] === null || $plan['end_time'] === '' ? null : (string) $plan['end_time'];
+            $items[] = array(
+                'kind' => 'plan',
+                'id' => (int) $plan['id'],
+                'title' => (string) $plan['title'],
+                'completed' => (int) $plan['completed'] === 1,
+                'sort_group' => $start === null ? 0 : 1,
+                'sort_time' => $start,
+                'created_at' => (string) $plan['created_at'],
+                'date' => (string) $plan['date'],
+                'start_time' => $start,
+                'end_time' => $end,
+                'href' => sprintf('scheduler.php?date=%s&plan=%d', urlencode((string) $plan['date']), (int) $plan['id']),
+            );
+        }
+        foreach ($bookings as $booking) {
+            $start = (string) $booking['start'];
+            $end = (string) $booking['end'];
+            $startTime = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $start);
+            $items[] = array(
+                'kind' => 'booking',
+                'id' => (int) $booking['id'],
+                'title' => (string) $booking['title_only'],
+                'completed' => false,
+                'sort_group' => 1,
+                'sort_time' => $startTime === false ? '00:00:00' : $startTime->format('H:i:s'),
+                'created_at' => (string) ($booking['created_at'] ?? $start),
+                'start' => $start,
+                'end' => $end,
+                'item_title' => $booking['item_title'] ?? null,
+                'href' => sprintf(
+                    'scheduler.php?items[]=%d&start=%s',
+                    (int) $booking['items_id'],
+                    urlencode($start),
+                ),
+            );
+        }
+        usort($items, static function (array $a, array $b): int {
+            if ($a['sort_group'] !== $b['sort_group']) {
+                return $a['sort_group'] <=> $b['sort_group'];
+            }
+            if ($a['sort_group'] === 0) {
+                return array($a['created_at'], $a['id']) <=> array($b['created_at'], $b['id']);
+            }
+            $time = (string) $a['sort_time'] <=> (string) $b['sort_time'];
+            if ($time !== 0) {
+                return $time;
+            }
+            // Deterministic tie: personal plans first, then bookings by id.
+            $kind = ($a['kind'] === 'plan' ? 0 : 1) <=> ($b['kind'] === 'plan' ? 0 : 1);
+            return $kind !== 0 ? $kind : ($a['id'] <=> $b['id']);
+        });
+        return $items;
     }
 
     /**

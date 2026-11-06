@@ -33,6 +33,7 @@ enum ApiSubModels: string
     case ItemsLinks = 'items_links';
     case ItemsStatus = 'items_status';
     case Notifications = 'notifications';
+    case PersonalPlans = 'personal_plans';
     case ProcurementRequests = 'procurement_requests';
     case Projects = 'projects';
     case RequestActions = 'request_actions';
@@ -104,6 +105,7 @@ enum ApiSubModels: string
             fn(self $case): string => $case->value,
             array(
                 self::Notifications,
+                self::PersonalPlans,
                 self::Projects,
                 self::RequestActions,
                 self::SigKeys,

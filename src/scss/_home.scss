@@ -210,3 +210,90 @@
     order: 4;
   }
 }
+
+/* Stage 3D: plans and bookings share the Home schedule list. */
+.hub-home-schedule-item {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.65rem;
+}
+
+.hub-home-plan-checkbox {
+  accent-color: #303c73;
+  flex: 0 0 auto;
+  height: 1rem;
+  margin-top: 0.2rem;
+  width: 1rem;
+}
+
+.hub-home-plan-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hub-home-plan-completed {
+  opacity: 0.62;
+}
+
+.hub-home-plan-completed .hub-home-card-title {
+  color: var(--medium);
+}
+
+.hub-home-schedule-kind {
+  border: 1px solid var(--firstlevel);
+  border-radius: 0.8rem;
+  color: var(--medium);
+  font-size: 0.72rem;
+  padding: 0.05rem 0.42rem;
+}
+
+.hub-plan-event {
+  cursor: pointer;
+}
+
+.hub-plan-completed {
+  opacity: 0.62;
+}
+
+.hub-plan-completed .fc-event-title {
+  text-decoration: line-through;
+}
+
+// The plan form carries data-action for submit handling; keep the form surface
+// from inheriting the global pointer cursor.
+#planModal form[data-action='save-plan'] {
+  cursor: default;
+
+  input,
+  textarea,
+  select {
+    cursor: text;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+/* Scheduler: keep the FullCalendar toolbar inside narrow viewports. */
+@media (max-width: 576px) {
+  #scheduler .fc-toolbar {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+  }
+
+  #scheduler .fc-toolbar-chunk {
+    flex-wrap: wrap;
+  }
+
+  #scheduler .fc-toolbar-title {
+    font-size: 1.05rem;
+    text-align: center;
+    width: 100%;
+  }
+
+  #scheduler .fc-button {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.4rem;
+  }
+}

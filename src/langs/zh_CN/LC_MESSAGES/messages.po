@@ -7057,3 +7057,58 @@ msgstr "近七天暂无浏览记录。"
 #: Stage 3C final Home polish
 msgid "New resource"
 msgstr "新建资源"
+
+#: Stage 3D personal plans
+msgid "Today's schedule"
+msgstr "今日日程"
+
+msgid "Add Events"
+msgstr "添加事件"
+
+msgid "Plan"
+msgstr "计划"
+
+msgid "Booking"
+msgstr "预订"
+
+msgid "No fixed time"
+msgstr "不限时间"
+
+msgid "No plans or bookings today."
+msgstr "今日暂无计划或预订。"
+
+msgid "Toggle plan completion"
+msgstr "切换计划完成状态"
+
+msgid "New Personal Plan"
+msgstr "新建个人计划"
+
+msgid "Edit Personal Plan"
+msgstr "编辑个人计划"
+
+msgid "Start time (optional)"
+msgstr "开始时间（可选）"
+
+msgid "End time (optional)"
+msgstr "结束时间（可选）"
+
+msgid "Completed"
+msgstr "已完成"
+
+msgid "A plan title is required."
+msgstr "计划标题不能为空。"
+
+msgid "A valid plan date is required."
+msgstr "请选择有效日期。"
+
+msgid "The end time cannot be before the start time."
+msgstr "结束时间不能早于开始时间。"
+
+msgid "A plan is independent from your experiments and resource bookings."
+msgstr "计划独立于您的实验和资源预订。"
+
+msgid "Delete this personal plan?"
+msgstr "确定删除此个人计划？"
+
+msgid "New plan"
+msgstr "新建计划"
