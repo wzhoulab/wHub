@@ -3,6 +3,14 @@
  * Flyouts remain authoritative.
  */
 
+:root {
+  --hub-home-plan-title: #303c73;
+}
+
+.dark-mode {
+  --hub-home-plan-title: #c9d0ef;
+}
+
 .hub-home-grid {
   align-items: flex-start;
   display: flex;
@@ -136,6 +144,17 @@
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+// Plan titles use the wHub brand colour instead of the global link blue.
+// Completed plans stay muted via the later .hub-home-plan-completed rule.
+.hub-home-plan:not(.hub-home-plan-completed) .hub-home-card-title {
+  color: var(--hub-home-plan-title);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--hub-home-plan-title);
+  }
 }
 
 .hub-home-card-meta {
