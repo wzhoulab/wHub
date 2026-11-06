@@ -5,6 +5,8 @@
 
 :root {
   --hub-home-plan-title: #303c73;
+  /* Hover border stays the same in light and dark mode. */
+  --hub-home-card-hover-border: #303c73;
 }
 
 .dark-mode {
@@ -133,7 +135,7 @@
 
   &:hover,
   &:focus-visible {
-    border-color: var(--primary);
+    border-color: var(--hub-home-card-hover-border);
     color: var(--mediumstrong);
     text-decoration: none;
   }
