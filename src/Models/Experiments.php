@@ -176,11 +176,14 @@ final class Experiments extends AbstractConcreteEntity
     #[Override]
     public function postAction(Action $action, array $reqBody): int
     {
-        // Only an explicit canread grant on a direct (non-template) create is
-        // intentional; defaults and template target permissions are not.
+        // AbstractEntity treats an absent template or template=-1 as direct
+        // creation; any other value takes the template-copy path.
+        $isTemplateCopy = isset($reqBody['template']) && (int) $reqBody['template'] !== -1;
+        // Only an explicit canread grant on a direct create is intentional;
+        // defaults and template target permissions are not.
         $this->preserveUserGrants = $action === Action::Create
             && array_key_exists('canread', $reqBody)
-            && empty($reqBody['template']);
+            && !$isTemplateCopy;
         $projectId = 0;
         if ($action === Action::Create && !empty($reqBody['project_id'])) {
             $projectId = (int) $reqBody['project_id'];
