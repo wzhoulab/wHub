@@ -43,6 +43,7 @@ use function array_filter;
 use function is_array;
 use function json_decode;
 use function json_encode;
+use function array_key_exists;
 
 /**
  * All about the experiments
@@ -54,6 +55,8 @@ final class Experiments extends AbstractConcreteEntity
     protected const string FORCE_TEMPLATE_KEY = 'force_exp_tpl';
 
     public EntityType $entityType = EntityType::Experiments;
+
+    private bool $preserveUserGrants = false;
 
     #[Override]
     public function create(
@@ -89,7 +92,9 @@ final class Experiments extends AbstractConcreteEntity
         // individual read grants.
         $canreadBase = BasePermissions::User;
         $canwriteBase = BasePermissions::User;
-        $canread = $this->personalReadPermissions($canread);
+        $preserveUserGrants = $this->preserveUserGrants;
+        $this->preserveUserGrants = false;
+        $canread = $preserveUserGrants ? $this->personalReadPermissions($canread) : self::EMPTY_CAN_JSON;
         $canwrite = self::EMPTY_CAN_JSON;
         $body = $contentType === BodyContentType::Markdown
             ? Filter::bodyMarkdown($body)
@@ -171,6 +176,11 @@ final class Experiments extends AbstractConcreteEntity
     #[Override]
     public function postAction(Action $action, array $reqBody): int
     {
+        // Only an explicit canread grant on a direct (non-template) create is
+        // intentional; defaults and template target permissions are not.
+        $this->preserveUserGrants = $action === Action::Create
+            && array_key_exists('canread', $reqBody)
+            && empty($reqBody['template']);
         $projectId = 0;
         if ($action === Action::Create && !empty($reqBody['project_id'])) {
             $projectId = (int) $reqBody['project_id'];
@@ -287,7 +297,7 @@ final class Experiments extends AbstractConcreteEntity
     {
         if ($target === 'canread_base' || $target === 'canwrite_base') {
             $value = (int) $content;
-            if (!in_array($value, array(BasePermissions::User->value, BasePermissions::UserOnly->value), true)) {
+            if ($value !== BasePermissions::User->value) {
                 throw new ImproperActionException('Experiments must use personal permissions.');
             }
             return;

@@ -236,6 +236,7 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.rating,
                 entity.userid,
                 entity.locked,
+                entity.lockedby,
                 entity.state,
                 entity.canread,
                 entity.canwrite,

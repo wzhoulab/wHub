@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Controllers;
 
 use Elabftw\Elabftw\App;
+use Elabftw\Elabftw\Permissions;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\FilterableColumn;
 use Elabftw\Enums\Orderby;
@@ -33,6 +34,7 @@ use function max;
 use function sprintf;
 use function trim;
 use function preg_match;
+use function array_slice;
 
 /**
  * Stage 4A compact Experiments workspace. Browse scope is separate from
@@ -82,7 +84,7 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
         // Force Everything at the DisplayParams level; this workspace applies
         // its own My/Shared/search rules and never inherits a saved Team scope.
         $paramsQuery['scope'] = 3;
-        $paramsQuery['limit'] = self::PER_PAGE;
+        $paramsQuery['limit'] = self::PER_PAGE + 1;
         $paramsQuery['offset'] = ($page - 1) * self::PER_PAGE;
         $params = new DisplayParams(
             requester: $this->app->Users,
@@ -90,9 +92,10 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
             query: new InputBag($paramsQuery),
             orderby: $orderby,
             sort: $sort,
-            limit: self::PER_PAGE,
+            limit: self::PER_PAGE + 1,
             offset: ($page - 1) * self::PER_PAGE,
             states: $archived ? array(State::Normal, State::Archived) : array(State::Normal),
+            skipOrderPinned: true,
         );
 
         if (!$isSearch) {
@@ -107,12 +110,14 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
 
         $Experiments = new Experiments($this->app->Users);
         $experimentsArr = $Experiments->readShow($params);
+        $hasMore = count($experimentsArr) > self::PER_PAGE;
+        $experimentsArr = array_slice($experimentsArr, 0, self::PER_PAGE);
         $projectNames = array_column((new Projects($this->app->Users))->readAllStates(), 'name', 'id');
         $users = array_column($this->app->Users->readAllActiveFromTeam(), 'fullname', 'userid');
         foreach ($experimentsArr as &$experiment) {
             $experiment['project_name'] = $projectNames[$experiment['project_id'] ?? 0] ?? null;
             $experiment['owner_name'] = $experiment['fullname'] ?? $users[$experiment['userid']] ?? '';
-            $experiment['view_only'] = (int) $experiment['userid'] !== $this->app->Users->getUserid();
+            $experiment['view_only'] = !(new Permissions($this->app->Users, $experiment))->forEntity()->write;
         }
         unset($experiment);
 
@@ -123,7 +128,7 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
             'isSearch' => $isSearch,
             'scope' => $scope,
             'page' => $page,
-            'hasMore' => count($experimentsArr) >= self::PER_PAGE,
+            'hasMore' => $hasMore,
             'experimentsArr' => $experimentsArr,
             'statusArr' => $ExperimentsStatus->readAll($ExperimentsStatus->getQueryParams(new InputBag(array('limit' => 9999)))),
             'categoryArr' => $this->app->experimentsCategoryArr,

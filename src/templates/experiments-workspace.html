@@ -75,7 +75,7 @@
     <a href='{{ createdUrl }}' class='{{ order == 'created_at' ? 'is-active' }}'>{{ 'Created date'|trans }}</a>
   </div>
 
-  <div class='hub-exp-list' role='list'>
+  <div class='hub-exp-list{{ scope == 'shared' or isSearch ? ' has-owner' }}' role='list'>
     <div class='hub-exp-row hub-exp-head' aria-hidden='true'>
       <span>{{ 'Title'|trans }}</span><span>{{ 'Status'|trans }}</span><span>{{ 'Type'|trans }}</span><span>{{ 'Project'|trans }}</span><span>{{ 'Last modified'|trans }}</span>{% if scope == 'shared' or isSearch %}<span>{{ 'Owner'|trans }}</span>{% endif %}
     </div>
