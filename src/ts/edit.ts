@@ -48,7 +48,7 @@ if (editor.type === 'md') {
   });
   if (document.getElementById('experimentDocument')) {
     bodyArea?.addEventListener('input', () => {
-      document.dispatchEvent(new CustomEvent('elabftw:document-dirty'));
+      document.dispatchEvent(new CustomEvent('elabftw:document-dirty', { detail: { field: 'body' } }));
       window.clearTimeout(markdownTimer);
       markdownTimer = window.setTimeout(() => updateEntityBody(false), 1500);
     });

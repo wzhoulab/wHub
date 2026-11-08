@@ -455,7 +455,7 @@ export function getTinymceBaseConfig(page: string): object {
         editor.on('keyup', () => {
           clearTimeout(typingTimer);
           if (document.getElementById('experimentDocument')) {
-            document.dispatchEvent(new CustomEvent('elabftw:document-dirty'));
+            document.dispatchEvent(new CustomEvent('elabftw:document-dirty', { detail: { field: 'body' } }));
             typingTimer = setTimeout(doneTyping, 1500);
           } else {
             typingTimer = setTimeout(doneTyping, doneTypingInterval);

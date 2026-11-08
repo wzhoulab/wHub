@@ -1541,7 +1541,7 @@ export function showModalAndFocusFirstInput(modalSelector: string) {
 
 on('update-entity-body', async (el: HTMLElement) => {
   const redirect = el.dataset.redirect === 'view';
-  await updateEntityBody(redirect);
+  await updateEntityBody(redirect, true);
   // SAVE AND GO BACK BUTTON
   if (redirect) {
     sessionStorage.setItem('flash_saved', i18next.t('saved'));
@@ -2126,8 +2126,8 @@ function setupExperimentDocument(): void {
   if (marker.dataset.editable !== '1') return;
   const stateEl = document.getElementById('documentSaveState');
   const retryEl = document.getElementById('documentRetry') as HTMLButtonElement | null;
-  let dirty = false;
-  let failedRetries: Array<() => Promise<Response>> = [];
+  const dirtyFields = new Set<string>();
+  let failedRetries: Array<{ field: string; retry: () => Promise<Response> }> = [];
   const pending = new Set<number>();
 
   const setState = (state: 'saving' | 'saved' | 'failed'): void => {
@@ -2139,35 +2139,48 @@ function setupExperimentDocument(): void {
     if (retryEl) retryEl.hidden = state !== 'failed';
   };
 
-  const markDirty = (): void => {
-    dirty = true;
-    setState('saving');
+  const markDirty = (field: string): void => {
+    dirtyFields.add(field);
+    // A newer edit of the same field makes its old failed payload stale.
+    failedRetries = failedRetries.filter(entry => entry.field !== field);
+    setState(failedRetries.length > 0 ? 'failed' : 'saving');
   };
   document.addEventListener('input', (event: Event) => {
     const target = event.target as HTMLElement | null;
-    if (target?.closest('#main_section, #documentTitle, #experimentProject, #date_input, #custom_id_input')) markDirty();
+    const field = target?.closest('#date_input') ? 'date'
+      : target?.closest('#experimentProject') ? 'project_id'
+        : target?.closest('#documentTitle') ? 'title'
+          : target?.closest('#main_section') ? 'body' : null;
+    if (field) markDirty(field);
   }, true);
-  document.addEventListener('elabftw:document-dirty', markDirty);
+  document.addEventListener('elabftw:document-dirty', ((event: CustomEvent) => {
+    markDirty((event.detail as { field?: string } | undefined)?.field ?? 'body');
+  }) as EventListener);
 
   document.addEventListener('elabftw:save-state', ((event: CustomEvent) => {
-    const detail = event.detail as { state: string; id: number; retry?: () => Promise<Response> };
+    const detail = event.detail as { state: string; id: number; retry?: () => Promise<Response>; field?: string };
+    const field = detail.field ?? '';
     if (detail.state === 'saving') {
       pending.add(detail.id);
-      dirty = false;
+      if (field) dirtyFields.delete(field);
       if (failedRetries.length === 0) setState('saving');
     } else if (detail.state === 'saved') {
       pending.delete(detail.id);
+      if (field) failedRetries = failedRetries.filter(entry => entry.field !== field);
       if (failedRetries.length > 0) {
         setState('failed');
-      } else if (pending.size > 0 || dirty) {
+      } else if (pending.size > 0 || dirtyFields.size > 0) {
         setState('saving');
       } else {
         setState('saved');
       }
     } else if (detail.state === 'failed') {
       pending.delete(detail.id);
-      if (detail.retry) failedRetries.push(detail.retry);
-      dirty = true;
+      if (field) dirtyFields.add(field);
+      if (detail.retry) {
+        failedRetries = failedRetries.filter(entry => entry.field !== field);
+        failedRetries.push({ field, retry: detail.retry });
+      }
       setState('failed');
     }
   }) as EventListener);
@@ -2178,8 +2191,8 @@ function setupExperimentDocument(): void {
     failedRetries = [];
     setState('saving');
     void (async (): Promise<void> => {
-      for (const retry of retries) {
-        await retry().catch(() => undefined);
+      for (const entry of retries) {
+        await entry.retry().catch(() => undefined);
       }
     })();
   });
@@ -2187,7 +2200,7 @@ function setupExperimentDocument(): void {
   window.addEventListener('beforeunload', (event: BeforeUnloadEvent) => {
     const editorDirty = (window as unknown as { tinymce?: { activeEditor?: { isDirty?: () => boolean } } })
       .tinymce?.activeEditor?.isDirty?.() === true;
-    if (dirty || pending.size > 0 || failedRetries.length > 0 || editorDirty) {
+    if (dirtyFields.size > 0 || pending.size > 0 || failedRetries.length > 0 || editorDirty) {
       event.preventDefault();
       event.returnValue = '';
     }
