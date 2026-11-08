@@ -2,7 +2,7 @@
 
 {% block title %}
   <div class='hub-title-row'>
-    <h1 id='pageTitle'>{{ project.name }}</h1>
+    <h1 id='pageTitle'>{{ 'Experiments'|trans }}</h1>
     {% if project.state == 1 %}
       <button type='button' class='btn btn-primary hub-primary-action' data-action='toggle-create-modal' data-type='experiments' data-project-id='{{ project.id }}'>+ {{ 'New experiment'|trans }}</button>
     {% endif %}
@@ -10,6 +10,10 @@
 {% endblock %}
 
 {% block body %}
+  {% include 'show-view-edit.html' %}
+  {% include 'request-actions-show.html' %}
+  {% include 'experiments-tabs.html' %}
+  <h2 class='hub-workspace-subtitle'>{{ project.name }}</h2>
   <div class='hub-project-toolbar'>
     <a href='experiments.php?mode=projects' class='btn btn-ghost'><i class='fas fa-arrow-left mr-1'></i>{{ 'Projects'|trans }}</a>
     <span class='hub-project-state'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>

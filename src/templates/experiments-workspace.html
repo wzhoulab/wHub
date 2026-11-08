@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  <div class='hub-title-row'>
+    <h1 id='pageTitle'>{{ pageTitle }}</h1>
+    <button type='button' data-action='toggle-create-modal' data-type='experiments' class='btn btn-primary hub-primary-action'>+ {{ 'New experiment'|trans }}</button>
+  </div>
+{% endblock %}
+
+{% block body %}
+  {% include 'show-view-edit.html' %}
+  {% include 'request-actions-show.html' %}
+  {% include 'experiments-tabs.html' %}
+  <hr>
+
+  <div class='hub-exp-scope-row'>
+    <a href='{{ myUrl }}' class='hub-home-text-action {{ scope == 'my' ? 'is-active' }}' {{ scope == 'my' ? 'aria-current="page"' }}>{{ 'My experiments'|trans }}</a>
+    <a href='{{ sharedUrl }}' class='hub-home-text-action {{ scope == 'shared' ? 'is-active' }}' {{ scope == 'shared' ? 'aria-current="page"' }}>{{ 'Shared with me'|trans }}</a>
+    {% if isSearch %}<a href='{{ clearSearchUrl }}' class='hub-exp-clear-search'>{{ 'Clear search'|trans }}</a>{% endif %}
+  </div>
+
+  <form method='get' action='experiments.php' class='hub-exp-search' role='search'>
+    <input type='hidden' name='scope' value='{{ scope }}' />
+    {% for key, value in App.Request.query.all %}
+      {% if key not in ['q', 'page', 'scope'] %}
+        {% if value is iterable %}
+          {% for item in value %}<input type='hidden' name='{{ key }}[]' value='{{ item }}' />{% endfor %}
+        {% elseif value is not empty %}<input type='hidden' name='{{ key }}' value='{{ value }}' />{% endif %}
+      {% endif %}
+    {% endfor %}
+    <div class='input-group'>
+      <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search all experiments you can read'|trans }}' aria-label='{{ 'Search experiments'|trans }}' />
+      <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
+    </div>
+  </form>
+
+  <form method='get' action='experiments.php' class='hub-exp-filters' aria-label='{{ 'Filter experiments'|trans }}'>
+    <input type='hidden' name='scope' value='{{ scope }}' />
+    {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
+    <select name='status' class='form-control' aria-label='{{ 'Status'|trans }}'>
+      <option value=''>{{ 'All statuses'|trans }}</option>
+      <option value='null' {{ selectedStatus == 'null' ? 'selected' }}>{{ 'No status set'|trans }}</option>
+      {% for status in statusArr|filter(s => s.is_current_team == 1) %}<option value='{{ status.id }}' {{ selectedStatus == status.id ? 'selected' }}>{{ status.title }}</option>{% endfor %}
+    </select>
+    <select name='category' class='form-control' aria-label='{{ 'Type'|trans }}'>
+      <option value=''>{{ 'All types'|trans }}</option>
+      <option value='null' {{ selectedCategory == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
+      {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+    </select>
+    <select name='project' class='form-control' aria-label='{{ 'Project'|trans }}'>
+      <option value=''>{{ 'All projects'|trans }}</option>
+      <option value='unassigned' {{ selectedProject == 'unassigned' ? 'selected' }}>{{ 'Unassigned'|trans }}</option>
+      {% for project in projectsAllArr %}<option value='{{ project.id }}' {{ selectedProject == project.id ? 'selected' }}>{{ project.name }}{% if project.state == 2 %} ({{ 'Archived'|trans }}){% endif %}</option>{% endfor %}
+    </select>
+    <button type='submit' class='btn btn-secondary'>{{ 'Filter'|trans }}</button>
+    <details class='hub-exp-more'>
+      <summary>{{ 'More filters'|trans }}</summary>
+      <div class='hub-exp-more-fields'>
+        <select name='owner' class='form-control' aria-label='{{ 'Owner'|trans }}'>
+          <option value=''>{{ 'Any owner'|trans }}</option>
+          {% for user in usersArr %}<option value='{{ user.userid }}' {{ selectedOwner == user.userid ? 'selected' }}>{{ user.fullname }}</option>{% endfor %}
+        </select>
+        <input type='text' name='tags[]' class='form-control' value='{{ selectedTags|join(',') }}' placeholder='{{ 'Tags'|trans }}' aria-label='{{ 'Tags'|trans }}' />
+        <input type='date' name='date_from' class='form-control' value='{{ dateFrom }}' aria-label='{{ 'From date'|trans }}' />
+        <input type='date' name='date_to' class='form-control' value='{{ dateTo }}' aria-label='{{ 'To date'|trans }}' />
+        <label class='hub-exp-archived'><input type='checkbox' name='archived' value='1' {{ archived ? 'checked' }} /> {{ 'Include archived'|trans }}</label>
+      </div>
+    </details>
+  </form>
+
+  <div class='hub-exp-sort'>
+    <span>{{ 'Sort'|trans }}:</span>
+    <a href='{{ lastchangeUrl }}' class='{{ order == 'lastchange' ? 'is-active' }}'>{{ 'Last modified'|trans }}</a>
+    <a href='{{ dateUrl }}' class='{{ order == 'date' ? 'is-active' }}'>{{ 'Experiment date'|trans }}</a>
+    <a href='{{ createdUrl }}' class='{{ order == 'created_at' ? 'is-active' }}'>{{ 'Created date'|trans }}</a>
+  </div>
+
+  <div class='hub-exp-list' role='list'>
+    <div class='hub-exp-row hub-exp-head' aria-hidden='true'>
+      <span>{{ 'Title'|trans }}</span><span>{{ 'Status'|trans }}</span><span>{{ 'Type'|trans }}</span><span>{{ 'Project'|trans }}</span><span>{{ 'Last modified'|trans }}</span>{% if scope == 'shared' or isSearch %}<span>{{ 'Owner'|trans }}</span>{% endif %}
+    </div>
+    {% for experiment in experimentsArr %}
+      <div class='hub-exp-row' role='listitem'>
+        <span class='hub-exp-title-cell'><a href='experiments.php?mode=view&amp;id={{ experiment.id }}'>{{ experiment.title }}</a>{% if experiment.custom_id %}<small class='hub-exp-custom-id'>{{ experiment.custom_id }}</small>{% endif %}{% if experiment.view_only %}<span class='hub-exp-viewonly'>{{ 'View only'|trans }}</span>{% endif %}</span>
+        <span>{% if experiment.status_title %}<span class='catstat-btn status-btn' style='--bg: #{{ experiment.status_color }}'>{{ experiment.status_title }}</span>{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</span>
+        <span>{% if experiment.category_title %}<span class='catstat-btn category-btn' style='--bg: #{{ experiment.category_color }}'>{{ experiment.category_title }}</span>{% else %}<span class='hub-exp-muted'>{{ 'Uncategorized'|trans }}</span>{% endif %}</span>
+        <span class='hub-exp-project'>{% if experiment.project_name %}{{ experiment.project_name }}{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</span>
+        <span class='hub-exp-muted'><span title='{{ experiment.modified_at }}' class='relative-moment'></span></span>
+        {% if scope == 'shared' or isSearch %}<span class='hub-exp-owner'>{{ experiment.owner_name }}</span>{% endif %}
+      </div>
+    {% else %}
+      <p class='hub-home-empty'>
+        {% if isSearch %}{{ 'No experiments match your search.'|trans }}
+        {% elseif scope == 'shared' %}{{ 'No experiments have been shared with you.'|trans }}
+        {% else %}{{ 'No experiments yet.'|trans }}{% endif %}
+      </p>
+    {% endfor %}
+  </div>
+
+  {% if page > 1 or hasMore %}
+    <div class='hub-exp-pagination'>
+      {% if page > 1 %}<a href='{{ prevUrl }}' class='btn btn-ghost'>{{ 'Previous'|trans }}</a>{% endif %}
+      {% if hasMore %}<a href='{{ nextUrl }}' class='btn btn-ghost'>{{ 'Next'|trans }}</a>{% endif %}
+    </div>
+  {% endif %}
+{% endblock body %}

@@ -7112,3 +7112,65 @@ msgstr "确定删除此个人计划？"
 
 msgid "New plan"
 msgstr "新建计划"
+
+#: Stage 4A experiments workspace
+msgid "Experiments workspace"
+msgstr "实验工作区"
+
+msgid "Methods and Templates"
+msgstr "方法与模板"
+
+msgid "Shared with me"
+msgstr "共享给我"
+
+msgid "Clear search"
+msgstr "清除搜索"
+
+msgid "Search all experiments you can read"
+msgstr "搜索所有你有权限阅读的实验"
+
+msgid "All projects"
+msgstr "全部项目"
+
+msgid "More filters"
+msgstr "更多筛选"
+
+msgid "Any owner"
+msgstr "任意所有者"
+
+msgid "From date"
+msgstr "开始日期"
+
+msgid "To date"
+msgstr "结束日期"
+
+msgid "Include archived"
+msgstr "包含已归档"
+
+msgid "Experiment date"
+msgstr "实验日期"
+
+msgid "Created date"
+msgstr "创建日期"
+
+msgid "View only"
+msgstr "仅查看"
+
+msgid "No experiments match your search."
+msgstr "没有匹配的实验。"
+
+msgid "No experiments have been shared with you."
+msgstr "暂无共享给你的实验。"
+
+msgid "No experiments yet."
+msgstr "暂无实验。"
+
+msgid "Manage"
+msgstr "管理"
+
+msgid "Filter experiments"
+msgstr "筛选实验"
+
+#: Stage 4A workspace action
+msgid "New template"
+msgstr "新建模板"

@@ -29,58 +29,15 @@
         </a>
       </li>
 
-      {# 2. Experiments #}
+      {# 2. Experiments: direct first-level workspace entry. #}
       {% set isActive = scriptName in ['experiments.php', 'templates.php', 'experiments-categories.php', 'experiments-status.php'] %}
       <li class='hub-nav-entry'>
-        <button type='button' id='navExperimentsDropdown'
-          class='hub-nav-item hub-nav-trigger {{ isActive ? 'is-active' }}'
-          data-hub-flyout aria-controls='hub-flyout-experiments' aria-haspopup='true' aria-expanded='false'
+        <a class='hub-nav-item {{ isActive ? 'is-active' }}' href='experiments.php'
           aria-label='{{ 'Experiments'|trans }}' title='{{ 'Experiments'|trans }}'
           {{ isActive ? 'aria-current="page"' }}>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-notebook-pen'></use></svg>
           <span class='hub-nav-label' aria-hidden='true'>{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}</span>
-          <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
-        </button>
-        <div class='dropdown-menu hub-flyout' id='hub-flyout-experiments' role='region'
-          aria-labelledby='navExperimentsDropdown' hidden>
-          <form class='dropdown-item form-inline' action='experiments.php' aria-label='{{ 'Quick search experiments'|trans }}'>
-            <label for='nav-search-experiments' class='sr-only'>{{ 'Search experiments'|trans }}</label>
-            <div class='input-group'>
-              <input id='nav-search-experiments' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' aria-label='{{ 'Search'|trans }}' />
-              <div class='input-group-append'>
-                <button type='submit' class='btn btn-sm btn-primary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button>
-              </div>
-            </div>
-          </form>
-          {% set isActive = scriptName == 'experiments.php' and App.Request.query.get('scope') == 1 %}
-          <a class='dropdown-item {{ isActive ? 'active' }}' href='experiments.php?scope=1' {{ isActive ? 'aria-current="page"' }}><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-user-round'></use></svg>{{ 'My experiments'|trans }}</a>
-          {% set isActive = scriptName == 'experiments.php' and App.Request.query.get('scope') == 2 %}
-          <a class='dropdown-item {{ isActive ? 'active' }}' href='experiments.php?scope=2' {{ isActive ? 'aria-current="page"' }}><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-users-round'></use></svg>{{ 'Team experiments'|trans }}</a>
-          {% set isActive = scriptName == 'experiments.php' and App.Request.query.get('scope') == 3 %}
-          <a class='dropdown-item {{ isActive ? 'active' }}' href='experiments.php?scope=3' {{ isActive ? 'aria-current="page"' }}><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-earth'></use></svg>{{ 'All experiments'|trans }}</a>
-          <div class='dropdown-divider'></div>
-          {% set isActive = scriptName == 'templates.php' %}
-          <a class='dropdown-item {{ isActive ? 'active' }}' href='templates.php' {{ isActive ? 'aria-current="page"' }}><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-copy'></use></svg>{{ 'Experiment templates'|trans }}</a>
-          {% set isActive = scriptName == 'experiments-categories.php' %}
-          <a class='dropdown-item {{ isActive ? 'active' }} {{ not App.Teams.teamArr.users_canwrite_experiments_categories and not App.Users.isAdmin ? 'disabled' }}' href='experiments-categories.php' {{ isActive ? 'aria-current="page"' }}><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-tags'></use></svg>{{ 'Experiment categories'|trans }}</a>
-          {% set isActive = scriptName == 'experiments-status.php' %}
-          <a class='dropdown-item {{ isActive ? 'active' }} {{ not App.Teams.teamArr.users_canwrite_experiments_status and not App.Users.isAdmin ? 'disabled' }}' href='experiments-status.php' {{ isActive ? 'aria-current="page"' }}><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-clipboard-check'></use></svg>{{ 'Experiment status'|trans }}</a>
-          <div class='dropdown-divider'></div>
-          {% set experimentCategories = App.experimentsCategoryArr|filter(c => c.is_current_team == 1) %}
-          {% if experimentCategories|length %}
-            <div class='dropdown-item navbar-category-picker'>
-              {% if App.devMode -%}<!-- [html-validate-disable prefer-native-element: suppress errors from tom-select] -->{%- endif %}
-              <select id='nav-experiments-category' class='form-control navbar-category-select' autocomplete='off' aria-label='{{ 'Experiment categories'|trans }}'>
-                <option value=''>{{ 'Browse by category'|trans }}</option>
-                {% for entity in experimentCategories %}
-                  {% set isActive = scriptName == 'experiments.php' and App.Request.query.get('category') == entity.id %}
-                  <option value='experiments.php?category={{ entity.id }}' data-color='{{ entity.color }}' {{ isActive ? 'selected' }}>{{ entity.title }}</option>
-                {% endfor %}
-              </select>
-              {% if App.devMode -%}<!-- [html-validate-enable prefer-native-element: suppress errors from tom-select] -->{%- endif %}
-            </div>
-          {% endif %}
-        </div>
+        </a>
       </li>
 
       {# 3. Resources #}

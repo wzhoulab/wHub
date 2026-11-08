@@ -6967,3 +6967,65 @@ msgstr "確定刪除此個人計畫？"
 
 msgid "New plan"
 msgstr "新增計畫"
+
+#: Stage 4A experiments workspace
+msgid "Experiments workspace"
+msgstr "實驗工作區"
+
+msgid "Methods and Templates"
+msgstr "方法與範本"
+
+msgid "Shared with me"
+msgstr "共享給我"
+
+msgid "Clear search"
+msgstr "清除搜尋"
+
+msgid "Search all experiments you can read"
+msgstr "搜尋所有你有權限閱讀的實驗"
+
+msgid "All projects"
+msgstr "全部專案"
+
+msgid "More filters"
+msgstr "更多篩選"
+
+msgid "Any owner"
+msgstr "任意擁有者"
+
+msgid "From date"
+msgstr "開始日期"
+
+msgid "To date"
+msgstr "結束日期"
+
+msgid "Include archived"
+msgstr "包含已封存"
+
+msgid "Experiment date"
+msgstr "實驗日期"
+
+msgid "Created date"
+msgstr "建立日期"
+
+msgid "View only"
+msgstr "僅檢視"
+
+msgid "No experiments match your search."
+msgstr "沒有符合的實驗。"
+
+msgid "No experiments have been shared with you."
+msgstr "尚無共享給你的實驗。"
+
+msgid "No experiments yet."
+msgstr "尚無實驗。"
+
+msgid "Manage"
+msgstr "管理"
+
+msgid "Filter experiments"
+msgstr "篩選實驗"
+
+#: Stage 4A workspace action
+msgid "New template"
+msgstr "新增範本"

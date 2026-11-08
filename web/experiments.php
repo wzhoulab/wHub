@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Elabftw;
 
 use Elabftw\Controllers\ExperimentsController;
+use Elabftw\Controllers\ExperimentsWorkspaceController;
 use Elabftw\Controllers\ProjectsController;
 use Elabftw\Enums\EntityType;
 use Elabftw\Models\Experiments;
@@ -29,7 +30,9 @@ $Response = new Response();
 
 try {
     $mode = $App->Request->query->getAlpha('mode');
-    if ($mode === 'projects' || $mode === 'project') {
+    if ($mode === '') {
+        $Response = (new ExperimentsWorkspaceController($App))->getResponse();
+    } elseif ($mode === 'projects' || $mode === 'project') {
         $Response = (new ProjectsController($App))->getResponse();
     } else {
         $id = Filter::intOrNull($Request->query->getInt('id'));

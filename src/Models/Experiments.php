@@ -21,6 +21,7 @@ use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\State;
+use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Links\Experiments2ExperimentsLinks;
 use Elabftw\Interfaces\ContentParamsInterface;
 use Elabftw\Interfaces\QueryParamsInterface;
@@ -38,6 +39,10 @@ use function implode;
 use function sprintf;
 use function array_column;
 use function in_array;
+use function array_filter;
+use function is_array;
+use function json_decode;
+use function json_encode;
 
 /**
  * All about the experiments
@@ -79,6 +84,13 @@ final class Experiments extends AbstractConcreteEntity
         if ($projectId !== null) {
             (new Projects($this->Users))->assertAssignable($projectId);
         }
+        // Stage 4A: every Experiment is personal. Ignore legacy user defaults,
+        // crafted Team requests and template target bases; retain only explicit
+        // individual read grants.
+        $canreadBase = BasePermissions::User;
+        $canwriteBase = BasePermissions::User;
+        $canread = $this->personalReadPermissions($canread);
+        $canwrite = self::EMPTY_CAN_JSON;
         $body = $contentType === BodyContentType::Markdown
             ? Filter::bodyMarkdown($body)
             : Filter::body($body);
@@ -155,16 +167,6 @@ final class Experiments extends AbstractConcreteEntity
         return $req->fetchAll();
     }
 
-    /**
-     * Recent views are strictly the user's own experiments, even when a peer's
-     * experiment is readable or coeditable.
-     */
-    #[Override]
-    protected function getActivityScopeSql(): string
-    {
-        return 'AND entity.userid = :userid';
-    }
-
     /** Assign an optional Project after the normal create path, with checks. */
     #[Override]
     public function postAction(Action $action, array $reqBody): int
@@ -185,6 +187,7 @@ final class Experiments extends AbstractConcreteEntity
     #[Override]
     public function update(ContentParamsInterface $params): bool
     {
+        $this->ensurePersonalBasePermission($params->getTarget(), $params->getContent());
         if ($params->getTarget() === 'project_id') {
             $projectId = $params->getContent();
             if ($projectId !== null) {
@@ -253,9 +256,60 @@ final class Experiments extends AbstractConcreteEntity
         return $newId;
     }
 
+    /**
+     * Recent views are strictly the user's own experiments, even when a peer's
+     * experiment is readable or coeditable.
+     */
+    #[Override]
+    protected function getActivityScopeSql(): string
+    {
+        return 'AND entity.userid = :userid';
+    }
+
     #[Override]
     protected function getCreatePermissionKey(): string
     {
         return 'users_canwrite_experiments';
+    }
+
+    /** Experiments are personal: keep only explicit individual read grants. */
+    private function personalReadPermissions(string $canread): string
+    {
+        $decoded = json_decode($canread, true, 3);
+        $users = array();
+        if (is_array($decoded) && isset($decoded['users']) && is_array($decoded['users'])) {
+            $users = array_values(array_filter(array_map('intval', $decoded['users'])));
+        }
+        return json_encode(array('teams' => array(), 'teamgroups' => array(), 'users' => $users), JSON_THROW_ON_ERROR);
+    }
+
+    private function ensurePersonalBasePermission(string $target, mixed $content): void
+    {
+        if ($target === 'canread_base' || $target === 'canwrite_base') {
+            $value = (int) $content;
+            if (!in_array($value, array(BasePermissions::User->value, BasePermissions::UserOnly->value), true)) {
+                throw new ImproperActionException('Experiments must use personal permissions.');
+            }
+            return;
+        }
+        if ($target === 'canread') {
+            $decoded = json_decode((string) $content, true, 3);
+            if (!is_array($decoded)) {
+                throw new ImproperActionException('Invalid experiment permissions.');
+            }
+            if (!empty($decoded['teams']) || !empty($decoded['teamgroups'])) {
+                throw new ImproperActionException('Team-wide experiment read access is not supported.');
+            }
+            return;
+        }
+        if ($target === 'canwrite') {
+            $decoded = json_decode((string) $content, true, 3);
+            if (!is_array($decoded)) {
+                throw new ImproperActionException('Invalid experiment permissions.');
+            }
+            if (!empty($decoded['teams']) || !empty($decoded['teamgroups']) || !empty($decoded['users'])) {
+                throw new ImproperActionException('Experiment write access remains owner-only.');
+            }
+        }
     }
 }

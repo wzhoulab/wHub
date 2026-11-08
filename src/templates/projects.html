@@ -2,12 +2,16 @@
 
 {% block title %}
   <div class='hub-title-row'>
-    <h1 id='pageTitle'>{{ pageTitle }}</h1>
+    <h1 id='pageTitle'>{{ 'Experiments'|trans }}</h1>
     <button type='button' class='btn btn-primary hub-primary-action' data-action='toggle-modal' data-target='createProjectModal'>+ {{ 'New Project'|trans }}</button>
   </div>
 {% endblock %}
 
 {% block body %}
+  {% include 'show-view-edit.html' %}
+  {% include 'request-actions-show.html' %}
+  {% include 'experiments-tabs.html' %}
+  <h2 class='hub-workspace-subtitle'>{{ 'Projects'|trans }}</h2>
   <div class='hub-project-toolbar'>
     <a href='experiments.php' class='btn btn-ghost'><i class='fas fa-flask mr-1'></i>{{ 'Experiments'|trans }}</a>
     {% if archived %}

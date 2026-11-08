@@ -2,17 +2,22 @@
 
 {% block title %}
 <div class='d-flex align-content-center'>
-  <h1 id='pageTitle' {% if hideTitle %}hidden{% endif %}>{{ pageTitle }}</h1>
+  <h1 id='pageTitle' {% if hideTitle %}hidden{% endif %}>{{ scriptName == 'templates.php' ? 'Experiments'|trans : pageTitle }}</h1>
   <div class='ml-auto d-flex align-items-center'>
     {% if scriptName == 'experiments.php' %}
       <a href='experiments.php?mode=projects' class='btn btn-ghost mr-2'>{{ 'Projects'|trans }}</a>
     {% endif %}
-    {% include 'create-new.html' %}
+    {% if scriptName == 'templates.php' %}
+      <button type='button' data-action='toggle-create-modal' data-type='experiments_templates' class='btn btn-primary hub-primary-action'>+ {{ 'New template'|trans }}</button>
+    {% else %}
+      {% include 'create-new.html' %}
+    {% endif %}
   </div>
 </div>
 {% endblock %}
 
 {% block body %}
+  {% if scriptName == 'templates.php' %}{% include 'experiments-tabs.html' %}<h2 class='hub-workspace-subtitle'>{{ 'Methods and Templates'|trans }}</h2>{% endif %}
   {% include 'search-help-modal.html' %}
   {% include 'show-view-edit.html' %}
   {% include 'request-actions-show.html' %}
