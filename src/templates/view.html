@@ -6,6 +6,7 @@
 {% endmacro %}
 
 {% block body %}
+{% if experimentDocument|default(false) %}<div id='experimentDocument' data-editable='0'></div>{% include 'experiment-document-toolbar.html' %}{% endif %}
 
 {% embed 'view-edit.html' %}
   {% block createnew %}

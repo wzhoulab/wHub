@@ -13,6 +13,8 @@ import { notify } from './notify';
 type ApiParams = Record<string, unknown> | FormData | object | Selected;
 
 export class Api {
+  private writeSeq = 0;
+
   // allow forcing the browser to make the request even if page is closed − useful for clearing exclusive edit on window unload
   // it is false by default for two reasons:
   // 1. It is not needed
@@ -117,6 +119,15 @@ export class Api {
       urlParams = `?${new URLSearchParams(params as Record<string, string>).toString()}`;
     }
 
+    const isExperimentWrite = method !== Method.GET && /^experiments\/\d+/.test(query);
+    const writeId = ++this.writeSeq;
+    const emitSaveState = (state: string, retry?: () => Promise<Response>): void => {
+      if (isExperimentWrite) {
+        document.dispatchEvent(new CustomEvent('elabftw:save-state', { detail: { state, id: writeId, retry } }));
+      }
+    };
+    emitSaveState('saving');
+
     return fetch(`api/v2/${query}${urlParams}`, options).then(async response => {
       if (response.status !== this.getOkStatusFromMethod(method)) {
         return response.json().then(json => {
@@ -130,6 +141,7 @@ export class Api {
       if (method !== Method.GET && notifOnSaved) {
         notify.success();
       }
+      emitSaveState('saved');
       return response;
     }).catch(error => {
       if (notifOnError) {
@@ -138,6 +150,7 @@ export class Api {
 
       const wrappedError = new Error(error.message) as Error & { status?: number };
       wrappedError.status = error.status;
+      emitSaveState('failed', () => this.send(method, query, params));
       return Promise.reject(wrappedError);
     });
   }

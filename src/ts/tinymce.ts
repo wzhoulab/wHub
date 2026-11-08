@@ -112,7 +112,7 @@ function doneTyping(): void {
     alert('Too many characters!!! Cannot save properly!!!');
     return;
   }
-  updateEntityBody();
+  updateEntityBody(false);
 }
 
 // Object to hold control data for selected image
@@ -454,7 +454,12 @@ export function getTinymceBaseConfig(page: string): object {
         editor.on('keydown', () => clearTimeout(typingTimer));
         editor.on('keyup', () => {
           clearTimeout(typingTimer);
-          typingTimer = setTimeout(doneTyping, doneTypingInterval);
+          if (document.getElementById('experimentDocument')) {
+            document.dispatchEvent(new CustomEvent('elabftw:document-dirty'));
+            typingTimer = setTimeout(doneTyping, 1500);
+          } else {
+            typingTimer = setTimeout(doneTyping, doneTypingInterval);
+          }
         });
       }
 

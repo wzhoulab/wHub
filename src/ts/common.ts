@@ -2115,3 +2115,75 @@ function bindMoreFiltersOutsideClick(): void {
     });
   });
 }
+
+/**
+ * Stage 4B unified Experiment document save state and individual sharing.
+ */
+function setupExperimentDocument(): void {
+  const marker = document.getElementById('experimentDocument');
+  if (!marker) return;
+  document.body.classList.add('experiment-document-page');
+  const stateEl = document.getElementById('documentSaveState');
+  const retryEl = document.getElementById('documentRetry') as HTMLButtonElement | null;
+  let dirty = false;
+  let latestWrite = 0;
+  let retryWrite: (() => Promise<Response>) | null = null;
+
+  const setState = (state: 'saving' | 'saved' | 'failed'): void => {
+    if (!stateEl) return;
+    stateEl.dataset.state = state;
+    stateEl.textContent = state === 'saving'
+      ? stateEl.dataset.saving
+      : state === 'saved' ? stateEl.dataset.saved : stateEl.dataset.failed;
+    if (retryEl) retryEl.hidden = state !== 'failed';
+  };
+
+  const markDirty = (): void => {
+    if (marker.dataset.editable !== '1') return;
+    dirty = true;
+    setState('saving');
+  };
+  document.addEventListener('input', (event: Event) => {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('#main_section, #documentTitle, #experimentProject, #date_input, #custom_id_input')) markDirty();
+  }, true);
+  document.addEventListener('elabftw:document-dirty', markDirty);
+
+  document.addEventListener('elabftw:save-state', ((event: CustomEvent) => {
+    const detail = event.detail as { state: string; id: number; retry?: () => Promise<Response> };
+    if (detail.id < latestWrite) return;
+    latestWrite = detail.id;
+    if (detail.state === 'saving') {
+      dirty = false;
+      retryWrite = null;
+      setState('saving');
+    } else if (detail.state === 'saved') {
+      setState(dirty ? 'saving' : 'saved');
+    } else if (detail.state === 'failed') {
+      retryWrite = detail.retry ?? null;
+      setState('failed');
+    }
+  }) as EventListener);
+
+  retryEl?.addEventListener('click', () => {
+    if (!retryWrite) return;
+    const retry = retryWrite;
+    retryWrite = null;
+    setState('saving');
+    void retry().catch(() => undefined);
+  });
+
+  on('save-experiment-share', async (el: HTMLElement, event: Event): Promise<void> => {
+    event.preventDefault();
+    const form = el.closest('form') as HTMLFormElement;
+    if (!form) return;
+    const users = Array.from(form.querySelectorAll<HTMLInputElement>('input[name=shared_user]:checked')).map(input => Number(input.value));
+    const canread = JSON.stringify({ teams: [], teamgroups: [], users });
+    await ApiC.patch(`experiments/${form.dataset.id}`, { canread, notifOnSaved: 0 });
+    document.querySelector<HTMLElement>('#experimentShareModal .close')?.click();
+  });
+}
+
+if (document.getElementById('experimentDocument')) {
+  setupExperimentDocument();
+}

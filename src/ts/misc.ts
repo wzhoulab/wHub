@@ -888,15 +888,16 @@ export async function updateEntityBody(redirect = true): Promise<void> {
         reloadElements(['lastSavedAt']);
       }
     }
-  }).catch(() => {
-    // detect if the session timedout (Session expired error is thrown)
-    // store the modifications in local storage to prevent any data loss
+  }).catch((error: Error & { status?: number }) => {
+    // Keep the unsaved text on ordinary failures so Retry can send it again.
+    // A 401 still needs the login redirect path.
     localStorage.setItem('body', editor.getContent());
     localStorage.setItem('id', String(entity.id));
     localStorage.setItem('type', entity.type);
     localStorage.setItem('date', new Date().toLocaleString());
-    // reload the page so user gets redirected to the login page
-    location.reload();
+    if (error.status === 401) {
+      location.reload();
+    }
   });
 }
 

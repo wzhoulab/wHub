@@ -7174,3 +7174,38 @@ msgstr "筛选实验"
 #: Stage 4A workspace action
 msgid "New template"
 msgstr "新建模板"
+
+#: Stage 4B experiment document
+msgid "Back to Experiments"
+msgstr "返回实验"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Saving…"
+msgstr "保存中…"
+
+msgid "Not saved"
+msgstr "未保存"
+
+msgid "Share"
+msgstr "共享"
+
+msgid "Share this experiment"
+msgstr "共享此实验"
+
+msgid "Save sharing"
+msgstr "保存共享"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Results & Attachments"
+msgstr "结果与附件"
+
+msgid "Selected people can read this experiment and its attachments, but cannot edit it. Only the Owner can share."
+msgstr "被选中的人员可以阅读此实验及其附件，但不能编辑。只有所有者可以共享。"
+
+#: Stage 4B read-only status
+msgid "No status"
+msgstr "无状态"

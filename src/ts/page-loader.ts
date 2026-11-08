@@ -75,14 +75,16 @@ if (document.getElementById('stepsDiv')) {
   );
 }
 
-if (mode === 'view') {
+const experimentDocumentEditable = document.getElementById('experimentDocument')?.dataset.editable === '1';
+
+if (mode === 'view' || experimentDocumentEditable) {
   void import(
     /* webpackChunkName: 'view' */
     './view'
   );
 }
 
-if (mode === 'edit') {
+if (mode === 'edit' || experimentDocumentEditable) {
   void import(
     /* webpackChunkName: 'edit' */
     './edit'

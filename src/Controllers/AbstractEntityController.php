@@ -182,6 +182,12 @@ abstract class AbstractEntityController implements ControllerInterface
      */
     protected function view(): Response
     {
+        // Stage 4B: the Experiment document is a single editable page for its
+        // owner; authorized readers keep the read-only rendering.
+        if ($this->Entity->entityType === EntityType::Experiments && !$this->Entity->isReadOnly && (int) $this->Entity->entityData['state'] === \Elabftw\Enums\State::Normal->value) {
+            $this->recordViewActivity();
+            return $this->edit();
+        }
         $this->recordViewActivity();
         $RequestActions = new RequestActions($this->App->Users, $this->Entity);
         // the mode parameter is for the uploads tpl
@@ -195,6 +201,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'pageTitle' => $this->getPageTitle(),
             'mode' => 'view',
             'hideTitle' => true,
+            'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,
             'currentProject' => $this->getCurrentProject(),
             'teamsArr' => $this->App->Teams->readAllVisible(),
             'scopedTeamgroupsArr' => $this->scopedTeamgroupsArr,
@@ -210,33 +217,6 @@ abstract class AbstractEntityController implements ControllerInterface
         $Response->setContent($this->App->render('view.html', $renderArr));
 
         return $Response;
-    }
-
-    /**
-     * Record a genuine detail-page view for the signed-in user.
-     *
-     * view() is only reached after the entity was read with a successful
-     * permission check, so a denied or missing object never records anything.
-     * Experiments only enter the personal history when the user created them;
-     * resources may be personal or team/shared.
-     */
-    private function recordViewActivity(): void
-    {
-        $entityId = $this->Entity->id ?? 0;
-        if ($entityId < 1) {
-            return;
-        }
-        $UserActivity = new UserActivity($this->App->Users);
-        if ($this->Entity->entityType === EntityType::Experiments) {
-            if ((int) ($this->Entity->entityData['userid'] ?? 0) !== $this->App->Users->getUserid()) {
-                return;
-            }
-            $UserActivity->record(EntityType::Experiments, $entityId);
-            return;
-        }
-        if ($this->Entity->entityType === EntityType::Items) {
-            $UserActivity->record(EntityType::Items, $entityId);
-        }
     }
 
     /**
@@ -279,6 +259,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'hideTitle' => true,
             'metadataGroups' => $Metadata->getGroups(),
             'mode' => 'edit',
+            'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,
             'currentProject' => $this->getCurrentProject(),
             'pageTitle' => $this->getPageTitle(),
             'statusArr' => $this->statusArr,
@@ -314,5 +295,32 @@ abstract class AbstractEntityController implements ControllerInterface
         $Response->prepare($this->App->Request);
         $Response->setContent($this->App->render('changelog.html', $renderArr));
         return $Response;
+    }
+
+    /**
+     * Record a genuine detail-page view for the signed-in user.
+     *
+     * view() is only reached after the entity was read with a successful
+     * permission check, so a denied or missing object never records anything.
+     * Experiments only enter the personal history when the user created them;
+     * resources may be personal or team/shared.
+     */
+    private function recordViewActivity(): void
+    {
+        $entityId = $this->Entity->id ?? 0;
+        if ($entityId < 1) {
+            return;
+        }
+        $UserActivity = new UserActivity($this->App->Users);
+        if ($this->Entity->entityType === EntityType::Experiments) {
+            if ((int) ($this->Entity->entityData['userid'] ?? 0) !== $this->App->Users->getUserid()) {
+                return;
+            }
+            $UserActivity->record(EntityType::Experiments, $entityId);
+            return;
+        }
+        if ($this->Entity->entityType === EntityType::Items) {
+            $UserActivity->record(EntityType::Items, $entityId);
+        }
     }
 }
