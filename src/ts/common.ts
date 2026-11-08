@@ -2161,6 +2161,7 @@ function setupExperimentDocument(): void {
       setState(dirty ? 'saving' : 'saved');
     } else if (detail.state === 'failed') {
       retryWrite = detail.retry ?? null;
+      dirty = true;
       setState('failed');
     }
   }) as EventListener);
@@ -2171,6 +2172,15 @@ function setupExperimentDocument(): void {
     retryWrite = null;
     setState('saving');
     void retry().catch(() => undefined);
+  });
+
+  window.addEventListener('beforeunload', (event: BeforeUnloadEvent) => {
+    const editorDirty = (window as unknown as { tinymce?: { activeEditor?: { isDirty?: () => boolean } } })
+      .tinymce?.activeEditor?.isDirty?.() === true;
+    if (dirty || stateEl?.dataset.state === 'failed' || editorDirty) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
   });
 
   on('save-experiment-share', async (el: HTMLElement, event: Event): Promise<void> => {

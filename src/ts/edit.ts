@@ -31,12 +31,21 @@ const editor = getEditor();
 editor.init('edit');
 
 if (editor.type === 'md') {
-  document.getElementById('body_area')?.addEventListener('keydown', event => {
+  const bodyArea = document.getElementById('body_area');
+  let markdownTimer: number | undefined;
+  bodyArea?.addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
       updateEntityBody(false);
     }
   });
+  if (document.getElementById('experimentDocument')) {
+    bodyArea?.addEventListener('input', () => {
+      document.dispatchEvent(new CustomEvent('elabftw:document-dirty'));
+      window.clearTimeout(markdownTimer);
+      markdownTimer = window.setTimeout(() => updateEntityBody(false), 1500);
+    });
+  }
 }
 
 // initialize the file uploader

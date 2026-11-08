@@ -14,6 +14,7 @@ type ApiParams = Record<string, unknown> | FormData | object | Selected;
 
 export class Api {
   private writeSeq = 0;
+  private writeQueues = new Map<string, Promise<unknown>>();
 
   // allow forcing the browser to make the request even if page is closed − useful for clearing exclusive edit on window unload
   // it is false by default for two reasons:
@@ -128,7 +129,7 @@ export class Api {
     };
     emitSaveState('saving');
 
-    return fetch(`api/v2/${query}${urlParams}`, options).then(async response => {
+    const execute = (): Promise<Response> => fetch(`api/v2/${query}${urlParams}`, options).then(async response => {
       if (response.status !== this.getOkStatusFromMethod(method)) {
         return response.json().then(json => {
           const error = new Error(json.message || json.description) as Error & { status?: number };
@@ -153,6 +154,17 @@ export class Api {
       emitSaveState('failed', () => this.send(method, query, params));
       return Promise.reject(wrappedError);
     });
+
+    if (!isExperimentWrite) {
+      return execute();
+    }
+    // Serialize writes for one Experiment so a delayed older PATCH can never
+    // land after a newer edit. The latest request remains authoritative.
+    const queueKey = query.split('/').slice(0, 2).join('/');
+    const previous = this.writeQueues.get(queueKey) ?? Promise.resolve();
+    const result = previous.catch(() => undefined).then(execute);
+    this.writeQueues.set(queueKey, result.catch(() => undefined));
+    return result;
   }
 
   private getOkStatusFromMethod(method: Method): number {
