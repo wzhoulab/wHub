@@ -2157,8 +2157,24 @@ function setupExperimentDocument(): void {
     markDirty((event.detail as { field?: string } | undefined)?.field ?? 'body');
   }) as EventListener);
 
+  const acknowledgeBody = (savedBody: string): void => {
+    let currentBody: string;
+    try {
+      currentBody = getEditor().getContent();
+    } catch {
+      return;
+    }
+    // Never clear a dirty editor or recovery draft when newer content exists.
+    if (currentBody !== savedBody) return;
+    const tiny = (window as unknown as { tinymce?: { activeEditor?: { setDirty?: (dirty: boolean) => void } } }).tinymce;
+    tiny?.activeEditor?.setDirty?.(false);
+    if (localStorage.getItem('id') === String(entity.id) && localStorage.getItem('type') === entity.type) {
+      ['body', 'id', 'type', 'date'].forEach(key => localStorage.removeItem(key));
+    }
+  };
+
   document.addEventListener('elabftw:save-state', ((event: CustomEvent) => {
-    const detail = event.detail as { state: string; id: number; retry?: () => Promise<Response>; field?: string };
+    const detail = event.detail as { state: string; id: number; retry?: () => Promise<Response>; field?: string; body?: string };
     const field = detail.field ?? '';
     if (detail.state === 'saving') {
       pending.add(detail.id);
@@ -2167,6 +2183,7 @@ function setupExperimentDocument(): void {
     } else if (detail.state === 'saved') {
       pending.delete(detail.id);
       if (field) failedRetries = failedRetries.filter(entry => entry.field !== field);
+      if (field === 'body' && typeof detail.body === 'string') acknowledgeBody(detail.body);
       if (failedRetries.length > 0) {
         setState('failed');
       } else if (pending.size > 0 || dirtyFields.size > 0) {

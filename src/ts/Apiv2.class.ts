@@ -122,12 +122,14 @@ export class Api {
 
     const isExperimentWrite = method !== Method.GET && /^experiments\/\d+/.test(query);
     const writeId = ++this.writeSeq;
-    const field = !isFormData && params !== null && typeof params === 'object'
-      ? Object.keys(params).filter(key => key !== 'notifOnSaved').sort().join(',')
+    const writableParams = !isFormData && params !== null && typeof params === 'object' ? params as Record<string, unknown> : null;
+    const field = writableParams
+      ? Object.keys(writableParams).filter(key => key !== 'notifOnSaved').sort().join(',')
       : '';
+    const savedBody = typeof writableParams?.body === 'string' ? writableParams.body : undefined;
     const emitSaveState = (state: string, retry?: () => Promise<Response>): void => {
       if (isExperimentWrite) {
-        document.dispatchEvent(new CustomEvent('elabftw:save-state', { detail: { state, id: writeId, retry, field } }));
+        document.dispatchEvent(new CustomEvent('elabftw:save-state', { detail: { state, id: writeId, retry, field, body: savedBody } }));
       }
     };
     emitSaveState('saving');
