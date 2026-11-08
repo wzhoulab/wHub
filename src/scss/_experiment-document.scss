@@ -125,3 +125,8 @@ body:has(#experimentDocument) #entityToolbar {
     grid-template-columns: 110px minmax(0, 1fr);
   }
 }
+
+.experiment-doc-icon {
+  height: 20px;
+  width: 20px;
+}

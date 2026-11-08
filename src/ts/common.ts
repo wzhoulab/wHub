@@ -2123,11 +2123,12 @@ function setupExperimentDocument(): void {
   const marker = document.getElementById('experimentDocument');
   if (!marker) return;
   document.body.classList.add('experiment-document-page');
+  if (marker.dataset.editable !== '1') return;
   const stateEl = document.getElementById('documentSaveState');
   const retryEl = document.getElementById('documentRetry') as HTMLButtonElement | null;
   let dirty = false;
-  let latestWrite = 0;
-  let retryWrite: (() => Promise<Response>) | null = null;
+  let failedRetries: Array<() => Promise<Response>> = [];
+  const pending = new Set<number>();
 
   const setState = (state: 'saving' | 'saved' | 'failed'): void => {
     if (!stateEl) return;
@@ -2139,7 +2140,6 @@ function setupExperimentDocument(): void {
   };
 
   const markDirty = (): void => {
-    if (marker.dataset.editable !== '1') return;
     dirty = true;
     setState('saving');
   };
@@ -2151,33 +2151,43 @@ function setupExperimentDocument(): void {
 
   document.addEventListener('elabftw:save-state', ((event: CustomEvent) => {
     const detail = event.detail as { state: string; id: number; retry?: () => Promise<Response> };
-    if (detail.id < latestWrite) return;
-    latestWrite = detail.id;
     if (detail.state === 'saving') {
+      pending.add(detail.id);
       dirty = false;
-      retryWrite = null;
-      setState('saving');
+      if (failedRetries.length === 0) setState('saving');
     } else if (detail.state === 'saved') {
-      setState(dirty ? 'saving' : 'saved');
+      pending.delete(detail.id);
+      if (failedRetries.length > 0) {
+        setState('failed');
+      } else if (pending.size > 0 || dirty) {
+        setState('saving');
+      } else {
+        setState('saved');
+      }
     } else if (detail.state === 'failed') {
-      retryWrite = detail.retry ?? null;
+      pending.delete(detail.id);
+      if (detail.retry) failedRetries.push(detail.retry);
       dirty = true;
       setState('failed');
     }
   }) as EventListener);
 
   retryEl?.addEventListener('click', () => {
-    if (!retryWrite) return;
-    const retry = retryWrite;
-    retryWrite = null;
+    if (failedRetries.length === 0) return;
+    const retries = failedRetries;
+    failedRetries = [];
     setState('saving');
-    void retry().catch(() => undefined);
+    void (async (): Promise<void> => {
+      for (const retry of retries) {
+        await retry().catch(() => undefined);
+      }
+    })();
   });
 
   window.addEventListener('beforeunload', (event: BeforeUnloadEvent) => {
     const editorDirty = (window as unknown as { tinymce?: { activeEditor?: { isDirty?: () => boolean } } })
       .tinymce?.activeEditor?.isDirty?.() === true;
-    if (dirty || stateEl?.dataset.state === 'failed' || editorDirty) {
+    if (dirty || pending.size > 0 || failedRetries.length > 0 || editorDirty) {
       event.preventDefault();
       event.returnValue = '';
     }

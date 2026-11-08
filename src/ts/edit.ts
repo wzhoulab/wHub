@@ -21,11 +21,18 @@ import { clearLocalStorage } from './localStorage';
 import { entity } from './getEntity';
 import { on } from './handlers';
 
-// remove exclusive edit mode when leaving the page
-window.onbeforeunload = function() {
-  ApiC.keepalive = true;
-  ApiC.patch(`${entity.type}/${entity.id}`, { notifOnSaved: 0, action: Action.RemoveExclusiveEditMode });
-};
+// Remove exclusive edit mode only after the page has actually been left.
+// pagehide does not fire when a beforeunload prompt is canceled.
+window.addEventListener('pagehide', () => {
+  const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+  if (!csrf) return;
+  void fetch(`api/v2/${entity.type}/${entity.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+    body: JSON.stringify({ notifOnSaved: 0, action: Action.RemoveExclusiveEditMode }),
+    keepalive: true,
+  });
+});
 // Which editor are we using? md or tiny
 const editor = getEditor();
 editor.init('edit');

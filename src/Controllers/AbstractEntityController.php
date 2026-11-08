@@ -184,7 +184,10 @@ abstract class AbstractEntityController implements ControllerInterface
     {
         // Stage 4B: the Experiment document is a single editable page for its
         // owner; authorized readers keep the read-only rendering.
-        if ($this->Entity->entityType === EntityType::Experiments && !$this->Entity->isReadOnly && (int) $this->Entity->entityData['state'] === \Elabftw\Enums\State::Normal->value) {
+        if ($this->Entity->entityType === EntityType::Experiments
+            && !$this->Entity->isReadOnly
+            && (int) $this->Entity->entityData['userid'] === $this->App->Users->userid
+            && (int) $this->Entity->entityData['state'] === \Elabftw\Enums\State::Normal->value) {
             $this->recordViewActivity();
             return $this->edit();
         }
@@ -202,6 +205,8 @@ abstract class AbstractEntityController implements ControllerInterface
             'mode' => 'view',
             'hideTitle' => true,
             'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,
+            'documentReadOnly' => $this->Entity->entityType === EntityType::Experiments
+                && (int) $this->Entity->entityData['userid'] !== $this->App->Users->userid,
             'currentProject' => $this->getCurrentProject(),
             'teamsArr' => $this->App->Teams->readAllVisible(),
             'scopedTeamgroupsArr' => $this->scopedTeamgroupsArr,
@@ -260,6 +265,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'metadataGroups' => $Metadata->getGroups(),
             'mode' => 'edit',
             'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,
+            'documentReadOnly' => false,
             'currentProject' => $this->getCurrentProject(),
             'pageTitle' => $this->getPageTitle(),
             'statusArr' => $this->statusArr,

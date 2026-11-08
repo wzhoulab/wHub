@@ -1,25 +1,26 @@
 {# Stage 4B unified Experiment document controls. Requires Entity and usersArr. #}
-{% set canManage = not Entity.isReadOnly or Entity.entityData.userid == App.Users.userid or App.Users.isAdmin %}
+{% set documentReadOnly = documentReadOnly|default(false) %}
+{% set canManage = not documentReadOnly and (not Entity.isReadOnly or Entity.entityData.userid == App.Users.userid or App.Users.isAdmin) %}
 <div id='experimentDocumentToolbar' class='experiment-doc-toolbar'>
   <a class='experiment-doc-back' href='experiments.php' aria-label='{{ 'Back to Experiments'|trans }}' title='{{ 'Back to Experiments'|trans }}'>
     <i class='fas fa-arrow-left fa-fw'></i>
   </a>
-  {% if not Entity.isReadOnly %}
+  {% if not Entity.isReadOnly and not documentReadOnly %}
     <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-saving='{{ 'Saving…'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Not saved'|trans }}'>{{ 'Saved'|trans }}</span>
     <button type='button' id='documentRetry' class='btn btn-sm btn-danger-ghost' hidden>{{ 'Retry'|trans }}</button>
   {% endif %}
   <div class='ml-auto d-flex align-items-center'>
-    {% if not Entity.isReadOnly %}
+    {% if not Entity.isReadOnly and not documentReadOnly %}
       <button type='button' class='btn btn-transparent' data-action='toggle-modal' data-target='experimentShareModal' title='{{ 'Share'|trans }}' aria-label='{{ 'Share'|trans }}'>
-        <i class='fas fa-user-plus fa-fw'></i>
+        <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>
       </button>
     {% endif %}
     <button type='button' class='btn btn-transparent' data-action='toggle-modal' data-target='experimentPdfExportModal' title='{{ 'Export'|trans }}' aria-label='{{ 'Export'|trans }}'>
-      <i class='fas fa-file-pdf fa-fw'></i>
+      <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-file-down'></use></svg>
     </button>
     <div class='dropdown'>
       <button type='button' class='btn btn-transparent' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'>
-        <i class='fas fa-ellipsis-v fa-fw'></i>
+        <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis'></use></svg>
       </button>
       <div class='dropdown-menu dropdown-menu-right'>
         <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentDetailsModal'><i class='fas fa-circle-info fa-fw'></i> {{ 'Details'|trans }}</button>
@@ -41,7 +42,7 @@
   </div>
 </div>
 
-{% if not Entity.isReadOnly %}
+{% if not Entity.isReadOnly and not documentReadOnly %}
   <div class='modal fade' id='experimentShareModal' tabindex='-1' role='dialog' aria-labelledby='experimentShareModalLabel'>
     <div class='modal-dialog modal-lg' role='document'>
       <div class='modal-content'>
