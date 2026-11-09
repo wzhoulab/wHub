@@ -2,7 +2,7 @@
 {% set documentReadOnly = documentReadOnly|default(false) %}
 {% set canManage = not documentReadOnly and (not Entity.isReadOnly or Entity.entityData.userid == App.Users.userid or App.Users.isAdmin) %}
 <div id='experimentDocumentToolbar' class='experiment-doc-toolbar'>
-  <a class='experiment-doc-back' href='experiments.php' aria-label='{{ 'Back to Experiments'|trans }}' title='{{ 'Back to Experiments'|trans }}'>
+  <a class='experiment-doc-back' href='{{ backUrl|default('experiments.php') }}' aria-label='{{ 'Back to Experiments'|trans }}' title='{{ 'Back to Experiments'|trans }}'>
     <i class='fas fa-arrow-left fa-fw'></i>
   </a>
   {% if not Entity.isReadOnly and not documentReadOnly %}

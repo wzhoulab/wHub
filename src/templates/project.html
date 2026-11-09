@@ -15,7 +15,7 @@
   {% include 'experiments-tabs.html' %}
   <h2 class='hub-workspace-subtitle'>{{ project.name }}</h2>
   <div class='hub-project-toolbar'>
-    <a href='experiments.php?mode=projects' class='btn btn-ghost'><i class='fas fa-arrow-left mr-1'></i>{{ 'Projects'|trans }}</a>
+    <a href='{{ backUrl }}' class='btn btn-ghost'><i class='fas fa-arrow-left mr-1'></i>{{ 'Projects'|trans }}</a>
     <span class='hub-project-state'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
     <span class='text-muted'>{{ 'Owner'|trans }}: {{ project.owner_name }}</span>
     <span class='text-muted'>{{ 'Original Creator'|trans }}: {{ project.creator_name|default('Unknown'|trans) }}</span>
@@ -143,9 +143,22 @@
   </div>
   {% endif %}
 
+  <form method='get' action='experiments.php' class='hub-project-search' role='search'>
+    <input type='hidden' name='mode' value='project' />
+    <input type='hidden' name='id' value='{{ project.id }}' />
+    {% if App.Request.query.get('category') %}<input type='hidden' name='category' value='{{ App.Request.query.get('category') }}' />{% endif %}
+    {% if App.Request.query.get('status') %}<input type='hidden' name='status' value='{{ App.Request.query.get('status') }}' />{% endif %}
+    <div class='input-group'>
+      <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search experiments...'|trans }}' aria-label='{{ 'Search experiments...'|trans }}' />
+      <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
+    </div>
+    {% if q %}<a href='{{ clearSearchUrl }}' class='hub-exp-clear-search'>{{ 'Clear search'|trans }}</a>{% endif %}
+  </form>
+
   <form method='get' action='experiments.php' class='hub-project-filters'>
     <input type='hidden' name='mode' value='project' />
     <input type='hidden' name='id' value='{{ project.id }}' />
+    {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
     <select name='category' aria-label='{{ 'Type'|trans }}' class='form-control'>
       <option value=''>{{ 'All types'|trans }}</option>
       <option value='null' {{ App.Request.query.get('category') == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
@@ -165,7 +178,7 @@
 
   <div class='hub-project-experiments'>
     {% for experiment in experimentsArr %}
-      <a href='experiments.php?mode=view&amp;id={{ experiment.id }}' class='hub-home-card'>
+      <a href='experiments.php?mode=view&amp;id={{ experiment.id }}&amp;return={{ returnUrl|url_encode }}' class='hub-home-card'>
         <span class='hub-home-card-title'>{{ experiment.title }}</span>
         <span class='hub-home-card-meta'>
           {% if experiment.category_title %}<span style='--bg: #{{ experiment.category_color }}' class='catstat-btn category-btn mr-2'>{{ experiment.category_title }}</span>{% endif %}
@@ -174,14 +187,14 @@
         </span>
       </a>
     {% else %}
-      <p class='hub-home-empty'>{{ 'No experiments in this project.'|trans }}</p>
+      <p class='hub-home-empty'>{{ q ? 'No experiments match your search.'|trans : 'No experiments in this project.'|trans }}</p>
     {% endfor %}
   </div>
 
   {% if page > 1 or hasNext %}
     <div class='hub-project-pagination'>
-      {% if page > 1 %}<a href='experiments.php?mode=project&amp;id={{ project.id }}&amp;page={{ page - 1 }}&amp;category={{ App.Request.query.get('category')|url_encode }}&amp;status={{ App.Request.query.get('status')|url_encode }}' class='btn btn-ghost'>{{ 'Previous'|trans }}</a>{% endif %}
-      {% if hasNext %}<a href='experiments.php?mode=project&amp;id={{ project.id }}&amp;page={{ page + 1 }}&amp;category={{ App.Request.query.get('category')|url_encode }}&amp;status={{ App.Request.query.get('status')|url_encode }}' class='btn btn-ghost'>{{ 'Next'|trans }}</a>{% endif %}
+      {% if prevUrl %}<a href='{{ prevUrl }}' class='btn btn-ghost'>{{ 'Previous'|trans }}</a>{% endif %}
+      {% if nextUrl %}<a href='{{ nextUrl }}' class='btn btn-ghost'>{{ 'Next'|trans }}</a>{% endif %}
     </div>
   {% endif %}
 

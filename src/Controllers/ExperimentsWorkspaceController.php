@@ -129,6 +129,7 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
             'scope' => $scope,
             'page' => $page,
             'hasMore' => $hasMore,
+            'returnUrl' => $this->urlWith(array()),
             'experimentsArr' => $experimentsArr,
             'statusArr' => $ExperimentsStatus->readAll($ExperimentsStatus->getQueryParams(new InputBag(array('limit' => 9999)))),
             'categoryArr' => $this->app->experimentsCategoryArr,

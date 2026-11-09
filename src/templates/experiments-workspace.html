@@ -81,7 +81,7 @@
     </div>
     {% for experiment in experimentsArr %}
       <div class='hub-exp-row' role='listitem'>
-        <span class='hub-exp-title-cell'><a href='experiments.php?mode=view&amp;id={{ experiment.id }}'>{{ experiment.title }}</a>{% if experiment.custom_id %}<small class='hub-exp-custom-id'>{{ experiment.custom_id }}</small>{% endif %}{% if experiment.view_only %}<span class='hub-exp-viewonly'>{{ 'View only'|trans }}</span>{% endif %}</span>
+        <span class='hub-exp-title-cell'><a href='experiments.php?mode=view&amp;id={{ experiment.id }}&amp;return={{ returnUrl|url_encode }}'>{{ experiment.title }}</a>{% if experiment.custom_id %}<small class='hub-exp-custom-id'>{{ experiment.custom_id }}</small>{% endif %}{% if experiment.view_only %}<span class='hub-exp-viewonly'>{{ 'View only'|trans }}</span>{% endif %}</span>
         <span>{% if experiment.status_title %}<span class='catstat-btn status-btn' style='--bg: #{{ experiment.status_color }}'>{{ experiment.status_title }}</span>{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</span>
         <span>{% if experiment.category_title %}<span class='catstat-btn category-btn' style='--bg: #{{ experiment.category_color }}'>{{ experiment.category_title }}</span>{% else %}<span class='hub-exp-muted'>{{ 'Uncategorized'|trans }}</span>{% endif %}</span>
         <span class='hub-exp-project'>{% if experiment.project_name %}{{ experiment.project_name }}{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</span>

@@ -34,7 +34,7 @@ enum Orderby: string
         return match ($this) {
             self::Category => 'categoryt.title',
             self::Comment => 'recent_comment',
-            self::CreatedAt => 'created_at',
+            self::CreatedAt => 'entity.created_at',
             self::Customid => 'entity.custom_id',
             self::Date => 'date',
             self::Filename => 'real_name',

@@ -42,6 +42,7 @@ use Elabftw\Models\UserActivity;
 use Elabftw\Models\UserRequestActions;
 use Elabftw\Params\DisplayParams;
 use Elabftw\Params\BaseQueryParams;
+use Elabftw\Services\WorkspaceReturnPath;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Override;
@@ -51,6 +52,7 @@ use function sprintf;
 use function array_filter;
 use function array_values;
 use function http_build_query;
+use function trim;
 
 /**
  * For displaying an entity in show, view or edit mode
@@ -216,6 +218,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'pageTitle' => $this->getPageTitle(),
             'mode' => 'view',
             'hideTitle' => true,
+            'backUrl' => WorkspaceReturnPath::sanitize($this->App->Request->query->getString('return')),
             'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,
             'templateDocument' => $this->Entity->entityType === EntityType::Templates,
             'documentReadOnly' => $this->Entity->entityType === EntityType::Experiments
@@ -247,11 +250,18 @@ abstract class AbstractEntityController implements ControllerInterface
             if (!isset($this->Entity->id)) {
                 throw new ResourceNotFoundException();
             }
+            $redirectQuery = array(
+                'mode' => 'view',
+                'id' => $this->Entity->id,
+            );
+            $return = trim($this->App->Request->query->getString('return'));
+            if ($return !== '') {
+                $redirectQuery['return'] = $return;
+            }
             return new RedirectResponse(sprintf(
-                '%s%sid=%d',
+                '%s?%s',
                 $this->Entity->entityType->toPage(),
-                '?mode=view&',
-                $this->Entity->id,
+                http_build_query($redirectQuery),
             ), Response::HTTP_SEE_OTHER); // 303
         }
         // all entities are in exclusive edit mode as of march 2025. See #5568
@@ -275,6 +285,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'entityProcurementRequestsArr' => $this->getEntityProcurementRequestsArr(),
             'entityRequestActionsArr' => $RequestActions->readAllFull(),
             'hideTitle' => true,
+            'backUrl' => WorkspaceReturnPath::sanitize($this->App->Request->query->getString('return')),
             'metadataGroups' => $Metadata->getGroups(),
             'mode' => 'edit',
             'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,

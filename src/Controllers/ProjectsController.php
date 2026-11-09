@@ -23,14 +23,18 @@ use Elabftw\Models\Experiments;
 use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\Projects;
 use Elabftw\Params\DisplayParams;
+use Elabftw\Services\WorkspaceReturnPath;
 use Override;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 use function _;
-use function count;
-use function max;
 use function array_column;
+use function array_slice;
+use function count;
+use function http_build_query;
+use function max;
+use function trim;
 
 /**
  * Owner-scoped Projects list and Project details, reached from Experiments
@@ -64,6 +68,7 @@ final class ProjectsController implements ControllerInterface
             'archived' => $archived,
             'scope' => $scope,
             'projectsArr' => $Projects->readAll($Projects->getQueryParams(new InputBag(array('archived' => $archived ? 1 : 0, 'scope' => $scope)))),
+            'projectsReturnUrl' => $this->projectsListUrl(),
         );
     }
 
@@ -80,19 +85,26 @@ final class ProjectsController implements ControllerInterface
 
         $page = max(1, $this->app->Request->query->getInt('page'));
         $limit = max(1, (int) $this->app->Users->userData['limit_nb']);
+        $q = trim($this->app->Request->query->getString('q'));
+        $fetchLimit = $limit + 1;
+        $paramsQuery = $this->app->Request->query->all();
+        $paramsQuery['limit'] = $fetchLimit;
+        $paramsQuery['offset'] = ($page - 1) * $limit;
         $displayParams = new DisplayParams(
             requester: $this->app->Users,
             entityType: EntityType::Experiments,
-            query: $this->app->Request->query,
+            query: new InputBag($paramsQuery),
             orderby: Orderby::CreatedAt,
             sort: Sort::Desc,
-            limit: $limit,
+            limit: $fetchLimit,
             offset: ($page - 1) * $limit,
         );
-        // DisplayParams has already consumed category/status; add this project.
+        // DisplayParams has already consumed category/status/q; add this project.
         $displayParams->appendFilterSql(FilterableColumn::Project, $id);
         $Experiments = new Experiments($this->app->Users);
         $experimentsArr = $Experiments->readShow($displayParams);
+        $hasNext = count($experimentsArr) > $limit;
+        $experimentsArr = array_slice($experimentsArr, 0, $limit);
 
         // Minimal single-selection candidates: the current user's own entries.
         // Existing list/permission query is reused, not a parallel query.
@@ -106,7 +118,10 @@ final class ProjectsController implements ControllerInterface
                 sort: Sort::Desc,
                 limit: 200,
             );
-            $candidateExperimentsArr = $Experiments->readShow($candidateParams);
+            // Use a separate instance: the directory query above may have
+            // registered search bind values that must not leak into this
+            // unfiltered candidate query.
+            $candidateExperimentsArr = (new Experiments($this->app->Users))->readShow($candidateParams);
         }
         $projectNames = array_column($projectsAllArr, 'name', 'id');
         foreach ($candidateExperimentsArr as &$candidate) {
@@ -129,8 +144,44 @@ final class ProjectsController implements ControllerInterface
             'statusArr' => $ExperimentsStatus->readAll($ExperimentsStatus->getQueryParams(new InputBag(array('limit' => 9999)))),
             'page' => $page,
             'limit' => $limit,
-            'hasNext' => count($experimentsArr) >= $limit,
+            'q' => $q,
+            'hasNext' => $hasNext,
+            'backUrl' => WorkspaceReturnPath::sanitize(
+                $this->app->Request->query->getString('return'),
+                'experiments.php?mode=projects',
+            ),
+            'returnUrl' => $this->projectUrlWith($id, array()),
+            'clearSearchUrl' => $this->projectUrlWith($id, array('q' => null, 'page' => null)),
+            'prevUrl' => $page > 1 ? $this->projectUrlWith($id, array('page' => $page - 1)) : null,
+            'nextUrl' => $hasNext ? $this->projectUrlWith($id, array('page' => $page + 1)) : null,
             'mode' => 'project',
         );
+    }
+
+    private function projectUrlWith(int $projectId, array $overrides): string
+    {
+        $query = $this->app->Request->query->all();
+        $query['mode'] = 'project';
+        $query['id'] = $projectId;
+        unset($query['return']);
+        foreach ($overrides as $key => $value) {
+            if ($value === null || $value === '') {
+                unset($query[$key]);
+            } else {
+                $query[$key] = $value;
+            }
+        }
+        if (isset($query['page']) && (int) $query['page'] <= 1) {
+            unset($query['page']);
+        }
+        return 'experiments.php?' . http_build_query($query);
+    }
+
+    private function projectsListUrl(): string
+    {
+        $query = $this->app->Request->query->all();
+        $query['mode'] = 'projects';
+        unset($query['id'], $query['return']);
+        return 'experiments.php?' . http_build_query($query);
     }
 }

@@ -28,7 +28,7 @@
   {% if projectsArr %}
     <div class='hub-project-list'>
       {% for project in projectsArr %}
-        <a href='experiments.php?mode=project&amp;id={{ project.id }}' class='hub-project-card'>
+        <a href='experiments.php?mode=project&amp;id={{ project.id }}&amp;return={{ projectsReturnUrl|url_encode }}' class='hub-project-card'>
           <span class='hub-project-name'>{{ project.name }}</span>
           {% if project.description %}<span class='hub-project-description'>{{ project.description }}</span>{% endif %}
           <span class='hub-project-meta'>{{ project.role == 'owner' ? 'Owner'|trans : 'Collaborator'|trans }} · {{ archived ? 'Archived'|trans : 'Active'|trans }} · <span title='{{ project.created_at }}' class='relative-moment'></span></span>
