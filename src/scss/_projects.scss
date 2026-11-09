@@ -48,10 +48,8 @@
   --folder-card-border: var(--hub-folder-card-border);
 
   background: var(--white);
-  // A 2px border keeps the rounded arc visually the same weight as the
-  // straight edges; 1px corners are thinned by browser antialiasing.
-  border: 2px solid var(--folder-card-border);
-  border-radius: 0 10px 10px;
+  border: 1px solid var(--folder-card-border);
+  border-radius: 0 8px 8px;
   color: var(--mediumstrong);
   display: flex;
   flex-direction: column;
@@ -67,7 +65,7 @@
   // inside the border so the rounded top-right corner stays continuous.
   &::before {
     background: var(--hub-folder-band);
-    border-radius: 0 8px 0 0;
+    border-radius: 0 7px 0 0;
     content: '';
     height: 7px;
     left: 0;
@@ -78,14 +76,14 @@
 
   &::after {
     background: var(--hub-folder-band);
-    border: 2px solid var(--folder-card-border);
+    border: 1px solid var(--folder-card-border);
     border-bottom: 0;
     border-radius: 8px 8px 0 0;
     content: '';
-    height: 14px;
-    left: -2px;
+    height: 12px;
+    left: -1px;
     position: absolute;
-    top: -14px;
+    top: -12px;
     width: 88px;
   }
 
