@@ -18,9 +18,9 @@
     </nav>
     <div class='hub-project-toolbar-actions'>
       {% if archived %}
-        <a href='experiments.php?mode=projects&amp;scope={{ scope }}' class='btn btn-ghost'>{{ 'Active Projects'|trans }}</a>
+        <a href='experiments.php?mode=projects&amp;scope={{ scope }}' class='btn btn-ghost hub-project-archive-action'>{{ 'Active Projects'|trans }}</a>
       {% else %}
-        <a href='experiments.php?mode=projects&amp;archived=1&amp;scope={{ scope }}' class='btn btn-ghost'>{{ 'Archived Projects'|trans }}</a>
+        <a href='experiments.php?mode=projects&amp;archived=1&amp;scope={{ scope }}' class='btn btn-ghost hub-project-archive-action'>{{ 'Archived Projects'|trans }}</a>
       {% endif %}
     </div>
   </div>
