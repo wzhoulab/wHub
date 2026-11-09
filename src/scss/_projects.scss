@@ -50,7 +50,6 @@
   background: var(--white);
   border: 1px solid var(--folder-card-border);
   border-radius: 0 10px 10px;
-  border-top: 0;
   color: var(--mediumstrong);
   display: flex;
   flex-direction: column;
@@ -61,21 +60,18 @@
   text-decoration: none;
   transition: border-color 0.15s ease;
 
-  // CSS-only folder silhouette. The tab carries its own outline; the top band
-  // starts its top rule only to the right of the tab, so the two edges meet
-  // continuously instead of drawing a line underneath the tab.
+  // CSS-only folder silhouette. The tab overlaps the native top border and
+  // ends exactly where that border resumes, while the pale band sits just
+  // inside the border so the rounded top-right corner stays continuous.
   &::before {
-    background:
-      linear-gradient(var(--folder-card-border), var(--folder-card-border))
-      right top / calc(100% - 88px) 1px no-repeat,
-      var(--hub-folder-band);
+    background: var(--hub-folder-band);
     border-radius: 0 9px 0 0;
     content: '';
-    height: 7px;
+    height: 6px;
     left: 0;
     position: absolute;
     right: 0;
-    top: 0;
+    top: 1px;
   }
 
   &::after {
@@ -84,8 +80,8 @@
     border-bottom: 0;
     border-radius: 8px 8px 0 0;
     content: '';
-    height: 12px;
-    left: 0;
+    height: 13px;
+    left: -1px;
     position: absolute;
     top: -12px;
     width: 88px;
