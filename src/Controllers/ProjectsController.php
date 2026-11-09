@@ -16,6 +16,7 @@ use Elabftw\Elabftw\App;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\FilterableColumn;
 use Elabftw\Enums\Orderby;
+use Elabftw\Enums\Scope;
 use Elabftw\Enums\Sort;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Interfaces\ControllerInterface;
@@ -88,6 +89,10 @@ final class ProjectsController implements ControllerInterface
         $q = trim($this->app->Request->query->getString('q'));
         $fetchLimit = $limit + 1;
         $paramsQuery = $this->app->Request->query->all();
+        // Project-derived READ must not be narrowed by the user's saved
+        // My/Shared scope preference; the Project id, SQL READ predicate and
+        // Project access check remain authoritative.
+        $paramsQuery['scope'] = Scope::Everything->value;
         $paramsQuery['limit'] = $fetchLimit;
         $paramsQuery['offset'] = ($page - 1) * $limit;
         $displayParams = new DisplayParams(
