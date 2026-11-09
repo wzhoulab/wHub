@@ -22,5 +22,5 @@ interface SqlBuilderInterface
         bool $withCompounds = false,
     ): string;
 
-    public function getCanFilter(string $can): string;
+    public function getCanFilter(string $can, bool $includeProjectAccess = true): string;
 }

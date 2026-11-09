@@ -20,6 +20,7 @@ use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\AccessType;
+use Elabftw\Elabftw\AccessPermissions;
 use Elabftw\Enums\State;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Links\Experiments2ExperimentsLinks;
@@ -226,9 +227,20 @@ final class Experiments extends AbstractConcreteEntity
         $this->ensurePersonalBasePermission($params->getTarget(), $params->getContent());
         if ($params->getTarget() === 'project_id') {
             $projectId = $params->getContent();
-            if ($projectId !== null) {
-                (new Projects($this->Users))->assertAssignable((int) $projectId);
+            $shared = 0;
+            if ($projectId !== null && (int) $projectId > 0) {
+                $Projects = new Projects($this->Users);
+                $Projects->assertAssignable((int) $projectId);
+                $shared = $Projects->hasMembers((int) $projectId) ? 1 : 0;
             }
+            $updated = parent::update($params);
+            if ($updated && $this->id !== null) {
+                $req = $this->Db->prepare('UPDATE experiments SET project_shared = :shared WHERE id = :id');
+                $req->bindValue(':shared', $shared, PDO::PARAM_INT);
+                $req->bindParam(':id', $this->id, PDO::PARAM_INT);
+                $this->Db->execute($req);
+            }
+            return $updated;
         }
         return parent::update($params);
     }
@@ -292,6 +304,17 @@ final class Experiments extends AbstractConcreteEntity
         return $newId;
     }
 
+    /** Union Project-derived read with ownership/direct sharing; never adds write. */
+    #[Override]
+    protected function getPermissions(): AccessPermissions
+    {
+        $permissions = parent::getPermissions();
+        if ($permissions->read || !$this->hasProjectDerivedRead()) {
+            return $permissions;
+        }
+        return new AccessPermissions(read: true, write: $permissions->write);
+    }
+
     /**
      * Recent views are strictly the user's own experiments, even when a peer's
      * experiment is readable or coeditable.
@@ -306,6 +329,35 @@ final class Experiments extends AbstractConcreteEntity
     protected function getCreatePermissionKey(): string
     {
         return 'users_canwrite_experiments';
+    }
+
+    private function hasProjectDerivedRead(): bool
+    {
+        $projectId = (int) ($this->entityData['project_id'] ?? 0);
+        if ($projectId <= 0) {
+            return false;
+        }
+        $sql = 'SELECT p.userid, pm.include_all
+            FROM projects AS p
+            LEFT JOIN project_members AS pm ON (pm.project_id = p.id AND pm.userid = :userid)
+            WHERE p.id = :project_id AND (p.userid = :userid OR pm.userid = :userid)';
+        $req = $this->Db->prepare($sql);
+        $userId = $this->Users->getUserid();
+        $req->bindParam(':project_id', $projectId, PDO::PARAM_INT);
+        $req->bindParam(':userid', $userId, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $project = $req->fetch();
+        if ($project === false) {
+            return false;
+        }
+        $isProjectOwner = (int) $project['userid'] === $this->Users->getUserid();
+        $isMember = $project['include_all'] !== null;
+        if ((int) ($this->entityData['project_shared'] ?? 0) === 1 && ($isProjectOwner || $isMember)) {
+            return true;
+        }
+        return $isMember
+            && (int) $project['include_all'] === 1
+            && (int) $this->entityData['userid'] === (int) $project['userid'];
     }
 
     /** Remove only direct template attachment references from copied body text. */

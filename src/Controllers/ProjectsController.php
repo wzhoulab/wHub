@@ -57,11 +57,13 @@ final class ProjectsController implements ControllerInterface
     private function listData(): array
     {
         $archived = $this->app->Request->query->getBoolean('archived');
+        $scope = $this->app->Request->query->getString('scope') === 'shared' ? 'shared' : 'my';
         $Projects = new Projects($this->app->Users);
         return array(
             'pageTitle' => _('Projects'),
             'archived' => $archived,
-            'projectsArr' => $Projects->readAll($Projects->getQueryParams(new InputBag(array('archived' => $archived ? 1 : 0)))),
+            'scope' => $scope,
+            'projectsArr' => $Projects->readAll($Projects->getQueryParams(new InputBag(array('archived' => $archived ? 1 : 0, 'scope' => $scope)))),
         );
     }
 
@@ -74,6 +76,7 @@ final class ProjectsController implements ControllerInterface
         $Projects = new Projects($this->app->Users, $id);
         $project = $Projects->readOne();
         $projectsAllArr = $Projects->readAllStates();
+        $membersArr = $Projects->readMembers();
 
         $page = max(1, $this->app->Request->query->getInt('page'));
         $limit = max(1, (int) $this->app->Users->userData['limit_nb']);
@@ -115,6 +118,9 @@ final class ProjectsController implements ControllerInterface
         return array(
             'pageTitle' => (string) $project['name'],
             'project' => $project,
+            'membersArr' => $membersArr,
+            'usersArr' => $this->app->Users->readAllActiveFromTeam(),
+            'canManage' => (bool) $project['can_manage'],
             'projectsAllArr' => $projectsAllArr,
             'experimentsArr' => $experimentsArr,
             'candidateExperimentsArr' => $candidateExperimentsArr,

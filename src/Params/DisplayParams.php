@@ -208,7 +208,7 @@ final class DisplayParams extends BaseQueryParams
             if ($project === 'unassigned') {
                 $this->filterSql .= ' AND entity.project_id IS NULL';
             } elseif ($project !== '' && $project !== 'all' && Check::id((int) $project) !== false) {
-                if ((new Projects($this->requester))->isOwned((int) $project)) {
+                if ((new Projects($this->requester))->isAccessible((int) $project)) {
                     $this->appendFilterSql(FilterableColumn::Project, (int) $project);
                 } else {
                     $this->filterSql .= ' AND 1=0';

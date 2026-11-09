@@ -245,6 +245,26 @@ on('archive-project', (el: HTMLElement) => {
     .then(() => window.location.reload());
 });
 
+on('save-project-members', async (el: HTMLElement, event: Event) => {
+  event.preventDefault();
+  const form = el.closest('form') as HTMLFormElement | null;
+  if (!form) return;
+  const include = new Set<string>();
+  form.querySelectorAll<HTMLInputElement>('.project-include-checkbox:checked').forEach(input => include.add(input.value));
+  const members = Array.from(form.querySelectorAll<HTMLInputElement>('.project-member-checkbox:checked')).map(input => ({
+    userid: Number(input.value),
+    include_all: include.has(input.value) ? 1 : 0,
+  }));
+  await ApiC.patch(`${Model.User}/me/projects/${form.dataset.id}`, { members: JSON.stringify(members), notifOnSaved: 0 });
+  window.location.reload();
+});
+
+on('leave-project', async (el: HTMLElement, event: Event) => {
+  event.preventDefault();
+  await ApiC.patch(`${Model.User}/me/projects/${el.dataset.id}`, { action: 'leave', notifOnSaved: 0 });
+  window.location.href = 'experiments.php?mode=projects&scope=shared';
+});
+
 on('set-experiment-project', (el: HTMLElement) => {
   const select = document.getElementById('experimentProject') as HTMLSelectElement | null;
   if (!select) return;

@@ -2592,6 +2592,23 @@ ALTER TABLE `experiments`
   ADD KEY `idx_experiments_project` (`project_id`),
   ADD CONSTRAINT `fk_experiments_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL;
 
+/* Stage 4D Project collaboration */
+CREATE TABLE `project_members` (
+  `project_id` int(10) UNSIGNED NOT NULL,
+  `userid` int(10) UNSIGNED NOT NULL,
+  `include_all` tinyint UNSIGNED NOT NULL DEFAULT 0,
+  `created_by` int(10) UNSIGNED NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`project_id`, `userid`),
+  KEY `idx_project_members_userid` (`userid`),
+  CONSTRAINT `fk_project_members_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_project_members_user` FOREIGN KEY (`userid`) REFERENCES `users` (`userid`) ON DELETE CASCADE,
+  CONSTRAINT `fk_project_members_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`userid`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `experiments`
+  ADD COLUMN `project_shared` tinyint UNSIGNED NOT NULL DEFAULT 0 AFTER `project_id`;
+
 /* Stage 3C recent activity */
 CREATE TABLE `users_activity` (
   `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,

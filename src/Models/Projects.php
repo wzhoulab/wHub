@@ -21,17 +21,27 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Traits\SetIdTrait;
 use Override;
 use PDO;
+use Throwable;
 
-use function mb_substr;
-use function trim;
 use function array_key_exists;
+use function array_map;
 use function implode;
 use function in_array;
+use function mb_substr;
 use function sprintf;
+use function trim;
+use function array_column;
+use function array_flip;
+use function array_intersect_key;
+use function array_keys;
+use function is_array;
+use function is_string;
+use function json_decode;
+use function strtolower;
 
 /**
- * Personal Projects: an owner-scoped parent for Experiments.
- * There is deliberately no sharing, membership or hard deletion in Stage 3B.
+ * Projects are collaborator-readable groupings for Experiments. The creator is
+ * the Project Owner; membership never changes Experiment ownership or write.
  */
 final class Projects extends AbstractRest
 {
@@ -80,31 +90,18 @@ final class Projects extends AbstractRest
     {
         $this->Users->isSelfOrExplode();
         $archived = $queryParams?->getQuery()->getBoolean('archived');
+        $scope = $queryParams?->getQuery()->getString('scope') ?? 'my';
         $userid = $this->Users->getUserid();
-        $sql = 'SELECT id, userid, name, description, state, created_at, modified_at
-            FROM projects
-            WHERE userid = :userid AND state = :state
-            ORDER BY created_at DESC, id DESC';
-        $req = $this->Db->prepare($sql);
-        $req->bindParam(':userid', $userid, PDO::PARAM_INT);
-        $req->bindValue(':state', $archived ? State::Archived->value : State::Normal->value, PDO::PARAM_INT);
-        $this->Db->execute($req);
-        return $req->fetchAll();
+        $membership = $scope === 'shared' ? 'pm.userid = :userid' : 'p.userid = :userid';
+        return $this->selectAll($membership, (int) ($archived ? State::Archived->value : State::Normal->value), $userid, true);
     }
 
-    /** Active and archived projects, used only for owner-scoped filter menus. */
+    /** Active and archived accessible projects for filters. */
     public function readAllStates(): array
     {
         $this->Users->isSelfOrExplode();
         $userid = $this->Users->getUserid();
-        $sql = 'SELECT id, userid, name, description, state, created_at, modified_at
-            FROM projects
-            WHERE userid = :userid
-            ORDER BY state ASC, created_at DESC, id DESC';
-        $req = $this->Db->prepare($sql);
-        $req->bindParam(':userid', $userid, PDO::PARAM_INT);
-        $this->Db->execute($req);
-        return $req->fetchAll();
+        return $this->selectAll('(p.userid = :userid OR pm.userid = :userid)', null, $userid, false);
     }
 
     #[Override]
@@ -115,17 +112,140 @@ final class Projects extends AbstractRest
             throw new ResourceNotFoundException();
         }
         $userid = $this->Users->getUserid();
-        $sql = 'SELECT id, userid, name, description, state, created_at, modified_at
-            FROM projects WHERE id = :id AND userid = :userid';
+        $isAdmin = $this->Users->isAdmin ? 1 : 0;
+        $team = $this->Users->getTeam();
+        $sql = 'SELECT p.id, p.userid, p.name, p.description, p.state, p.created_at, p.modified_at,
+                CONCAT(owner.firstname, " ", owner.lastname) AS owner_name,
+                owner_team.teams_id AS owner_team,
+                pm.include_all,
+                CASE
+                    WHEN p.userid = :userid THEN "owner"
+                    WHEN pm.userid = :userid THEN "collaborator"
+                    WHEN :is_admin = 1 AND owner_team.teams_id IS NOT NULL THEN "admin"
+                    ELSE "none"
+                END AS role,
+                CASE
+                    WHEN p.userid = :userid OR (:is_admin = 1 AND owner_team.teams_id IS NOT NULL) THEN 1
+                    ELSE 0
+                END AS can_manage
+            FROM projects AS p
+            INNER JOIN users AS owner ON (owner.userid = p.userid)
+            LEFT JOIN users2teams AS owner_team ON (owner_team.users_id = p.userid AND owner_team.teams_id = :team)
+            LEFT JOIN project_members AS pm ON (pm.project_id = p.id AND pm.userid = :userid)
+            WHERE p.id = :id
+                AND (p.userid = :userid OR pm.userid = :userid OR (:is_admin = 1 AND owner_team.teams_id IS NOT NULL))';
         $req = $this->Db->prepare($sql);
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);
         $req->bindParam(':userid', $userid, PDO::PARAM_INT);
+        $req->bindParam(':is_admin', $isAdmin, PDO::PARAM_INT);
+        $req->bindParam(':team', $team, PDO::PARAM_INT);
         $this->Db->execute($req);
         $project = $req->fetch();
         if ($project === false) {
             throw new ResourceNotFoundException();
         }
+        $project['can_manage'] = (int) $project['can_manage'] === 1;
         return $project;
+    }
+
+    /**
+     * Replace members atomically. Each member entry is {userid, include_all}.
+     * Only Project Owner or a legitimate same-team Admin may call this.
+     */
+    public function replaceMembers(array $members): array
+    {
+        $project = $this->readOne();
+        if (!$project['can_manage']) {
+            throw new ImproperActionException('Only the Project Owner or an Admin can manage members.');
+        }
+        $ownerId = (int) $project['userid'];
+        $normalized = array();
+        foreach ($members as $member) {
+            $memberId = (int) ($member['userid'] ?? 0);
+            if ($memberId <= 0 || $memberId === $ownerId) {
+                continue;
+            }
+            $normalized[$memberId] = (int) (bool) ($member['include_all'] ?? false);
+        }
+        if ($normalized !== array()) {
+            $ids = implode(',', array_map('intval', array_keys($normalized)));
+            $sql = 'SELECT users_id AS userid FROM users2teams WHERE teams_id = :team AND users_id IN (' . $ids . ')';
+            $req = $this->Db->prepare($sql);
+            $req->bindParam(':team', $project['owner_team'], PDO::PARAM_INT);
+            $this->Db->execute($req);
+            $allowed = array_map('intval', array_column($req->fetchAll(), 'userid'));
+            $normalized = array_intersect_key($normalized, array_flip($allowed));
+        }
+        $projectId = (int) $project['id'];
+        $this->Db->beginTransaction();
+        try {
+            if ($normalized === array()) {
+                $req = $this->Db->prepare('DELETE FROM project_members WHERE project_id = :project_id');
+                $req->bindParam(':project_id', $projectId, PDO::PARAM_INT);
+                $this->Db->execute($req);
+            } else {
+                $ids = implode(',', array_map('intval', array_keys($normalized)));
+                $req = $this->Db->prepare('DELETE FROM project_members WHERE project_id = :project_id AND userid NOT IN (' . $ids . ')');
+                $req->bindParam(':project_id', $projectId, PDO::PARAM_INT);
+                $this->Db->execute($req);
+                $req = $this->Db->prepare('INSERT INTO project_members (project_id, userid, include_all, created_by)
+                    VALUES (:project_id, :userid, :include_all, :created_by)
+                    ON DUPLICATE KEY UPDATE include_all = VALUES(include_all), created_by = VALUES(created_by)');
+                foreach ($normalized as $memberId => $includeAll) {
+                    $req->bindValue(':project_id', $projectId, PDO::PARAM_INT);
+                    $req->bindValue(':userid', $memberId, PDO::PARAM_INT);
+                    $req->bindValue(':include_all', $includeAll, PDO::PARAM_INT);
+                    $req->bindValue(':created_by', $this->Users->getUserid(), PDO::PARAM_INT);
+                    $this->Db->execute($req);
+                }
+            }
+            $this->Db->commit();
+        } catch (Throwable $e) {
+            $this->Db->rollBack();
+            throw $e;
+        }
+        return $this->readMembers();
+    }
+
+    public function readMembers(): array
+    {
+        $project = $this->readOne();
+        $sql = 'SELECT pm.userid, pm.include_all, pm.created_at,
+                CONCAT(u.firstname, " ", u.lastname) AS fullname
+            FROM project_members AS pm
+            INNER JOIN users AS u ON (u.userid = pm.userid)
+            WHERE pm.project_id = :project_id
+            ORDER BY u.lastname, u.firstname';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':project_id', $project['id'], PDO::PARAM_INT);
+        $this->Db->execute($req);
+        return $req->fetchAll();
+    }
+
+    /** Current user leaves a Project; the Project Owner cannot leave. */
+    public function leave(): bool
+    {
+        $project = $this->readOne();
+        if ((int) $project['userid'] === $this->Users->getUserid()) {
+            throw new ImproperActionException('The Project Owner cannot leave the Project.');
+        }
+        $sql = 'DELETE FROM project_members WHERE project_id = :project_id AND userid = :userid';
+        $req = $this->Db->prepare($sql);
+        $projectId = (int) $project['id'];
+        $userId = $this->Users->getUserid();
+        $req->bindParam(':project_id', $projectId, PDO::PARAM_INT);
+        $req->bindParam(':userid', $userId, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        return true;
+    }
+
+    public function hasMembers(int $projectId): bool
+    {
+        $sql = 'SELECT 1 FROM project_members WHERE project_id = :project_id LIMIT 1';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':project_id', $projectId, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        return (bool) $req->fetchColumn();
     }
 
     #[Override]
@@ -133,6 +253,23 @@ final class Projects extends AbstractRest
     {
         $this->Users->isSelfOrExplode();
         $project = $this->readOne();
+        $requestedAction = strtolower((string) ($params['action'] ?? ''));
+        if ($requestedAction === 'leave') {
+            $this->leave();
+            return array('left' => true);
+        }
+        if (!$project['can_manage']) {
+            throw new ImproperActionException('Only the Project Owner or an Admin can modify this project.');
+        }
+        if (array_key_exists('members', $params)) {
+            $members = is_string($params['members'])
+                ? json_decode($params['members'], true, 4, JSON_THROW_ON_ERROR)
+                : $params['members'];
+            if (!is_array($members)) {
+                throw new ImproperActionException('Invalid project members.');
+            }
+            return $this->replaceMembers($members);
+        }
         $sets = array();
         $bindings = array();
         if (array_key_exists('name', $params)) {
@@ -159,12 +296,10 @@ final class Projects extends AbstractRest
         if ($sets === array()) {
             throw new ImproperActionException('No project field to update.');
         }
-        $userid = $this->Users->getUserid();
         $projectId = (int) $project['id'];
-        $sql = 'UPDATE projects SET ' . implode(', ', $sets) . ' WHERE id = :id AND userid = :userid';
+        $sql = 'UPDATE projects SET ' . implode(', ', $sets) . ' WHERE id = :id';
         $req = $this->Db->prepare($sql);
         $req->bindParam(':id', $projectId, PDO::PARAM_INT);
-        $req->bindParam(':userid', $userid, PDO::PARAM_INT);
         foreach ($bindings as $key => $value) {
             $req->bindValue(':' . $key, $value);
         }
@@ -172,7 +307,7 @@ final class Projects extends AbstractRest
         return $this->readOne();
     }
 
-    /** Owner-only check used by Experiment project filters. */
+    /** Owner-only check retained for private Project identity redaction. */
     public function isOwned(int $projectId): bool
     {
         $this->Users->isSelfOrExplode();
@@ -185,7 +320,21 @@ final class Projects extends AbstractRest
         return (bool) $req->fetchColumn();
     }
 
-    /** Ensure a Project can be selected for a new/existing Experiment. */
+    /** Accessible Project for filters/assignment, without making ownership true. */
+    public function isAccessible(int $projectId): bool
+    {
+        if ($projectId <= 0) {
+            return false;
+        }
+        try {
+            $project = new self($this->Users, $projectId)->readOne();
+        } catch (ResourceNotFoundException) {
+            return false;
+        }
+        return in_array($project['role'], array('owner', 'collaborator', 'admin'), true);
+    }
+
+    /** Ensure the current user may use this Project for an Experiment. */
     public function assertAssignable(int $projectId): array
     {
         if ($projectId <= 0) {
@@ -195,6 +344,9 @@ final class Projects extends AbstractRest
         if ((int) $project['state'] !== State::Normal->value) {
             throw new ImproperActionException('Archived projects cannot receive new experiments.');
         }
+        if (!in_array($project['role'], array('owner', 'collaborator', 'admin'), true)) {
+            throw new ImproperActionException('This project is not accessible.');
+        }
         return $project;
     }
 
@@ -202,5 +354,28 @@ final class Projects extends AbstractRest
     public function destroy(bool $recursive = false): bool
     {
         throw new ImproperActionException('Projects cannot be deleted. Archive them instead.');
+    }
+
+    private function selectAll(string $membership, ?int $state, int $userid, bool $scoped): array
+    {
+        $sql = 'SELECT p.id, p.userid, p.name, p.description, p.state, p.created_at, p.modified_at,
+                CONCAT(owner.firstname, " ", owner.lastname) AS owner_name,
+                pm.include_all,
+                CASE WHEN p.userid = :userid THEN "owner" ELSE "collaborator" END AS role
+            FROM projects AS p
+            INNER JOIN users AS owner ON (owner.userid = p.userid)
+            LEFT JOIN project_members AS pm ON (pm.project_id = p.id AND pm.userid = :userid)
+            WHERE ' . $membership;
+        if ($state !== null) {
+            $sql .= ' AND p.state = :state';
+        }
+        $sql .= ' ORDER BY p.created_at DESC, p.id DESC';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':userid', $userid, PDO::PARAM_INT);
+        if ($state !== null) {
+            $req->bindValue(':state', $state, PDO::PARAM_INT);
+        }
+        $this->Db->execute($req);
+        return $req->fetchAll();
     }
 }

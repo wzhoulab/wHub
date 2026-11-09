@@ -28,6 +28,7 @@ use function array_column;
 use function array_unique;
 use function implode;
 use function sprintf;
+use function array_merge;
 
 final class EntitySqlBuilder implements SqlBuilderInterface
 {
@@ -189,7 +190,7 @@ final class EntitySqlBuilder implements SqlBuilderInterface
     }
 
     #[Override]
-    public function getCanFilter(string $can): string
+    public function getCanFilter(string $can, bool $includeProjectAccess = true): string
     {
         $sql = '';
         if ($this->entity->Users instanceof AnonymousUser) {
@@ -197,7 +198,7 @@ final class EntitySqlBuilder implements SqlBuilderInterface
         }
         $sql .= sprintf(
             ' AND (%s %s)',
-            implode(' OR ', array(
+            implode(' OR ', array_merge(array(
                 $this->canBasePub($can),
                 $this->canBaseOrg($can),
                 $this->canBaseTeam($can),
@@ -206,7 +207,7 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 $this->canTeams($can),
                 $this->canTeamGroups($can),
                 $this->canUsers($can),
-            )),
+            ), $this->entity instanceof Experiments && $includeProjectAccess ? array($this->canProjectMember()) : array())),
             $this->entity->alwaysShowOwned ? 'OR entity.userid = :userid' : '',
         );
 
@@ -240,6 +241,7 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.state,
                 entity.canread,
                 entity.canwrite,
+                entity.project_shared,
                 entity.canread_base,
                 entity.canwrite_base,
                 entity.canread_is_immutable,
@@ -252,13 +254,17 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.timestamped,
                 entity.timestampedby';
             if ($this->entity->entityType === EntityType::Experiments) {
-                // Expose the relation only to the Project owner; a reader of a
-                // shared Experiment must not learn a private Project id.
+                // Expose the relation to its Project owner and current members;
+                // a reader of a shared Experiment must not learn a private Project id.
                 $this->selectSql[] = sprintf(
-                    'CASE WHEN project_owner.userid = %d THEN entity.project_id ELSE NULL END AS project_id',
+                    'CASE WHEN project_owner.userid = %d OR project_member_self.userid IS NOT NULL THEN entity.project_id ELSE NULL END AS project_id',
                     $this->entity->Users->getUserid(),
                 );
                 $this->joinsSql[] = 'LEFT JOIN projects AS project_owner ON (project_owner.id = entity.project_id)';
+                $this->joinsSql[] = sprintf(
+                    'LEFT JOIN project_members AS project_member_self ON (project_member_self.project_id = entity.project_id AND project_member_self.userid = %d)',
+                    $this->entity->Users->getUserid(),
+                );
             }
             // only include columns (created_at, locked_at, timestamped_at, entity.metadata) if actually searching for it
             if (!empty(array_column($this->entity->extendedValues, 'additional_columns'))) {
@@ -327,6 +333,29 @@ final class EntitySqlBuilder implements SqlBuilderInterface
         $this->selectSql[] = '(SELECT MAX(cmt.created_at)
             FROM %1$s_comments AS cmt
             WHERE cmt.item_id = entity.id) AS recent_comment';
+    }
+
+    /** Project-derived read access: shared Experiments plus per-member Include All. */
+    protected function canProjectMember(): string
+    {
+        $userid = $this->entity->Users->getUserid();
+        return sprintf(
+            'EXISTS (
+                SELECT 1 FROM projects AS project_access
+                LEFT JOIN project_members AS project_member_access
+                    ON (project_member_access.project_id = project_access.id
+                        AND project_member_access.userid = %1$d)
+                WHERE project_access.id = entity.project_id
+                    AND (
+                        (project_access.userid = %1$d AND entity.project_shared = 1)
+                        OR (project_member_access.userid = %1$d AND (
+                            entity.project_shared = 1
+                            OR (project_member_access.include_all = 1 AND entity.userid = project_access.userid)
+                        ))
+                    )
+            )',
+            $userid,
+        );
     }
 
     /**

@@ -211,3 +211,70 @@
     white-space: nowrap;
   }
 }
+
+/* Stage 4D Project collaboration */
+.hub-project-scope-row {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+
+  .hub-home-text-action.is-active {
+    color: var(--hub-sidebar-bg);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+}
+
+.hub-project-members {
+  border-top: 1px solid var(--firstlevel);
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+}
+
+.hub-project-member-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hub-project-member {
+  background: var(--firstlevel);
+  border-radius: 1rem;
+  color: var(--mediumstrong);
+  font-size: 0.82rem;
+  padding: 0.25rem 0.6rem;
+}
+
+.hub-project-include-badge {
+  background: var(--superlight);
+  border-radius: 0.75rem;
+  color: var(--hub-sidebar-bg);
+  font-size: 0.68rem;
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.35rem;
+}
+
+.hub-project-share-list {
+  max-height: 55vh;
+  overflow: auto;
+}
+
+.hub-project-share-row {
+  align-items: center;
+  border-bottom: 1px solid var(--firstlevel);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  padding: 0.35rem 0;
+}
+
+.hub-project-include-toggle {
+  color: var(--medium);
+  font-size: 0.78rem;
+}
+
+.hub-project-readonly-meta {
+  margin: 0.75rem 0;
+}
