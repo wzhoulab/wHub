@@ -1608,35 +1608,46 @@ abstract class AbstractEntity extends AbstractRest
     private function updateOwnership(int $userid, int $destinationTeam): void
     {
         $sourceTeamHelper = new TeamsHelper((int) $this->entityData['team']);
-        $isExperiment = $this instanceof Experiments;
-        $isAdmin = $this->Users->isSysadmin() || $sourceTeamHelper->isAdminInTeam($this->Users->getUserid());
-        if ($isExperiment && !$isAdmin) {
-            throw new ForbiddenException(_('Only an administrator of the entity team can transfer ownership.'));
-        }
-        if (!$isAdmin) {
-            throw new ForbiddenException(_('Only an administrator of the entity team can transfer ownership.'));
-        }
-        if ($isExperiment && $destinationTeam !== (int) $this->entityData['team']) {
-            throw new ForbiddenException(_('Experiment ownership can only be transferred within its current team.'));
-        }
-        if ($isExperiment && (int) $this->entityData['state'] !== State::Normal->value) {
-            throw new ImproperActionException(_('Archived or deleted entries cannot be transferred.'));
-        }
-        if ($userid === (int) $this->entityData['userid']) {
-            throw new ImproperActionException(_('The selected user already owns this entry.'));
-        }
-        $teamsHelper = new TeamsHelper($destinationTeam);
-        if (!$teamsHelper->isUserInTeam($userid)) {
-            throw new UnprocessableContentException(_('The selected user is not a member of your team or the specified target team.'));
-        }
-        $this->readAfterPatch = false;
-        $previousOwner = (int) $this->entityData['userid'];
-        if (!$isExperiment) {
+        if (!($this instanceof Experiments)) {
+            // Preserve the pre-4E generic ownership-transfer behavior for
+            // unrelated entity types (Items/Templates): team admin authority,
+            // the legacy non-admin cross-team guard, destination membership and
+            // no no-op rejection. Stage 4E restrictions are Experiments-only.
+            if (!$this->Users->isSysadmin() && !$sourceTeamHelper->isAdminInTeam($this->Users->getUserid())) {
+                throw new ForbiddenException(_('Only an administrator of the entity team can transfer ownership.'));
+            }
+            if (!$this->Users->isAdmin && $destinationTeam !== $this->Users->getTeam()) {
+                throw new ForbiddenException(_('You cannot change the team parameter for ownership. Only an administrator can perform cross-team transfers.'));
+            }
+            $teamsHelper = new TeamsHelper($destinationTeam);
+            if (!$teamsHelper->isUserInTeam($userid)) {
+                throw new UnprocessableContentException(_('The selected user is not a member of your team or the specified target team.'));
+            }
+            $this->readAfterPatch = false;
             $this->update(new EntityParams('userid', $userid));
             $this->update(new EntityParams('team', $destinationTeam));
             $this->Uploads->transferOwnership($userid);
             return;
         }
+
+        if (!$this->Users->isSysadmin() && !$sourceTeamHelper->isAdminInTeam($this->Users->getUserid())) {
+            throw new ForbiddenException(_('Only an administrator of the entity team can transfer ownership.'));
+        }
+        if ($destinationTeam !== (int) $this->entityData['team']) {
+            throw new ForbiddenException(_('Experiment ownership can only be transferred within its current team.'));
+        }
+        if ((int) $this->entityData['state'] !== State::Normal->value) {
+            throw new ImproperActionException(_('Archived or deleted entries cannot be transferred.'));
+        }
+        if ($userid === (int) $this->entityData['userid']) {
+            throw new ImproperActionException(_('The selected user already owns this entry.'));
+        }
+        // The recipient must be an active, validated member of the same team.
+        if (!(new TeamsHelper($destinationTeam))->isActiveUserInTeam($userid)) {
+            throw new UnprocessableContentException(_('The selected user cannot be assigned ownership in the current team context.'));
+        }
+        $this->readAfterPatch = false;
+        $previousOwner = (int) $this->entityData['userid'];
         $this->Db->beginTransaction();
         try {
             $this->update(new EntityParams('userid', $userid));

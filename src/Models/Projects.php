@@ -350,16 +350,11 @@ final class Projects extends AbstractRest
         if ($newOwnerId === $previousOwnerId) {
             throw new ImproperActionException('The selected user already owns this Project.');
         }
-        $sql = 'SELECT 1 FROM users2teams WHERE users_id = :userid AND teams_id = :team';
-        $req = $this->Db->prepare($sql);
-        $req->bindParam(':userid', $newOwnerId, PDO::PARAM_INT);
-        $req->bindParam(':team', $project['owner_team'], PDO::PARAM_INT);
-        $this->Db->execute($req);
-        if (!$req->fetchColumn()) {
+        $teamId = (int) $project['owner_team'];
+        if (!(new TeamsHelper($teamId))->isActiveUserInTeam($newOwnerId)) {
             throw new ImproperActionException('The selected user is not an active member of this Project team.');
         }
         $projectId = (int) $project['id'];
-        $teamId = (int) $project['owner_team'];
         $actorId = $this->Users->getUserid();
         $this->Db->beginTransaction();
         try {

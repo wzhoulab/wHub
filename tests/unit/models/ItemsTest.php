@@ -246,6 +246,17 @@ class ItemsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('2', $metadata['extra_fields']['Coffee']['value']);
     }
 
+    public function testUpdateOwnershipToCurrentOwnerKeepsLegacyNoOpSemantics(): void
+    {
+        $admin = $this->getRandomUserInTeam(1, admin: 1);
+        $item = $this->getFreshItemWithGivenUser($admin);
+        $item->patch(Action::UpdateOwner, array(
+            'userid' => $admin->getUserid(),
+            'team' => $admin->getTeam(),
+        ));
+        $this->assertSame($admin->getUserid(), (int) $item->readOne()['userid']);
+    }
+
     private function makeItemFromImmutableTemplateFor(AuthenticatedUser $user): Items
     {
         $ItemsTypes = new ItemsTypes($user);

@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\BodyContentType;
@@ -29,6 +30,7 @@ use Elabftw\Params\EntityParams;
 use Elabftw\Params\ExtraFieldsOrderingParams;
 use Elabftw\Services\Check;
 use Elabftw\Traits\TestsUtilsTrait;
+use PDO;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function bin2hex;
@@ -323,7 +325,9 @@ class ExperimentsTest extends \PHPUnit\Framework\TestCase
         $user2 = new Users(2, 2);
         $exp = $this->getFreshExperimentWithGivenUser($user1);
         $params = array('userid' => $user2->userid, 'team' => 17);
-        $this->expectException(UnprocessableContentException::class);
+        // Stage 4E restricts Experiment transfers to the entity's current team
+        // before the recipient membership lookup.
+        $this->expectException(ForbiddenException::class);
         $exp->patch(Action::UpdateOwner, $params);
     }
 
@@ -335,6 +339,44 @@ class ExperimentsTest extends \PHPUnit\Framework\TestCase
         $exp = $this->getFreshExperimentWithGivenUser($user1);
         $this->expectException(ForbiddenException::class);
         $exp->patch(Action::UpdateOwner, array('userid' => $user2->userid, 'team' => 2));
+    }
+
+    public function testUpdateOwnershipRejectsInactiveSameTeamTargets(): void
+    {
+        $admin = new Users(1, 1);
+        $target = new Users(2, 1);
+        $exp = $this->getFreshExperimentWithGivenUser($admin);
+        $ownerId = (int) $exp->readOne()['userid'];
+        $Db = Db::getConnection();
+        $cases = array(
+            'archived membership' => 'UPDATE users2teams SET is_archived = 1 WHERE users_id = :userid AND teams_id = 1',
+            'unvalidated user' => 'UPDATE users SET validated = 0 WHERE userid = :userid',
+            'expired user' => 'UPDATE users SET valid_until = DATE_SUB(NOW(), INTERVAL 1 DAY) WHERE userid = :userid',
+        );
+        foreach ($cases as $label => $sql) {
+            $Db->beginTransaction();
+            try {
+                $req = $Db->prepare($sql);
+                $req->bindValue(':userid', $target->getUserid(), PDO::PARAM_INT);
+                $Db->execute($req);
+                try {
+                    $exp->patch(Action::UpdateOwner, array('userid' => $target->getUserid(), 'team' => 1));
+                    $this->fail(sprintf('Inactive target accepted: %s', $label));
+                } catch (UnprocessableContentException) {
+                    // expected
+                }
+                $this->assertSame($ownerId, (int) $exp->readOne()['userid'], sprintf('Owner changed for %s', $label));
+            } finally {
+                $Db->rollBack();
+            }
+        }
+        try {
+            $exp->patch(Action::UpdateOwner, array('userid' => 999999, 'team' => 1));
+            $this->fail('Invalid recipient id was accepted.');
+        } catch (UnprocessableContentException) {
+            // expected
+        }
+        $this->assertSame($ownerId, (int) $exp->readOne()['userid']);
     }
 
     public function testUpdateWithNegativeInt(): void
