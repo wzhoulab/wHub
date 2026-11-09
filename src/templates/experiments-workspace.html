@@ -11,11 +11,12 @@
   {% include 'show-view-edit.html' %}
   {% include 'request-actions-show.html' %}
   {% include 'experiments-tabs.html' %}
-  <hr>
 
   <div class='hub-exp-scope-row'>
-    <a href='{{ myUrl }}' class='hub-home-text-action {{ scope == 'my' ? 'is-active' }}' {{ scope == 'my' ? 'aria-current="page"' }}>{{ 'My experiments'|trans }}</a>
-    <a href='{{ sharedUrl }}' class='hub-home-text-action {{ scope == 'shared' ? 'is-active' }}' {{ scope == 'shared' ? 'aria-current="page"' }}>{{ 'Shared with me'|trans }}</a>
+    <nav class='hub-scope-switch' aria-label='{{ 'Experiments'|trans }}'>
+      <a href='{{ myUrl }}' class='hub-scope-option {{ scope == 'my' ? 'is-active' }}' {{ scope == 'my' ? 'aria-current="page"' }}>{{ 'My experiments'|trans }}</a>
+      <a href='{{ sharedUrl }}' class='hub-scope-option {{ scope == 'shared' ? 'is-active' }}' {{ scope == 'shared' ? 'aria-current="page"' }}>{{ 'Shared with me'|trans }}</a>
+    </nav>
     {% if isSearch %}<a href='{{ clearSearchUrl }}' class='hub-exp-clear-search'>{{ 'Clear search'|trans }}</a>{% endif %}
   </div>
 

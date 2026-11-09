@@ -11,31 +11,31 @@
   {% include 'show-view-edit.html' %}
   {% include 'request-actions-show.html' %}
   {% include 'experiments-tabs.html' %}
-  <h2 class='hub-workspace-subtitle'>{{ 'Methods and Templates'|trans }}</h2>
+  <div class='hub-template-toolbar'>
+    <nav class='hub-scope-switch' aria-label='{{ 'Methods and Templates'|trans }}'>
+      <a href='{{ teamUrl }}' class='hub-scope-option {{ scope == 'team' ? 'is-active' }}' {{ scope == 'team' ? 'aria-current="page"' }}>{{ 'Team'|trans }}</a>
+      <a href='{{ personalUrl }}' class='hub-scope-option {{ scope == 'personal' ? 'is-active' }}' {{ scope == 'personal' ? 'aria-current="page"' }}>{{ 'Personal'|trans }}</a>
+    </nav>
 
-  <div class='hub-template-scope-row'>
-    <a href='{{ teamUrl }}' class='hub-home-text-action {{ scope == 'team' ? 'is-active' }}' {{ scope == 'team' ? 'aria-current="page"' }}>{{ 'Team'|trans }}</a>
-    <a href='{{ personalUrl }}' class='hub-home-text-action {{ scope == 'personal' ? 'is-active' }}' {{ scope == 'personal' ? 'aria-current="page"' }}>{{ 'Personal'|trans }}</a>
+    <form method='get' action='templates.php' class='hub-template-search' role='search'>
+      <input type='hidden' name='scope' value='{{ scope }}' />
+      {% if selectedCategory %}<input type='hidden' name='category' value='{{ selectedCategory }}' />{% endif %}
+      <div class='input-group'>
+        <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search methods and templates'|trans }}' aria-label='{{ 'Search methods and templates'|trans }}' />
+        <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
+      </div>
+    </form>
+
+    <form method='get' action='templates.php' class='hub-template-category'>
+      <input type='hidden' name='scope' value='{{ scope }}' />
+      {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
+      <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}' onchange='this.form.submit()'>
+        <option value=''>{{ 'All categories'|trans }}</option>
+        <option value='null' {{ selectedCategory == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
+        {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+      </select>
+    </form>
   </div>
-
-  <form method='get' action='templates.php' class='hub-template-search' role='search'>
-    <input type='hidden' name='scope' value='{{ scope }}' />
-    {% if selectedCategory %}<input type='hidden' name='category' value='{{ selectedCategory }}' />{% endif %}
-    <div class='input-group'>
-      <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search methods and templates'|trans }}' aria-label='{{ 'Search methods and templates'|trans }}' />
-      <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
-    </div>
-  </form>
-
-  <form method='get' action='templates.php' class='hub-template-category'>
-    <input type='hidden' name='scope' value='{{ scope }}' />
-    {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
-    <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}' onchange='this.form.submit()'>
-      <option value=''>{{ 'All categories'|trans }}</option>
-      <option value='null' {{ selectedCategory == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
-      {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
-    </select>
-  </form>
 
   <div class='hub-template-list' role='list'>
     {% for template in templatesArr %}

@@ -2,13 +2,27 @@
  * Stage 4A Experiments workspace: tabs, browse/search controls and compact rows.
  */
 
+:root {
+  --hub-scope-active-bg: #eef2fb;
+  --hub-folder-band: #eef2fb;
+  --hub-folder-border: #dbe3f3;
+  --hub-workspace-tab-active: #303c73;
+}
+
+.dark-mode {
+  --hub-scope-active-bg: #2a3558;
+  --hub-folder-band: #2a3558;
+  --hub-folder-border: #3a4a70;
+  --hub-workspace-tab-active: #c9d0ef;
+}
+
 .hub-workspace-tabs {
   align-items: center;
   border-bottom: 1px solid var(--firstlevel);
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
-  margin: 0.5rem 0 1rem;
+  margin: 0.5rem 0 1.25rem;
   padding-bottom: 0.35rem;
 }
 
@@ -21,13 +35,57 @@
 
   &:hover,
   &:focus-visible {
-    color: var(--hub-sidebar-bg);
+    color: var(--hub-workspace-tab-active);
     text-decoration: none;
   }
 
   &.is-active {
-    border-bottom-color: var(--hub-sidebar-bg);
-    color: var(--hub-sidebar-bg);
+    border-bottom-color: var(--hub-workspace-tab-active);
+    color: var(--hub-workspace-tab-active);
+  }
+}
+
+/* Joined secondary scope control shared by Projects, Experiments and Methods. */
+.hub-scope-switch {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+
+.hub-scope-option {
+  align-items: center;
+  background: var(--white);
+  color: var(--mediumstrong);
+  display: inline-flex;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 0.42rem 0.85rem;
+  text-decoration: none;
+
+  & + & {
+    border-left: 1px solid var(--firstlevel);
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--superlight);
+    color: var(--mediumstrong);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hub-sidebar-bg);
+    outline-offset: 2px;
+  }
+
+  &.is-active {
+    background: var(--hub-scope-active-bg);
+    color: var(--mediumstrong);
+    font-weight: 600;
   }
 }
 
@@ -85,16 +143,11 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
-
-  .hub-home-text-action.is-active {
-    color: var(--hub-sidebar-bg);
-    font-weight: 700;
-    text-decoration: underline;
-  }
 }
 
 .hub-exp-clear-search {
   font-size: 0.85rem;
+  margin-left: auto;
 }
 
 .hub-exp-search {

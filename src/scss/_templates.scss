@@ -1,25 +1,28 @@
 /* Stage 4C Methods & Templates list and detail. */
 
-.hub-template-scope-row {
+.hub-template-toolbar {
   align-items: center;
   display: flex;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-
-  .hub-home-text-action.is-active {
-    color: var(--hub-sidebar-bg);
-    font-weight: 700;
-    text-decoration: underline;
-  }
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .hub-template-search {
-  margin-bottom: 0.5rem;
+  flex: 1 1 320px;
+  margin: 0;
+  max-width: 620px;
+  min-width: 0;
+
+  .input-group {
+    width: 100%;
+  }
 }
 
 .hub-template-category {
-  margin-bottom: 0.75rem;
-  max-width: 280px;
+  flex: 0 0 auto;
+  margin: 0 0 0 auto;
+  max-width: 240px;
 }
 
 .hub-template-list {
@@ -51,6 +54,7 @@
 
 .hub-template-title {
   font-weight: 600;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -134,6 +138,17 @@
 }
 
 @media (max-width: 767.98px) {
+  .hub-template-toolbar {
+    align-items: stretch;
+  }
+
+  .hub-template-search,
+  .hub-template-category {
+    flex: 1 1 100%;
+    margin-left: 0;
+    max-width: none;
+  }
+
   .hub-template-row {
     align-items: flex-start;
     display: flex;

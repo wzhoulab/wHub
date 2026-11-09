@@ -19,7 +19,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
-  margin-bottom: 1.25rem;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.hub-project-toolbar-actions {
+  margin-left: auto;
 }
 
 .hub-project-state {
@@ -31,27 +36,69 @@
 }
 
 .hub-project-list {
+  align-items: start;
   display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.5rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 340px));
+  justify-content: start;
+  padding-top: 0.85rem;
 }
 
 .hub-project-card {
   background: var(--white);
   border: 1px solid var(--firstlevel);
-  border-radius: 8px;
+  border-radius: 0 10px 10px;
   color: var(--mediumstrong);
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding: 0.9rem 1rem;
+  margin-top: 12px;
+  padding: 1.15rem 1rem 0.95rem;
+  position: relative;
   text-decoration: none;
+  transition: border-color 0.15s ease;
+
+  // CSS-only folder silhouette: a pale top band plus a small tab above the
+  // card. No folder glyph is used.
+  &::before {
+    background: var(--hub-folder-band);
+    border-radius: 0 9px 0 0;
+    content: '';
+    height: 7px;
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+
+  &::after {
+    background: var(--hub-folder-band);
+    border: 1px solid var(--hub-folder-border);
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+    content: '';
+    height: 12px;
+    left: -1px;
+    position: absolute;
+    top: -11px;
+    width: 88px;
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
 
   &:hover,
   &:focus-visible {
-    border-color: var(--primary);
+    border-color: var(--hub-sidebar-bg);
     color: var(--mediumstrong);
     text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hub-sidebar-bg);
+    outline-offset: 2px;
   }
 }
 
@@ -225,19 +272,6 @@
 }
 
 /* Stage 4D Project collaboration */
-.hub-project-scope-row {
-  align-items: center;
-  display: flex;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-
-  .hub-home-text-action.is-active {
-    color: var(--hub-sidebar-bg);
-    font-weight: 700;
-    text-decoration: underline;
-  }
-}
-
 .hub-project-members {
   border-top: 1px solid var(--firstlevel);
   margin-top: 1rem;

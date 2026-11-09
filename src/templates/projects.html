@@ -11,18 +11,18 @@
   {% include 'show-view-edit.html' %}
   {% include 'request-actions-show.html' %}
   {% include 'experiments-tabs.html' %}
-  <h2 class='hub-workspace-subtitle'>{{ 'Projects'|trans }}</h2>
-  <div class='hub-project-scope-row'>
-    <a href='experiments.php?mode=projects' class='hub-home-text-action {{ scope == 'my' ? 'is-active' }}'>{{ 'My Projects'|trans }}</a>
-    <a href='experiments.php?mode=projects&amp;scope=shared' class='hub-home-text-action {{ scope == 'shared' ? 'is-active' }}'>{{ 'Shared with me'|trans }}</a>
-  </div>
   <div class='hub-project-toolbar'>
-    <a href='experiments.php' class='btn btn-ghost'><i class='fas fa-flask mr-1'></i>{{ 'Experiments'|trans }}</a>
-    {% if archived %}
-      <a href='experiments.php?mode=projects&amp;scope={{ scope }}' class='btn btn-ghost'>{{ 'Active Projects'|trans }}</a>
-    {% else %}
-      <a href='experiments.php?mode=projects&amp;archived=1&amp;scope={{ scope }}' class='btn btn-ghost'>{{ 'Archived Projects'|trans }}</a>
-    {% endif %}
+    <nav class='hub-scope-switch' aria-label='{{ 'Projects'|trans }}'>
+      <a href='experiments.php?mode=projects{% if archived %}&amp;archived=1{% endif %}' class='hub-scope-option {{ scope == 'my' ? 'is-active' }}' {{ scope == 'my' ? 'aria-current="page"' }}>{{ 'My Projects'|trans }}</a>
+      <a href='experiments.php?mode=projects&amp;scope=shared{% if archived %}&amp;archived=1{% endif %}' class='hub-scope-option {{ scope == 'shared' ? 'is-active' }}' {{ scope == 'shared' ? 'aria-current="page"' }}>{{ 'Shared with me'|trans }}</a>
+    </nav>
+    <div class='hub-project-toolbar-actions'>
+      {% if archived %}
+        <a href='experiments.php?mode=projects&amp;scope={{ scope }}' class='btn btn-ghost'>{{ 'Active Projects'|trans }}</a>
+      {% else %}
+        <a href='experiments.php?mode=projects&amp;archived=1&amp;scope={{ scope }}' class='btn btn-ghost'>{{ 'Archived Projects'|trans }}</a>
+      {% endif %}
+    </div>
   </div>
 
   {% if projectsArr %}
@@ -31,7 +31,7 @@
         <a href='experiments.php?mode=project&amp;id={{ project.id }}&amp;return={{ projectsReturnUrl|url_encode }}' class='hub-project-card'>
           <span class='hub-project-name'>{{ project.name }}</span>
           {% if project.description %}<span class='hub-project-description'>{{ project.description }}</span>{% endif %}
-          <span class='hub-project-meta'>{{ project.role == 'owner' ? 'Owner'|trans : 'Collaborator'|trans }} · {{ archived ? 'Archived'|trans : 'Active'|trans }} · <span title='{{ project.created_at }}' class='relative-moment'></span></span>
+          <span class='hub-project-meta'>{{ project.role == 'owner' ? 'Owner'|trans : 'Collaborator'|trans }} · {{ archived ? 'Archived'|trans : 'Active'|trans }} · {{ 'Created'|trans }} <span title='{{ project.created_at }}' class='relative-moment'></span></span>
         </a>
       {% endfor %}
     </div>
