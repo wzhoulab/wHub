@@ -24,8 +24,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
-  margin: 0.5rem 0 1.25rem;
-  padding-bottom: 0.35rem;
+  // Match the Home secondary date row: 19.2px content plus a 16px gap
+  // before the divider.
+  margin: 0.35rem 0 1rem;
+  padding-bottom: 0.875rem;
 }
 
 .hub-workspace-tab {
@@ -33,9 +35,11 @@
   border-bottom: 2px solid transparent;
   color: var(--medium);
   display: inline-flex;
+  font-size: 16px;
   font-weight: 600;
   gap: 7px;
-  padding: 0.35rem 0.1rem;
+  line-height: 1.2;
+  padding: 0 0.1rem;
   text-decoration: none;
 
   &:hover,
