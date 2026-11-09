@@ -45,9 +45,12 @@
 }
 
 .hub-project-card {
+  --folder-card-border: var(--hub-folder-card-border);
+
   background: var(--white);
-  border: 1px solid var(--hub-folder-card-border);
+  border: 1px solid var(--folder-card-border);
   border-radius: 0 10px 10px;
+  border-top: 0;
   color: var(--mediumstrong);
   display: flex;
   flex-direction: column;
@@ -58,10 +61,14 @@
   text-decoration: none;
   transition: border-color 0.15s ease;
 
-  // CSS-only folder silhouette: a pale top band plus a small tab above the
-  // card. No folder glyph is used.
+  // CSS-only folder silhouette. The tab carries its own outline; the top band
+  // starts its top rule only to the right of the tab, so the two edges meet
+  // continuously instead of drawing a line underneath the tab.
   &::before {
-    background: var(--hub-folder-band);
+    background:
+      linear-gradient(var(--folder-card-border), var(--folder-card-border))
+      right top / calc(100% - 88px) 1px no-repeat,
+      var(--hub-folder-band);
     border-radius: 0 9px 0 0;
     content: '';
     height: 7px;
@@ -72,13 +79,12 @@
   }
 
   &::after {
-    // Borderless and overlapping the top band by 1px so the tab and band form
-    // one continuous folder silhouette without a seam line.
     background: var(--hub-folder-band);
-    border: 0;
-    border-radius: 7px 7px 0 0;
+    border: 1px solid var(--folder-card-border);
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
     content: '';
-    height: 13px;
+    height: 12px;
     left: 0;
     position: absolute;
     top: -12px;
@@ -92,7 +98,8 @@
 
   &:hover,
   &:focus-visible {
-    border-color: var(--hub-folder-card-border-hover);
+    --folder-card-border: var(--hub-folder-card-border-hover);
+
     color: var(--mediumstrong);
     text-decoration: none;
   }
