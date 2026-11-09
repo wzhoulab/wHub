@@ -17,6 +17,8 @@ use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\EntityType;
+use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Interfaces\ContentParamsInterface;
 use Elabftw\Services\Filter;
 use Elabftw\Traits\InsertTagsTrait;
 use Elabftw\Traits\SortableTrait;
@@ -30,6 +32,7 @@ use function array_values;
 use function is_array;
 use function json_decode;
 use function json_encode;
+use function in_array;
 
 /**
  * All about the templates
@@ -65,8 +68,14 @@ final class Templates extends AbstractTemplateEntity
         ?int $createdFromId = null,
     ): int {
         $title = Filter::title($title ?? _('Untitled'));
-        // Stage 4C C1: personal templates stay private to creator/admins, and
-        // templates never inherit team/teamgroup write grants by default.
+        // Stage 4C C1: only Team/Personal template visibility is valid, and
+        // creation can never grant team-wide write through a crafted base.
+        if (!in_array($canreadBase, array(BasePermissions::User, BasePermissions::Team), true)) {
+            throw new ImproperActionException('Templates must be personal or team-visible.');
+        }
+        $canwriteBase = BasePermissions::User;
+        // Personal templates stay private to creator/admins, and templates
+        // never inherit team/teamgroup write grants by default.
         if ($canreadBase === BasePermissions::User) {
             $canread = self::EMPTY_CAN_JSON;
         }
@@ -108,6 +117,25 @@ final class Templates extends AbstractTemplateEntity
         $this->addCreationToChangelog($newId, $createdFromType, $createdFromId);
 
         return $newId;
+    }
+
+    #[Override]
+    public function update(ContentParamsInterface $params): bool
+    {
+        if ($params->getTarget() === 'canwrite_base' && (int) $params->getContent() !== BasePermissions::User->value) {
+            throw new ImproperActionException('Template write access remains owner-only.');
+        }
+        if ($params->getTarget() === 'canread_base'
+            && !in_array((int) $params->getContent(), array(BasePermissions::User->value, BasePermissions::Team->value), true)) {
+            throw new ImproperActionException('Templates must be personal or team-visible.');
+        }
+        if ($params->getTarget() === 'canwrite') {
+            $decoded = json_decode((string) $params->getContent(), true, 3);
+            if (!is_array($decoded) || !empty($decoded['teams']) || !empty($decoded['teamgroups'])) {
+                throw new ImproperActionException('Team-wide template write access is not supported.');
+            }
+        }
+        return parent::update($params);
     }
 
     #[Override]
