@@ -29,9 +29,12 @@
 }
 
 .hub-workspace-tab {
+  align-items: center;
   border-bottom: 2px solid transparent;
   color: var(--medium);
+  display: inline-flex;
   font-weight: 600;
+  gap: 7px;
   padding: 0.35rem 0.1rem;
   text-decoration: none;
 
@@ -45,6 +48,12 @@
     border-bottom-color: var(--hub-workspace-tab-active);
     color: var(--hub-workspace-tab-active);
   }
+}
+
+.hub-workspace-tab-icon {
+  flex: 0 0 auto;
+  height: 17px;
+  width: 17px;
 }
 
 /* Joined secondary scope control shared by Projects, Experiments and Methods. */
