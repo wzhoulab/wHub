@@ -254,6 +254,7 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.timestamped,
                 entity.timestampedby';
             if ($this->entity->entityType === EntityType::Experiments) {
+                $this->selectSql[] = 'entity.creator_userid';
                 $this->selectSql[] = 'entity.project_shared';
                 // Expose the relation to its Project owner and current members;
                 // a reader of a shared Experiment must not learn a private Project id.

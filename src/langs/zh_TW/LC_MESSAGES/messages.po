@@ -7122,3 +7122,15 @@ msgid "Collaborators can read collaborative Experiments in this Project, create 
 msgstr "協作者可以閱讀此專案中已協作的實驗、建立自己的實驗並關聯自己的實驗。成員身分不會授予對他人實驗的寫入權限。"
 msgid "Include All only adds read access to historical Experiments owned by this Project Owner. It never grants write access or exposes another collaborator’s private Experiments."
 msgstr "「包含全部」僅為該協作者增加對此專案擁有者歷史實驗的閱讀權限，不會授予寫入權限，也不會暴露其他協作者的私有實驗。"
+
+#: Stage 4E ownership provenance
+msgid "Original Creator"
+msgstr "原始建立者"
+msgid "Transfer Project ownership"
+msgstr "轉移專案所有權"
+msgid "This transfers only the Project Current Owner. Experiment owners and Experiment associations do not change."
+msgstr "僅轉移專案目前擁有者；實驗擁有者和實驗關聯不會改變。"
+msgid "All Include All flags will be reset to OFF. Previous Include All historical reads will be lost. The new Owner may reconfigure sharing after transfer."
+msgstr "所有「包含全部」標記將重設為關閉，之前的 Include All 歷史讀取將失效。新擁有者可在轉移後重新設定共享。"
+msgid "Select a user"
+msgstr "選擇使用者"

@@ -108,8 +108,8 @@ final class Experiments extends AbstractConcreteEntity
         $customId ??= $this->getNextCustomId($category);
 
         // SQL for create experiments
-        $sql = 'INSERT INTO experiments(team, title, date, body, category, status, project_id, elabid, canread_base, canwrite_base, canread, canwrite, canread_is_immutable, canwrite_is_immutable, metadata, custom_id, userid, content_type, rating, hide_main_text, created_from_type, created_from_id)
-            VALUES(:team, :title, :date, :body, :category, :status, :project_id, :elabid, :canread_base, :canwrite_base, :canread, :canwrite, :canread_is_immutable, :canwrite_is_immutable, :metadata, :custom_id, :userid, :content_type, :rating, :hide_main_text, :created_from_type, :created_from_id)';
+        $sql = 'INSERT INTO experiments(team, title, date, body, category, status, project_id, elabid, canread_base, canwrite_base, canread, canwrite, canread_is_immutable, canwrite_is_immutable, metadata, custom_id, userid, creator_userid, content_type, rating, hide_main_text, created_from_type, created_from_id)
+            VALUES(:team, :title, :date, :body, :category, :status, :project_id, :elabid, :canread_base, :canwrite_base, :canread, :canwrite, :canread_is_immutable, :canwrite_is_immutable, :metadata, :custom_id, :userid, :creator_userid, :content_type, :rating, :hide_main_text, :created_from_type, :created_from_id)';
         $req = $this->Db->prepare($sql);
         $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
         $req->bindParam(':title', $title);
@@ -128,6 +128,7 @@ final class Experiments extends AbstractConcreteEntity
         $req->bindParam(':metadata', $metadata);
         $req->bindParam(':custom_id', $customId, PDO::PARAM_INT);
         $req->bindParam(':userid', $this->Users->userData['userid'], PDO::PARAM_INT);
+        $req->bindParam(':creator_userid', $this->Users->userData['userid'], PDO::PARAM_INT);
         $req->bindValue(':content_type', $contentType->value, PDO::PARAM_INT);
         $req->bindParam(':rating', $rating, PDO::PARAM_INT);
         $req->bindValue(':hide_main_text', $hideMainText->value, PDO::PARAM_INT);
@@ -224,6 +225,9 @@ final class Experiments extends AbstractConcreteEntity
     #[Override]
     public function update(ContentParamsInterface $params): bool
     {
+        if ($params->getTarget() === 'creator_userid') {
+            throw new ImproperActionException('Original Creator is immutable.');
+        }
         $this->ensurePersonalBasePermission($params->getTarget(), $params->getContent());
         if ($params->getTarget() === 'project_id') {
             $projectId = $params->getContent();

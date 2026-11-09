@@ -259,6 +259,19 @@ on('save-project-members', async (el: HTMLElement, event: Event) => {
   window.location.reload();
 });
 
+on('transfer-project-owner', async (el: HTMLElement, event: Event) => {
+  event.preventDefault();
+  const form = el.closest('form') as HTMLFormElement | null;
+  const select = form?.querySelector<HTMLSelectElement>('#transferProjectOwner');
+  if (!form || !select?.value) return;
+  await ApiC.patch(`${Model.User}/me/projects/${form.dataset.id}`, {
+    action: 'transferowner',
+    userid: Number(select.value),
+    notifOnSaved: 0,
+  });
+  window.location.href = 'experiments.php?mode=projects';
+});
+
 on('leave-project', async (el: HTMLElement, event: Event) => {
   event.preventDefault();
   await ApiC.patch(`${Model.User}/me/projects/${el.dataset.id}`, { action: 'leave', notifOnSaved: 0 });

@@ -18,6 +18,7 @@
     <a href='experiments.php?mode=projects' class='btn btn-ghost'><i class='fas fa-arrow-left mr-1'></i>{{ 'Projects'|trans }}</a>
     <span class='hub-project-state'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
     <span class='text-muted'>{{ 'Owner'|trans }}: {{ project.owner_name }}</span>
+    <span class='text-muted'>{{ 'Original Creator'|trans }}: {{ project.creator_name|default('Unknown'|trans) }}</span>
   </div>
 
   {% if canManage %}
@@ -49,6 +50,7 @@
     <div class='d-flex align-items-center flex-wrap mb-2'>
       <h3 class='mb-0 mr-3'>{{ 'Collaborators'|trans }}</h3>
       {% if canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='toggle-modal' data-target='shareProjectModal'>{{ 'Share Project'|trans }}</button>{% endif %}
+      {% if canTransfer and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm ml-2' data-action='toggle-modal' data-target='transferProjectModal'>{{ 'Transfer Project ownership'|trans }}</button>{% endif %}
       {% if project.role == 'collaborator' %}
         <form data-action='leave-project' data-id='{{ project.id }}' class='ml-2'>
           <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Leave Project'|trans }}</button>
@@ -68,6 +70,38 @@
       <p class='hub-home-empty'>{{ 'No collaborators yet.'|trans }}</p>
     {% endif %}
   </section>
+
+  {% if canTransfer and project.state == 1 %}
+  <div class='modal fade' id='transferProjectModal' tabindex='-1' role='dialog' aria-labelledby='transferProjectModalLabel'>
+    <div class='modal-dialog' role='document'>
+      <div class='modal-content'>
+        <div class='modal-header'>
+          <h5 class='modal-title' id='transferProjectModalLabel'>{{ 'Transfer Project ownership'|trans }}</h5>
+          <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+        </div>
+        <form id='transferProjectForm' data-action='transfer-project-owner' data-id='{{ project.id }}'>
+          <div class='modal-body'>
+            <p>{{ 'This transfers only the Project Current Owner. Experiment owners and Experiment associations do not change.'|trans }}</p>
+            <p class='smallgray'>{{ 'All Include All flags will be reset to OFF. Previous Include All historical reads will be lost. The new Owner may reconfigure sharing after transfer.'|trans }}</p>
+            <div class='form-group'>
+              <label for='transferProjectOwner'>{{ 'Select new owner'|trans }}</label>
+              <select id='transferProjectOwner' name='userid' class='form-control' required>
+                <option value=''>{{ 'Select a user'|trans }}</option>
+                {% for user in usersArr %}
+                  {% if user.userid != project.userid %}<option value='{{ user.userid }}'>{{ user.fullname }} ({{ user.email }})</option>{% endif %}
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class='modal-footer'>
+            <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+            <button type='submit' class='btn btn-primary'>{{ 'Transfer ownership'|trans }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
   {% if canManage and project.state == 1 %}
   <div class='modal fade' id='shareProjectModal' tabindex='-1' role='dialog' aria-labelledby='shareProjectModalLabel'>

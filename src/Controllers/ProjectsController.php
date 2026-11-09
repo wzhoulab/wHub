@@ -121,6 +121,7 @@ final class ProjectsController implements ControllerInterface
             'membersArr' => $membersArr,
             'usersArr' => $this->app->Users->readAllActiveFromTeam(),
             'canManage' => (bool) $project['can_manage'],
+            'canTransfer' => $Projects->canTransferOwnership(),
             'projectsAllArr' => $projectsAllArr,
             'experimentsArr' => $experimentsArr,
             'candidateExperimentsArr' => $candidateExperimentsArr,

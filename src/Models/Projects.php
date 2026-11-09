@@ -18,6 +18,7 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Models\Users\Users;
+use Elabftw\Services\TeamsHelper;
 use Elabftw\Traits\SetIdTrait;
 use Override;
 use PDO;
@@ -74,10 +75,11 @@ final class Projects extends AbstractRest
         }
         $description = trim((string) ($reqBody['description'] ?? ''));
         $userid = $this->Users->getUserid();
-        $sql = 'INSERT INTO projects (userid, name, description, state)
-            VALUES (:userid, :name, :description, :state)';
+        $sql = 'INSERT INTO projects (userid, creator_userid, name, description, state)
+            VALUES (:userid, :creator_userid, :name, :description, :state)';
         $req = $this->Db->prepare($sql);
         $req->bindParam(':userid', $userid, PDO::PARAM_INT);
+        $req->bindParam(':creator_userid', $userid, PDO::PARAM_INT);
         $req->bindValue(':name', mb_substr($name, 0, 255));
         $req->bindValue(':description', $description === '' ? null : mb_substr($description, 0, 5000));
         $req->bindValue(':state', State::Normal->value, PDO::PARAM_INT);
@@ -114,8 +116,9 @@ final class Projects extends AbstractRest
         $userid = $this->Users->getUserid();
         $isAdmin = $this->Users->isAdmin ? 1 : 0;
         $team = $this->Users->getTeam();
-        $sql = 'SELECT p.id, p.userid, p.name, p.description, p.state, p.created_at, p.modified_at,
+        $sql = 'SELECT p.id, p.userid, p.creator_userid, p.name, p.description, p.state, p.created_at, p.modified_at,
                 CONCAT(owner.firstname, " ", owner.lastname) AS owner_name,
+                CONCAT(creator.firstname, " ", creator.lastname) AS creator_name,
                 owner_team.teams_id AS owner_team,
                 pm.include_all,
                 CASE
@@ -130,6 +133,7 @@ final class Projects extends AbstractRest
                 END AS can_manage
             FROM projects AS p
             INNER JOIN users AS owner ON (owner.userid = p.userid)
+            LEFT JOIN users AS creator ON (creator.userid = p.creator_userid)
             LEFT JOIN users2teams AS owner_team ON (owner_team.users_id = p.userid AND owner_team.teams_id = :team)
             LEFT JOIN project_members AS pm ON (pm.project_id = p.id AND pm.userid = :userid)
             WHERE p.id = :id
@@ -257,6 +261,13 @@ final class Projects extends AbstractRest
         $this->Users->isSelfOrExplode();
         $project = $this->readOne();
         $requestedAction = strtolower((string) ($params['action'] ?? ''));
+        if ($requestedAction === 'transferowner') {
+            $newOwnerId = (int) ($params['userid'] ?? 0);
+            if ($newOwnerId <= 0) {
+                throw new ImproperActionException('A valid new Project owner is required.');
+            }
+            return $this->transferOwnership($newOwnerId);
+        }
         if ($requestedAction === 'leave') {
             $this->leave();
             return array('left' => true);
@@ -307,6 +318,87 @@ final class Projects extends AbstractRest
             $req->bindValue(':' . $key, $value);
         }
         $this->Db->execute($req);
+        return $this->readOne();
+    }
+
+    /** Only a sysadmin or an Admin in the Project Owner's team may transfer. */
+    public function canTransferOwnership(): bool
+    {
+        $project = $this->readOne();
+        if ($this->Users->isSysadmin()) {
+            return true;
+        }
+        $TeamsHelper = new TeamsHelper((int) $project['owner_team']);
+        return $TeamsHelper->isAdminInTeam($this->Users->getUserid());
+    }
+
+    /**
+     * Transfer only the Project Current Owner. Experiments and their owners are
+     * untouched. Reset Include All, remove target membership, keep former Owner
+     * as a normal collaborator, and record the transfer atomically.
+     */
+    public function transferOwnership(int $newOwnerId): array
+    {
+        $project = $this->readOne();
+        if (!$this->canTransferOwnership()) {
+            throw new ImproperActionException('Only an administrator of the Project team can transfer ownership.');
+        }
+        if ((int) $project['state'] !== State::Normal->value) {
+            throw new ImproperActionException('Restore the archived Project before transferring ownership.');
+        }
+        $previousOwnerId = (int) $project['userid'];
+        if ($newOwnerId === $previousOwnerId) {
+            throw new ImproperActionException('The selected user already owns this Project.');
+        }
+        $sql = 'SELECT 1 FROM users2teams WHERE users_id = :userid AND teams_id = :team';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':userid', $newOwnerId, PDO::PARAM_INT);
+        $req->bindParam(':team', $project['owner_team'], PDO::PARAM_INT);
+        $this->Db->execute($req);
+        if (!$req->fetchColumn()) {
+            throw new ImproperActionException('The selected user is not an active member of this Project team.');
+        }
+        $projectId = (int) $project['id'];
+        $teamId = (int) $project['owner_team'];
+        $actorId = $this->Users->getUserid();
+        $this->Db->beginTransaction();
+        try {
+            $req = $this->Db->prepare('SELECT userid FROM projects WHERE id = :id FOR UPDATE');
+            $req->bindParam(':id', $projectId, PDO::PARAM_INT);
+            $this->Db->execute($req);
+            if ((int) $req->fetchColumn() !== $previousOwnerId) {
+                throw new ImproperActionException('The Project owner changed during this transfer.');
+            }
+            $req = $this->Db->prepare('DELETE FROM project_members WHERE project_id = :project_id AND userid = :userid');
+            $req->bindParam(':project_id', $projectId, PDO::PARAM_INT);
+            $req->bindParam(':userid', $newOwnerId, PDO::PARAM_INT);
+            $this->Db->execute($req);
+            $req = $this->Db->prepare('INSERT INTO project_members (project_id, userid, include_all, created_by)
+                VALUES (:project_id, :userid, 0, :created_by)
+                ON DUPLICATE KEY UPDATE include_all = 0, created_by = VALUES(created_by)');
+            $req->bindParam(':project_id', $projectId, PDO::PARAM_INT);
+            $req->bindParam(':userid', $previousOwnerId, PDO::PARAM_INT);
+            $req->bindParam(':created_by', $actorId, PDO::PARAM_INT);
+            $this->Db->execute($req);
+            $req = $this->Db->prepare('UPDATE project_members SET include_all = 0 WHERE project_id = :project_id');
+            $req->bindParam(':project_id', $projectId, PDO::PARAM_INT);
+            $this->Db->execute($req);
+            $req = $this->Db->prepare('UPDATE projects SET userid = :userid WHERE id = :id');
+            $req->bindParam(':userid', $newOwnerId, PDO::PARAM_INT);
+            $req->bindParam(':id', $projectId, PDO::PARAM_INT);
+            $this->Db->execute($req);
+            $req = $this->Db->prepare('INSERT INTO project_ownership_transfers (project_id, previous_userid, new_userid, actor_userid)
+                VALUES (:project_id, :previous_userid, :new_userid, :actor_userid)');
+            $req->bindParam(':project_id', $projectId, PDO::PARAM_INT);
+            $req->bindParam(':previous_userid', $previousOwnerId, PDO::PARAM_INT);
+            $req->bindParam(':new_userid', $newOwnerId, PDO::PARAM_INT);
+            $req->bindParam(':actor_userid', $actorId, PDO::PARAM_INT);
+            $this->Db->execute($req);
+            $this->Db->commit();
+        } catch (Throwable $e) {
+            $this->Db->rollBack();
+            throw $e;
+        }
         return $this->readOne();
     }
 
@@ -361,12 +453,14 @@ final class Projects extends AbstractRest
 
     private function selectAll(string $membership, ?int $state, int $userid, bool $scoped): array
     {
-        $sql = 'SELECT p.id, p.userid, p.name, p.description, p.state, p.created_at, p.modified_at,
+        $sql = 'SELECT p.id, p.userid, p.creator_userid, p.name, p.description, p.state, p.created_at, p.modified_at,
                 CONCAT(owner.firstname, " ", owner.lastname) AS owner_name,
+                CONCAT(creator.firstname, " ", creator.lastname) AS creator_name,
                 pm.include_all,
                 CASE WHEN p.userid = :userid THEN "owner" ELSE "collaborator" END AS role
             FROM projects AS p
             INNER JOIN users AS owner ON (owner.userid = p.userid)
+            LEFT JOIN users AS creator ON (creator.userid = p.creator_userid)
             LEFT JOIN project_members AS pm ON (pm.project_id = p.id AND pm.userid = :userid)
             WHERE ' . $membership;
         if ($state !== null) {
