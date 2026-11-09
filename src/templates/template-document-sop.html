@@ -1,0 +1,23 @@
+{% set pdfs = Entity.entityData.uploads|filter(upload => upload.real_name|lower|slice(-3) == 'pdf') %}
+{% if pdfs %}
+  {% set first = pdfs|first %}
+  {% set firstUrl = 'app/download.php?f=' ~ (first.long_name|url_encode) ~ '&storage=' ~ first.storage ~ '&name=' ~ (first.real_name|url_encode) %}
+  <section class='template-sop' aria-label='{{ 'Laboratory SOP'|trans }}'>
+    <div class='d-flex align-items-center flex-wrap mb-2'>
+      <h3 class='mb-0 mr-3'>{{ 'Laboratory SOP'|trans }}</h3>
+      <a id='templateSopOpen' class='btn btn-ghost btn-sm' href='{{ firstUrl }}' target='_blank' rel='noopener noreferrer'>{{ 'Open PDF'|trans }}</a>
+    </div>
+    {% if pdfs|length > 1 %}
+      <div class='template-sop-controls'>
+        <label class='mb-0' for='templateSopSelect'>{{ 'Select SOP'|trans }}</label>
+        <select id='templateSopSelect' class='form-control'>
+          {% for pdf in pdfs %}
+            <option value='app/download.php?f={{ pdf.long_name|url_encode }}&amp;storage={{ pdf.storage }}&amp;name={{ pdf.real_name|url_encode }}'>{{ pdf.real_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <embed id='templateSopEmbed' class='template-sop-embed' src='{{ firstUrl }}' type='application/pdf' title='{{ first.real_name }}' />
+    <p class='smallgray mt-2 mb-0'>{{ 'The laboratory remains responsible for identifying the accepted SOP version.'|trans }}</p>
+  </section>
+{% endif %}

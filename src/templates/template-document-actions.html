@@ -1,0 +1,40 @@
+{% set isTeamMethod = Entity.entityData.canread_base == 30 %}
+<div class='template-doc-actions'>
+  <span class='hub-template-badge {{ isTeamMethod ? 'is-team' : 'is-personal' }}'>{{ isTeamMethod ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
+  <button type='button' class='btn btn-primary template-doc-create' data-action='open-template-create' data-template-id='{{ Entity.id }}' data-template-title='{{ Entity.entityData.title|e('html_attr') }}'>
+    <i class='fas fa-file-circle-plus fa-fw mr-1'></i>{{ 'Create experiment from template'|trans }}
+  </button>
+</div>
+
+<div class='modal fade' id='templateCreateExperimentModal' tabindex='-1' role='dialog' aria-labelledby='templateCreateExperimentModalLabel'>
+  <div class='modal-dialog' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='templateCreateExperimentModalLabel'>{{ 'Create experiment from template'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+      </div>
+      <form id='templateCreateExperimentForm' data-action='create-experiment-from-template' data-template-id='{{ Entity.id }}'>
+        <div class='modal-body'>
+          <p class='smallgray'>{{ 'Only the method text is copied. SOP PDFs, attachments, steps, tags, links, metadata and permission targets stay with this template.'|trans }}</p>
+          <div class='form-group'>
+            <label for='templateCreateExperimentTitle'>{{ 'Experiment title'|trans }}</label>
+            <input id='templateCreateExperimentTitle' name='title' class='form-control' value='{{ Entity.entityData.title|e('html_attr') }}' required />
+          </div>
+          {% if App.projectsArr %}
+            <div class='form-group'>
+              <label for='templateCreateExperimentProject'>{{ 'Project (optional)'|trans }}</label>
+              <select id='templateCreateExperimentProject' name='project_id' class='form-control'>
+                <option value=''>{{ 'No project'|trans }}</option>
+                {% for project in App.projectsArr %}<option value='{{ project.id }}'>{{ project.name }}</option>{% endfor %}
+              </select>
+            </div>
+          {% endif %}
+        </div>
+        <div class='modal-footer'>
+          <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='submit' class='btn btn-primary'>{{ 'Create experiment'|trans }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

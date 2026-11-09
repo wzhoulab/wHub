@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  <div class='hub-title-row'>
+    <h1 id='pageTitle'>{{ 'Experiments'|trans }}</h1>
+    <button type='button' data-action='toggle-create-modal' data-type='experiments_templates' class='btn btn-primary hub-primary-action'>+ {{ 'New template'|trans }}</button>
+  </div>
+{% endblock %}
+
+{% block body %}
+  {% include 'show-view-edit.html' %}
+  {% include 'request-actions-show.html' %}
+  {% include 'experiments-tabs.html' %}
+  <h2 class='hub-workspace-subtitle'>{{ 'Methods and Templates'|trans }}</h2>
+
+  <div class='hub-template-scope-row'>
+    <a href='{{ teamUrl }}' class='hub-home-text-action {{ scope == 'team' ? 'is-active' }}' {{ scope == 'team' ? 'aria-current="page"' }}>{{ 'Team'|trans }}</a>
+    <a href='{{ personalUrl }}' class='hub-home-text-action {{ scope == 'personal' ? 'is-active' }}' {{ scope == 'personal' ? 'aria-current="page"' }}>{{ 'Personal'|trans }}</a>
+  </div>
+
+  <form method='get' action='templates.php' class='hub-template-search' role='search'>
+    <input type='hidden' name='scope' value='{{ scope }}' />
+    {% if selectedCategory %}<input type='hidden' name='category' value='{{ selectedCategory }}' />{% endif %}
+    <div class='input-group'>
+      <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search methods and templates'|trans }}' aria-label='{{ 'Search methods and templates'|trans }}' />
+      <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
+    </div>
+  </form>
+
+  <form method='get' action='templates.php' class='hub-template-category'>
+    <input type='hidden' name='scope' value='{{ scope }}' />
+    {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
+    <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}' onchange='this.form.submit()'>
+      <option value=''>{{ 'All categories'|trans }}</option>
+      <option value='null' {{ selectedCategory == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
+      {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+    </select>
+  </form>
+
+  <div class='hub-template-list' role='list'>
+    {% for template in templatesArr %}
+      <a class='hub-template-row' href='templates.php?mode=view&amp;id={{ template.id }}' role='listitem'>
+        <span class='hub-template-title'>{{ template.title }}</span>
+        <span class='hub-template-badge {{ template.canread_base == 30 ? 'is-team' : 'is-personal' }}'>{{ template.canread_base == 30 ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
+        <span class='hub-template-category-chip'>{{ template.category_title|default('Uncategorized'|trans) }}</span>
+        <span class='hub-template-owner'>{{ template.fullname|default('') }}</span>
+        <span class='hub-template-modified'><span title='{{ template.modified_at }}' class='relative-moment'></span></span>
+      </a>
+    {% else %}
+      <p class='hub-home-empty'>{{ scope == 'personal' ? 'No personal methods or templates yet.'|trans : 'No team methods or templates yet.'|trans }}</p>
+    {% endfor %}
+  </div>
+{% endblock body %}

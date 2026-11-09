@@ -76,18 +76,26 @@ if (document.getElementById('stepsDiv')) {
 }
 
 const experimentDocumentEditable = document.getElementById('experimentDocument')?.dataset.editable === '1';
+const templateDocumentEditable = document.getElementById('templateDocument')?.dataset.editable === '1';
 
-if (mode === 'view' || experimentDocumentEditable) {
+if (mode === 'view' && !templateDocumentEditable || experimentDocumentEditable) {
   void import(
     /* webpackChunkName: 'view' */
     './view'
   );
 }
 
-if (mode === 'edit' || experimentDocumentEditable) {
+if (mode === 'edit' || experimentDocumentEditable || templateDocumentEditable) {
   void import(
     /* webpackChunkName: 'edit' */
     './edit'
+  );
+}
+
+if (document.getElementById('templateDocument')) {
+  void import(
+    /* webpackChunkName: 'template-detail' */
+    './template-detail'
   );
 }
 

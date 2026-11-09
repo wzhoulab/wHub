@@ -48,6 +48,9 @@ use Override;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function sprintf;
+use function array_filter;
+use function array_values;
+use function http_build_query;
 
 /**
  * For displaying an entity in show, view or edit mode
@@ -108,6 +111,9 @@ abstract class AbstractEntityController implements ControllerInterface
      */
     public function show(): Response
     {
+        if ($this->Entity->entityType === EntityType::Templates) {
+            return $this->showTemplates();
+        }
         // used to get all tags for top page tag filter
         $TeamTags = new TeamTags($this->App->Users, $this->App->Users->userData['team']);
         // read all based on query parameters or user defaults
@@ -182,6 +188,12 @@ abstract class AbstractEntityController implements ControllerInterface
      */
     protected function view(): Response
     {
+        // Stage 4C: a writable Template opens its real editor directly.
+        if ($this->Entity->entityType === EntityType::Templates
+            && !$this->Entity->isReadOnly
+            && (int) $this->Entity->entityData['state'] === \Elabftw\Enums\State::Normal->value) {
+            return $this->edit();
+        }
         // Stage 4B: the Experiment document is a single editable page for its
         // owner; authorized readers keep the read-only rendering.
         if ($this->Entity->entityType === EntityType::Experiments
@@ -205,6 +217,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'mode' => 'view',
             'hideTitle' => true,
             'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,
+            'templateDocument' => $this->Entity->entityType === EntityType::Templates,
             'documentReadOnly' => $this->Entity->entityType === EntityType::Experiments
                 && (int) $this->Entity->entityData['userid'] !== $this->App->Users->userid,
             'currentProject' => $this->getCurrentProject(),
@@ -265,6 +278,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'metadataGroups' => $Metadata->getGroups(),
             'mode' => 'edit',
             'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,
+            'templateDocument' => $this->Entity->entityType === EntityType::Templates,
             'documentReadOnly' => false,
             'currentProject' => $this->getCurrentProject(),
             'pageTitle' => $this->getPageTitle(),
@@ -300,6 +314,59 @@ abstract class AbstractEntityController implements ControllerInterface
         $Response = new Response();
         $Response->prepare($this->App->Request);
         $Response->setContent($this->App->render('changelog.html', $renderArr));
+        return $Response;
+    }
+
+    /** Stage 4C Methods & Templates list with explicit Team/Personal scopes. */
+    private function showTemplates(): Response
+    {
+        $scopeParam = $this->App->Request->query->getString('scope');
+        $personal = $scopeParam === 'personal' || $scopeParam === '1';
+        $scope = $personal ? 1 : 2;
+        $q = $this->App->Request->query->getString('q');
+        $category = $this->App->Request->query->getString('category');
+
+        $paramsQuery = $this->App->Request->query->all();
+        $paramsQuery['scope'] = $scope;
+        $paramsQuery['limit'] = 200;
+        unset($paramsQuery['page']);
+        $params = new DisplayParams(
+            requester: $this->App->Users,
+            entityType: EntityType::Templates,
+            query: new InputBag($paramsQuery),
+            orderby: Orderby::Lastchange,
+            sort: Sort::Desc,
+            limit: 200,
+            states: array(\Elabftw\Enums\State::Normal),
+        );
+        $templatesArr = array_values(array_filter(
+            (new Templates($this->App->Users))->readShow($params),
+            fn(array $template): bool => (int) $template['canread_base'] === ($personal ? 20 : 30),
+        ));
+
+        $buildUrl = function (string $targetScope) use ($q, $category): string {
+            $query = array('scope' => $targetScope);
+            if ($q !== '') {
+                $query['q'] = $q;
+            }
+            if ($category !== '') {
+                $query['category'] = $category;
+            }
+            return 'templates.php?' . http_build_query($query);
+        };
+
+        $Response = new Response();
+        $Response->prepare($this->App->Request);
+        $Response->setContent($this->App->render('templates-list.html', array(
+            'Entity' => $this->Entity,
+            'categoryArr' => $this->categoryArr,
+            'templatesArr' => $templatesArr,
+            'scope' => $personal ? 'personal' : 'team',
+            'q' => $q,
+            'selectedCategory' => $category,
+            'teamUrl' => $buildUrl('team'),
+            'personalUrl' => $buildUrl('personal'),
+        )));
         return $Response;
     }
 

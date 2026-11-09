@@ -44,6 +44,7 @@ use function is_array;
 use function json_decode;
 use function json_encode;
 use function array_key_exists;
+use function preg_replace;
 
 /**
  * All about the experiments
@@ -172,6 +173,28 @@ final class Experiments extends AbstractConcreteEntity
         return $req->fetchAll();
     }
 
+    /**
+     * Stage 4C: create the actual Experiment from a readable Template with only
+     * its body text/format copied. Attachments, steps, tags, links, metadata
+     * and template-target permissions are intentionally not inherited.
+     */
+    public function createFromTemplate(AbstractTemplateEntity $template, ?string $title, ?int $category, ?int $status): int
+    {
+        $template->canOrExplode(AccessType::Read);
+        $source = $template->readOne();
+        $contentType = BodyContentType::from((int) ($source['content_type'] ?? BodyContentType::Html->value));
+        $body = $this->stripTemplateAttachmentReferences((string) ($source['body'] ?? ''), $contentType);
+        return $this->create(
+            title: $title ?? (string) ($source['title'] ?? ''),
+            body: $body,
+            category: $category,
+            status: $status,
+            contentType: $contentType,
+            createdFromType: EntityType::Templates,
+            createdFromId: (int) $template->id,
+        );
+    }
+
     /** Assign an optional Project after the normal create path, with checks. */
     #[Override]
     public function postAction(Action $action, array $reqBody): int
@@ -283,6 +306,20 @@ final class Experiments extends AbstractConcreteEntity
     protected function getCreatePermissionKey(): string
     {
         return 'users_canwrite_experiments';
+    }
+
+    /** Remove only direct template attachment references from copied body text. */
+    private function stripTemplateAttachmentReferences(string $body, BodyContentType $contentType): string
+    {
+        if ($body === '') {
+            return '';
+        }
+        if ($contentType === BodyContentType::Markdown) {
+            $body = preg_replace('/!\[[^\]]*\]\([^)]*app\/download\.php[^)]*\)/i', '', $body) ?? $body;
+            return preg_replace('/\[[^\]]*\]\([^)]*app\/download\.php[^)]*\)/i', '', $body) ?? $body;
+        }
+        $body = preg_replace('/<img\b[^>]*(?:src|href)=[\"\'][^\"\']*app\/download\.php[^\"\']*[\"\'][^>]*>/i', '', $body) ?? $body;
+        return preg_replace('/<a\b[^>]*href=[\"\'][^\"\']*app\/download\.php[^\"\']*[\"\'][^>]*>.*?<\/a>/is', '', $body) ?? $body;
     }
 
     /** Experiments are personal: keep only explicit individual read grants. */

@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 
 {% block body %}
+{% if templateDocument|default(false) %}<div id='templateDocument' data-editable='1'></div>{% endif %}
 {% if experimentDocument|default(false) %}<div id='experimentDocument' data-editable='1'></div>{% include 'experiment-document-toolbar.html' %}{% endif %}
 
 {% embed 'view-edit.html' %}
@@ -33,6 +34,7 @@
         </h1>
       </div>
     </div>
+    {% if templateDocument|default(false) %}{% include 'template-document-actions.html' %}{% endif %}
   {% endblock %}
   {% block createmodal %}
     {% include 'show-view-edit.html' %}
@@ -40,6 +42,8 @@
 {% endembed %}
 
 {% include('view-edit-toolbar.html') %}
+
+{% if templateDocument|default(false) %}{% include 'template-document-sop.html' %}{% endif %}
 
 
 
@@ -73,7 +77,7 @@
   <hr>
   {% if Entity.entityData.hide_main_text %}
     <div>
-      <h3 class='d-inline togglable-section-title color-disabled'><i class='fas fa-caret-right color-disabled fa-fw mr-2'></i>{{ 'Main text'|trans }}</h3>
+      <h3 class='d-inline togglable-section-title color-disabled'><i class='fas fa-caret-right color-disabled fa-fw mr-2'></i>{{ Entity.entityType.value == 'experiments_templates' ? 'Experiment Template'|trans : 'Main text'|trans }}</h3>
       {% set text = 'The Main Text feature has been disabled. Click the eye icon to re-enable it.'|trans %}
       {% set label = Entity.entityData.hide_main_text ? 'Show main text'|trans : 'Hide main text'|trans %}
       <span class='ml-1 infotip' aria-label='{{ label }}' data-trigger='click' data-reload='page' data-model='{{ Entity.entityType.value ~ '/' ~ Entity.id }}' data-target='hide_main_text' data-value='0'>
@@ -83,7 +87,7 @@
   {% else %}
     <div class='d-flex justify-content-between'>
       <div>
-        <h3 data-action='toggle-next' data-toggle-target-extra='mainTextEllipsis' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' data-toggle-target='mainTextDiv' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true'><i class='fas fa-caret-right fa-fw mr-2'></i>{{ 'Main text'|trans }}</h3>
+        <h3 data-action='toggle-next' data-toggle-target-extra='mainTextEllipsis' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' data-toggle-target='mainTextDiv' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true'><i class='fas fa-caret-right fa-fw mr-2'></i>{{ Entity.entityType.value == 'experiments_templates' ? 'Experiment Template'|trans : 'Main text'|trans }}</h3>
       </div>
       <div class='dropdown' id='mainTextEllipsis'>
         <button class='btn btn-ghost' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'Main text options'|trans }}' aria-label='{{ 'Main text options'|trans }}' type='button'>

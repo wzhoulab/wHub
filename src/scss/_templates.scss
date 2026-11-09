@@ -1,0 +1,148 @@
+/* Stage 4C Methods & Templates list and detail. */
+
+.hub-template-scope-row {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+
+  .hub-home-text-action.is-active {
+    color: var(--hub-sidebar-bg);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+}
+
+.hub-template-search {
+  margin-bottom: 0.5rem;
+}
+
+.hub-template-category {
+  margin-bottom: 0.75rem;
+  max-width: 280px;
+}
+
+.hub-template-list {
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.hub-template-row {
+  align-items: center;
+  border-bottom: 1px solid var(--firstlevel);
+  color: var(--mediumstrong);
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 2.4fr) minmax(120px, 0.9fr) minmax(90px, 0.8fr) minmax(120px, 0.9fr) minmax(100px, 0.8fr);
+  padding: 0.7rem 0.8rem;
+  text-decoration: none;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--superlight);
+    color: var(--mediumstrong);
+    text-decoration: none;
+  }
+}
+
+.hub-template-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub-template-badge {
+  border-radius: 0.75rem;
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 0.1rem 0.45rem;
+  width: fit-content;
+
+  &.is-team {
+    background: var(--firstlevel);
+    color: var(--mediumstrong);
+  }
+
+  &.is-personal {
+    background: var(--superlight);
+    color: var(--hub-sidebar-bg);
+  }
+}
+
+.hub-template-category-chip {
+  background: var(--firstlevel);
+  border-radius: 0.75rem;
+  color: var(--medium);
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 0.1rem 0.45rem;
+  width: fit-content;
+}
+
+.hub-template-owner,
+.hub-template-modified {
+  color: var(--medium);
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.template-doc-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.6rem 0 0.9rem;
+}
+
+.template-doc-create {
+  font-weight: 600;
+}
+
+.template-sop {
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem;
+}
+
+.template-sop-embed {
+  background: var(--firstlevel);
+  border: 0;
+  border-radius: 6px;
+  height: 62vh;
+  min-height: 360px;
+  width: 100%;
+}
+
+.template-sop-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.template-sop-controls select {
+  max-width: 320px;
+}
+
+@media (max-width: 767.98px) {
+  .hub-template-row {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .template-sop-embed {
+    height: 55vh;
+    min-height: 280px;
+  }
+}

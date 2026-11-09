@@ -36,6 +36,13 @@
             <label for='createNewFormTitle'>{{ 'Enter a title'|trans }}</label>
             <input name='title' placeholder='{{ 'Type a descriptive title...'|trans }}' class='form-control' type='text' id='createNewFormTitle' />
           </div>
+          <div class='my-2' id='createNewTemplateScopeDiv' hidden>
+            <label for='createNewTemplateScope'>{{ 'Template visibility'|trans }}</label>
+            <select name='canread_base' id='createNewTemplateScope' class='form-control' disabled>
+              <option value='30' selected>{{ 'Team Method'|trans }}</option>
+              <option value='20'>{{ 'Personal Method'|trans }}</option>
+            </select>
+          </div>
           <div class='my-2' id='createNewProjectDiv' hidden>
             <label for='createNewProject'>{{ 'Project (optional)'|trans }}</label>
             <select name='project_id' id='createNewProject' class='form-control'>

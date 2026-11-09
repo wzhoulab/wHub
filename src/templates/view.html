@@ -6,6 +6,7 @@
 {% endmacro %}
 
 {% block body %}
+{% if templateDocument|default(false) %}<div id='templateDocument' data-editable='0'></div>{% endif %}
 {% if experimentDocument|default(false) %}<div id='experimentDocument' data-editable='0'></div>{% include 'experiment-document-toolbar.html' %}{% endif %}
 
 {% embed 'view-edit.html' %}
@@ -22,6 +23,7 @@
          <!-- [html-validate-disable-block prefer-native-element: suppress error from malle] -->
         <span id='documentTitle' class='breakable {{ not Entity.isReadOnly and not (documentReadOnly|default(false)) ? 'malleable-title malleable' }} rounded py-1' data-target='title' data-endpoint='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>{{ Entity.entityData.title }}</span>
       </h1>
+      {% if templateDocument|default(false) %}{% include 'template-document-actions.html' %}{% endif %}
     </div>
   </div>
   {% endblock %}
@@ -124,11 +126,13 @@
       </p>
   {% endif %}
 
+  {% if templateDocument|default(false) %}{% include 'template-document-sop.html' %}{% endif %}
+
   {# BODY (show only if not empty) #}
   {% set body = Entity.entityData.body_html %}
   {% if body != '' %}
       <div {% if Entity.entityData.hide_main_text %}hidden='hidden'{% endif %}>
-        <h3 data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='body_view'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Main text'|trans }}</h3>
+        <h3 data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='body_view'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ Entity.entityType.value == 'experiments_templates' ? 'Experiment Template'|trans : 'Main text'|trans }}</h3>
         <div id='body_view' class='pt-2 ml-3 overflow-auto' data-save-hidden='body_view'>{{ body|raw }}</div>
         <hr>
       </div>

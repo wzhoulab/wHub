@@ -213,8 +213,20 @@ abstract class AbstractEntity extends AbstractRest
                     // create an entity from a template
                     if (isset($reqBody['template']) && ((int) $reqBody['template']) !== -1) {
                         $template = $this->entityType->toTemplateEntity($this->Users, (int) $reqBody['template']);
+                        if (!$template instanceof AbstractTemplateEntity) {
+                            throw new ImproperActionException('Template entity expected.');
+                        }
 
                         $title = $reqBody['title'] ?? null;
+                        if ($this instanceof Experiments) {
+                            $category = !empty($reqBody['category']) && (int) $reqBody['category'] !== -1
+                                ? (int) $reqBody['category']
+                                : null;
+                            $status = !empty($reqBody['status']) && (int) $reqBody['status'] !== -1
+                                ? (int) $reqBody['status']
+                                : null;
+                            return $this->createFromTemplate($template, $title, $category, $status);
+                        }
                         $overrideCreateParams = array();
 
                         if ($metadata) {
@@ -511,15 +523,6 @@ abstract class AbstractEntity extends AbstractRest
         }
         $this->Db->execute($req);
         return $req->fetchAll();
-    }
-
-    /**
-     * Extra SQL restricting activity history for this entity type. Experiments
-     * override it so only the user's own experiments enter Recent views.
-     */
-    protected function getActivityScopeSql(): string
-    {
-        return '';
     }
 
     /**
@@ -1079,6 +1082,15 @@ abstract class AbstractEntity extends AbstractRest
         $Revisions->dbInsert($this->entityData['body']);
 
         return $this->readOne();
+    }
+
+    /**
+     * Extra SQL restricting activity history for this entity type. Experiments
+     * override it so only the user's own experiments enter Recent views.
+     */
+    protected function getActivityScopeSql(): string
+    {
+        return '';
     }
 
     protected function idempotentLock(): array

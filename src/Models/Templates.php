@@ -24,6 +24,12 @@ use Override;
 use PDO;
 
 use function _;
+use function array_filter;
+use function array_map;
+use function array_values;
+use function is_array;
+use function json_decode;
+use function json_encode;
 
 /**
  * All about the templates
@@ -59,6 +65,12 @@ final class Templates extends AbstractTemplateEntity
         ?int $createdFromId = null,
     ): int {
         $title = Filter::title($title ?? _('Untitled'));
+        // Stage 4C C1: personal templates stay private to creator/admins, and
+        // templates never inherit team/teamgroup write grants by default.
+        if ($canreadBase === BasePermissions::User) {
+            $canread = self::EMPTY_CAN_JSON;
+        }
+        $canwrite = $this->withoutTeamWriteGrants($canwrite);
         $body = $contentType === BodyContentType::Markdown
             ? Filter::bodyMarkdown($body)
             : Filter::body($body);
@@ -102,5 +114,15 @@ final class Templates extends AbstractTemplateEntity
     protected function getCreatePermissionKey(): string
     {
         return 'users_canwrite_experiments_templates';
+    }
+
+    /** Keep only explicit individual write grants; teams/teamgroups never write. */
+    private function withoutTeamWriteGrants(string $canwrite): string
+    {
+        $decoded = json_decode($canwrite, true, 3);
+        $users = is_array($decoded) && isset($decoded['users']) && is_array($decoded['users'])
+            ? array_values(array_filter(array_map('intval', $decoded['users'])))
+            : array();
+        return json_encode(array('teams' => array(), 'teamgroups' => array(), 'users' => $users), JSON_THROW_ON_ERROR);
     }
 }

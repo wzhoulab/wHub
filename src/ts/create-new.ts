@@ -41,6 +41,14 @@ function setTypeRadio(type: EntityType, scope: string = '') {
   if (projectDiv) {
     projectDiv.toggleAttribute('hidden', type !== EntityType.Experiment);
   }
+  const templateScopeDiv = document.getElementById('createNewTemplateScopeDiv');
+  const templateScope = document.getElementById('createNewTemplateScope') as HTMLSelectElement | null;
+  if (templateScopeDiv && templateScope) {
+    const isTemplate = type === EntityType.Template;
+    templateScopeDiv.toggleAttribute('hidden', !isTemplate);
+    templateScope.disabled = !isTemplate;
+    if (isTemplate) templateScope.value = '30';
+  }
   const manageTplLink = document.getElementById('manageTplLink') as HTMLAnchorElement;
   manageTplLink.href = type === EntityType.Experiment || type === EntityType.Template ? 'templates.php' : 'resources-templates.php';
   if (type === EntityType.Template || type === EntityType.ItemType) {

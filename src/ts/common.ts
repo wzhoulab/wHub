@@ -1815,7 +1815,8 @@ on('create-entity', async (el: HTMLElement, event: Event) => {
   if (params['compound']) {
     await ApiC.post(`${el.dataset.type}/${id}/compounds_links/${params['compound']}`, {});
   }
-  window.location.href = `${page}?mode=edit&id=${id}`;
+  const mode = el.dataset.type === 'experiments' ? 'view' : 'edit';
+  window.location.href = `${page}?mode=${mode}&id=${id}`;
 });
 
 on('report-bug', (el: HTMLElement, event: Event) => {
