@@ -241,7 +241,6 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.state,
                 entity.canread,
                 entity.canwrite,
-                entity.project_shared,
                 entity.canread_base,
                 entity.canwrite_base,
                 entity.canread_is_immutable,
@@ -254,6 +253,7 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.timestamped,
                 entity.timestampedby';
             if ($this->entity->entityType === EntityType::Experiments) {
+                $this->selectSql[] = 'entity.project_shared';
                 // Expose the relation to its Project owner and current members;
                 // a reader of a shared Experiment must not learn a private Project id.
                 $this->selectSql[] = sprintf(
