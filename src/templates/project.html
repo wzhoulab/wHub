@@ -48,7 +48,7 @@
   <section class='hub-project-members'>
     <div class='d-flex align-items-center flex-wrap mb-2'>
       <h3 class='mb-0 mr-3'>{{ 'Collaborators'|trans }}</h3>
-      {% if canManage %}<button type='button' class='btn btn-secondary btn-sm' data-action='toggle-modal' data-target='shareProjectModal'>{{ 'Share Project'|trans }}</button>{% endif %}
+      {% if canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='toggle-modal' data-target='shareProjectModal'>{{ 'Share Project'|trans }}</button>{% endif %}
       {% if project.role == 'collaborator' %}
         <form data-action='leave-project' data-id='{{ project.id }}' class='ml-2'>
           <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Leave Project'|trans }}</button>
@@ -69,7 +69,7 @@
     {% endif %}
   </section>
 
-  {% if canManage %}
+  {% if canManage and project.state == 1 %}
   <div class='modal fade' id='shareProjectModal' tabindex='-1' role='dialog' aria-labelledby='shareProjectModalLabel'>
     <div class='modal-dialog modal-lg' role='document'>
       <div class='modal-content'>

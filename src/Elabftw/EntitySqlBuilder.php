@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Enums\AccessType;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
 use Elabftw\Exceptions\ImproperActionException;
@@ -207,7 +208,7 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 $this->canTeams($can),
                 $this->canTeamGroups($can),
                 $this->canUsers($can),
-            ), $this->entity instanceof Experiments && $includeProjectAccess ? array($this->canProjectMember()) : array())),
+            ), $this->entity instanceof Experiments && $includeProjectAccess && $can === AccessType::Read->value ? array($this->canProjectMember()) : array())),
             $this->entity->alwaysShowOwned ? 'OR entity.userid = :userid' : '',
         );
 

@@ -158,6 +158,9 @@ final class Projects extends AbstractRest
         if (!$project['can_manage']) {
             throw new ImproperActionException('Only the Project Owner or an Admin can manage members.');
         }
+        if ((int) $project['state'] !== State::Normal->value) {
+            throw new ImproperActionException('Restore the archived Project before changing its members.');
+        }
         $ownerId = (int) $project['userid'];
         $normalized = array();
         foreach ($members as $member) {
