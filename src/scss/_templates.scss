@@ -72,6 +72,17 @@
   width: 12px;
 }
 
+.hub-template-mobile-sort {
+  display: none;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
 .hub-template-head {
   background: var(--white);
   border-bottom: 1px solid var(--firstlevel);
