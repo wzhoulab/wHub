@@ -26,7 +26,7 @@
 
 .hub-template-list {
   --hub-template-hover: #f3f5fa;
-  --hub-template-heading: #596273;
+  --hub-template-heading: var(--strongest);
 
   border: 1px solid var(--firstlevel);
   border-radius: 8px;
@@ -35,7 +35,7 @@
 
 .dark-mode .hub-template-list {
   --hub-template-hover: rgba(255, 255, 255, 0.06);
-  --hub-template-heading: var(--medium);
+  --hub-template-heading: var(--strongest);
 }
 
 .hub-template-head {
