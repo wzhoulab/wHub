@@ -49,10 +49,9 @@ use Override;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function sprintf;
-use function array_filter;
-use function array_values;
 use function http_build_query;
 use function trim;
+use function array_key_exists;
 
 /**
  * For displaying an entity in show, view or edit mode
@@ -328,7 +327,7 @@ abstract class AbstractEntityController implements ControllerInterface
         return $Response;
     }
 
-    /** Stage 4C Methods & Templates list with explicit Team/Personal scopes. */
+    /** Stage 4C/4G Methods & Templates list with Team/Personal scopes and sorting. */
     private function showTemplates(): Response
     {
         $scopeParam = $this->App->Request->query->getString('scope');
@@ -336,26 +335,39 @@ abstract class AbstractEntityController implements ControllerInterface
         $scope = $personal ? 1 : 2;
         $q = $this->App->Request->query->getString('q');
         $category = $this->App->Request->query->getString('category');
-
+        $sortMap = array(
+            'title' => Orderby::Title,
+            'cat' => Orderby::Category,
+            'user' => Orderby::User,
+            'lastchange' => Orderby::Lastchange,
+        );
+        $orderParam = $this->App->Request->query->getAlpha('order');
+        if (!array_key_exists($orderParam, $sortMap)) {
+            $orderParam = Orderby::Lastchange->value;
+        }
+        $sortParam = $this->App->Request->query->getAlpha('sort') === Sort::Asc->value ? Sort::Asc->value : Sort::Desc->value;
         $paramsQuery = $this->App->Request->query->all();
         $paramsQuery['scope'] = $scope;
         $paramsQuery['limit'] = 200;
+        $paramsQuery['order'] = $orderParam;
+        $paramsQuery['sort'] = $sortParam;
         unset($paramsQuery['page']);
         $params = new DisplayParams(
             requester: $this->App->Users,
             entityType: EntityType::Templates,
             query: new InputBag($paramsQuery),
-            orderby: Orderby::Lastchange,
-            sort: Sort::Desc,
+            orderby: $sortMap[$orderParam],
+            sort: Sort::from($sortParam),
             limit: 200,
             states: array(\Elabftw\Enums\State::Normal),
+            skipOrderPinned: true,
         );
-        $templatesArr = array_values(array_filter(
-            (new Templates($this->App->Users))->readShow($params),
-            fn(array $template): bool => (int) $template['canread_base'] === ($personal ? 20 : 30),
-        ));
+        // Enforce the Team/Personal visibility boundary before the 200-row
+        // limit, so sorting and visible order apply to the authorized set.
+        $params->filterSql .= sprintf(' AND entity.canread_base = %d', $personal ? 20 : 30);
+        $templatesArr = (new Templates($this->App->Users))->readShow($params);
 
-        $buildUrl = function (string $targetScope) use ($q, $category): string {
+        $buildUrl = function (string $targetScope, string $targetOrder, string $targetSort) use ($q, $category): string {
             $query = array('scope' => $targetScope);
             if ($q !== '') {
                 $query['q'] = $q;
@@ -363,8 +375,17 @@ abstract class AbstractEntityController implements ControllerInterface
             if ($category !== '') {
                 $query['category'] = $category;
             }
+            $query['order'] = $targetOrder;
+            $query['sort'] = $targetSort;
             return 'templates.php?' . http_build_query($query);
         };
+        $sortLinks = array();
+        foreach ($sortMap as $field => $unused) {
+            $sortLinks[$field] = array(
+                'asc' => $buildUrl($personal ? 'personal' : 'team', $field, Sort::Asc->value),
+                'desc' => $buildUrl($personal ? 'personal' : 'team', $field, Sort::Desc->value),
+            );
+        }
 
         $Response = new Response();
         $Response->prepare($this->App->Request);
@@ -375,8 +396,11 @@ abstract class AbstractEntityController implements ControllerInterface
             'scope' => $personal ? 'personal' : 'team',
             'q' => $q,
             'selectedCategory' => $category,
-            'teamUrl' => $buildUrl('team'),
-            'personalUrl' => $buildUrl('personal'),
+            'currentOrder' => $orderParam,
+            'currentSort' => $sortParam,
+            'sortLinks' => $sortLinks,
+            'teamUrl' => $buildUrl('team', $orderParam, $sortParam),
+            'personalUrl' => $buildUrl('personal', $orderParam, $sortParam),
         )));
         return $Response;
     }

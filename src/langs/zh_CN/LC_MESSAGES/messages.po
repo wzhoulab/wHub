@@ -7283,3 +7283,17 @@ msgstr "选择用户"
 #: Stage 4G Methods list column
 msgid "Method"
 msgstr "方法"
+
+#: Stage 4G Methods sorting
+msgid "Sort by %s ascending"
+msgstr "按%s升序排序"
+msgid "Sort by %s descending"
+msgstr "按%s降序排序"
+msgid "Sort by"
+msgstr "排序方式"
+msgid "Sort direction"
+msgstr "排序方向"
+msgid "Ascending"
+msgstr "升序"
+msgid "Descending"
+msgstr "降序"

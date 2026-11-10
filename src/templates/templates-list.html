@@ -1,5 +1,18 @@
 {% extends 'base.html' %}
 
+{% macro sortControls(field, label, sortLinks, currentOrder, currentSort) %}
+  <span class='hub-template-sort-controls'>
+    {% set ascActive = currentOrder == field and currentSort == 'asc' %}
+    {% set descActive = currentOrder == field and currentSort == 'desc' %}
+    <a href='{{ sortLinks[field].asc }}' class='hub-template-sort-link {{ ascActive ? 'is-active' }}' aria-label='{{ 'Sort by %s ascending'|trans|format(label) }}' {{ ascActive ? 'aria-current="true"' : '' }}>
+      <svg class='hub-template-sort-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-arrow-up'></use></svg>
+    </a>
+    <a href='{{ sortLinks[field].desc }}' class='hub-template-sort-link {{ descActive ? 'is-active' }}' aria-label='{{ 'Sort by %s descending'|trans|format(label) }}' {{ descActive ? 'aria-current="true"' : '' }}>
+      <svg class='hub-template-sort-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-arrow-down'></use></svg>
+    </a>
+  </span>
+{% endmacro %}
+
 {% block title %}
   <div class='hub-title-row'>
     <h1 id='pageTitle'>{{ 'Experiments'|trans }}</h1>
@@ -19,6 +32,8 @@
 
     <form method='get' action='templates.php' class='hub-template-search' role='search'>
       <input type='hidden' name='scope' value='{{ scope }}' />
+      <input type='hidden' name='order' value='{{ currentOrder }}' />
+      <input type='hidden' name='sort' value='{{ currentSort }}' />
       {% if selectedCategory %}<input type='hidden' name='category' value='{{ selectedCategory }}' />{% endif %}
       <div class='input-group'>
         <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search methods and templates'|trans }}' aria-label='{{ 'Search methods and templates'|trans }}' />
@@ -28,6 +43,8 @@
 
     <form method='get' action='templates.php' class='hub-template-category'>
       <input type='hidden' name='scope' value='{{ scope }}' />
+      <input type='hidden' name='order' value='{{ currentOrder }}' />
+      <input type='hidden' name='sort' value='{{ currentSort }}' />
       {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
       <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}' onchange='this.form.submit()'>
         <option value=''>{{ 'All categories'|trans }}</option>
@@ -37,12 +54,31 @@
     </form>
   </div>
 
+  <form method='get' action='templates.php' class='hub-template-mobile-sort' aria-label='{{ 'Sort'|trans }}'>
+    <input type='hidden' name='scope' value='{{ scope }}' />
+    {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
+    {% if selectedCategory %}<input type='hidden' name='category' value='{{ selectedCategory }}' />{% endif %}
+    <label for='methodMobileSortField' class='sr-only'>{{ 'Sort by'|trans }}</label>
+    <select id='methodMobileSortField' name='order' aria-label='{{ 'Sort by'|trans }}'>
+      <option value='title' {{ currentOrder == 'title' ? 'selected' }}>{{ 'Method'|trans }}</option>
+      <option value='cat' {{ currentOrder == 'cat' ? 'selected' }}>{{ 'Category'|trans }}</option>
+      <option value='user' {{ currentOrder == 'user' ? 'selected' }}>{{ 'Owner'|trans }}</option>
+      <option value='lastchange' {{ currentOrder == 'lastchange' ? 'selected' }}>{{ 'Last modified'|trans }}</option>
+    </select>
+    <label for='methodMobileSortDirection' class='sr-only'>{{ 'Sort direction'|trans }}</label>
+    <select id='methodMobileSortDirection' name='sort' aria-label='{{ 'Sort direction'|trans }}'>
+      <option value='asc' {{ currentSort == 'asc' ? 'selected' }}>{{ 'Ascending'|trans }}</option>
+      <option value='desc' {{ currentSort == 'desc' ? 'selected' }}>{{ 'Descending'|trans }}</option>
+    </select>
+    <button type='submit' class='btn btn-secondary btn-sm'>{{ 'Apply'|trans }}</button>
+  </form>
+
   <div class='hub-template-list' role='list'>
     <div class='hub-template-head' role='presentation'>
-      <span>{{ 'Method'|trans }}</span>
-      <span>{{ 'Category'|trans }}</span>
-      <span>{{ 'Owner'|trans }}</span>
-      <span>{{ 'Last modified'|trans }}</span>
+      <span class='hub-template-heading'>{{ 'Method'|trans }}{{ _self.sortControls('title', 'Method'|trans, sortLinks, currentOrder, currentSort) }}</span>
+      <span class='hub-template-heading'>{{ 'Category'|trans }}{{ _self.sortControls('cat', 'Category'|trans, sortLinks, currentOrder, currentSort) }}</span>
+      <span class='hub-template-heading'>{{ 'Owner'|trans }}{{ _self.sortControls('user', 'Owner'|trans, sortLinks, currentOrder, currentSort) }}</span>
+      <span class='hub-template-heading'>{{ 'Last modified'|trans }}{{ _self.sortControls('lastchange', 'Last modified'|trans, sortLinks, currentOrder, currentSort) }}</span>
     </div>
     {% for template in templatesArr %}
       <a class='hub-template-row' href='templates.php?mode=view&amp;id={{ template.id }}' role='listitem'>
