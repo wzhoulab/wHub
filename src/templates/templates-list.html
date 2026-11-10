@@ -1,16 +1,14 @@
 {% extends 'base.html' %}
 
-{% macro sortControls(field, label, sortLinks, currentOrder, currentSort) %}
-  <span class='hub-template-sort-controls'>
-    {% set ascActive = currentOrder == field and currentSort == 'asc' %}
-    {% set descActive = currentOrder == field and currentSort == 'desc' %}
-    <a href='{{ sortLinks[field].asc }}' class='hub-template-sort-link {{ ascActive ? 'is-active' }}' aria-label='{{ 'Sort by %s ascending'|trans|format(label) }}' {{ ascActive ? 'aria-current="true"' : '' }}>
-      <svg class='hub-template-sort-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-arrow-up'></use></svg>
-    </a>
-    <a href='{{ sortLinks[field].desc }}' class='hub-template-sort-link {{ descActive ? 'is-active' }}' aria-label='{{ 'Sort by %s descending'|trans|format(label) }}' {{ descActive ? 'aria-current="true"' : '' }}>
-      <svg class='hub-template-sort-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-arrow-down'></use></svg>
-    </a>
-  </span>
+{% macro sortHeading(field, label, sortLinks, currentOrder, currentSort) %}
+  {% set isActive = currentOrder == field %}
+  {% set targetSort = isActive and currentSort == 'asc' ? 'desc' : 'asc' %}
+  <a href='{{ sortLinks[field][targetSort] }}' class='hub-template-heading {{ isActive ? 'is-active' }}' aria-label='{{ 'Sort by %s %s'|trans|format(label, targetSort == 'asc' ? 'Ascending'|trans : 'Descending'|trans) }}' {{ isActive ? 'aria-current="true"' : '' }}>
+    <span>{{ label }}</span>
+    {% if isActive %}
+      <svg class='hub-template-sort-arrow' aria-hidden='true' focusable='false'><use href='#{{ currentSort == 'asc' ? 'hub-icon-arrow-up' : 'hub-icon-arrow-down' }}'></use></svg>
+    {% endif %}
+  </a>
 {% endmacro %}
 
 {% block title %}
@@ -75,10 +73,10 @@
 
   <div class='hub-template-list' role='list'>
     <div class='hub-template-head' role='presentation'>
-      <span class='hub-template-heading'>{{ 'Method'|trans }}{{ _self.sortControls('title', 'Method'|trans, sortLinks, currentOrder, currentSort) }}</span>
-      <span class='hub-template-heading'>{{ 'Category'|trans }}{{ _self.sortControls('cat', 'Category'|trans, sortLinks, currentOrder, currentSort) }}</span>
-      <span class='hub-template-heading'>{{ 'Owner'|trans }}{{ _self.sortControls('user', 'Owner'|trans, sortLinks, currentOrder, currentSort) }}</span>
-      <span class='hub-template-heading'>{{ 'Last modified'|trans }}{{ _self.sortControls('lastchange', 'Last modified'|trans, sortLinks, currentOrder, currentSort) }}</span>
+      {{ _self.sortHeading('title', 'Method'|trans, sortLinks, currentOrder, currentSort) }}
+      {{ _self.sortHeading('cat', 'Category'|trans, sortLinks, currentOrder, currentSort) }}
+      {{ _self.sortHeading('user', 'Owner'|trans, sortLinks, currentOrder, currentSort) }}
+      {{ _self.sortHeading('lastchange', 'Last modified'|trans, sortLinks, currentOrder, currentSort) }}
     </div>
     {% for template in templatesArr %}
       <a class='hub-template-row' href='templates.php?mode=view&amp;id={{ template.id }}' role='listitem'>

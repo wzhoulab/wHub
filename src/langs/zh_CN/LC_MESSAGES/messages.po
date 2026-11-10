@@ -7297,3 +7297,7 @@ msgid "Ascending"
 msgstr "升序"
 msgid "Descending"
 msgstr "降序"
+
+#: Stage 4G sortable heading action
+msgid "Sort by %s %s"
+msgstr "按%s%s排序"

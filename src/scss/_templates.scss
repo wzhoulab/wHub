@@ -40,59 +40,36 @@
 
 .hub-template-heading {
   align-items: center;
-  display: flex;
-  gap: 0.3rem;
-  min-width: 0;
-}
-
-.hub-template-sort-controls {
-  align-items: center;
-  display: inline-flex;
-  flex: 0 0 auto;
-  gap: 0;
-}
-
-.hub-template-sort-link {
   border-radius: 3px;
   color: inherit;
-  line-height: 1;
-  opacity: 0.42;
-  padding: 1px;
+  display: flex;
+  gap: 0.35rem;
+  min-width: 0;
   text-decoration: none;
-
-  &.is-active {
-    background: var(--hub-template-hover);
-    opacity: 1;
-  }
+  width: 100%;
 
   &:hover {
-    opacity: 1;
+    color: inherit;
     text-decoration: none;
   }
 
   &:focus-visible {
-    opacity: 1;
     outline: 2px solid currentColor;
-    outline-offset: 1px;
+    outline-offset: 2px;
+  }
+
+  &.is-active {
+    font-weight: 600;
   }
 }
 
-.hub-template-sort-icon {
+.hub-template-sort-arrow {
   display: block;
+  flex: 0 0 auto;
   height: 12px;
+  margin-left: auto;
   stroke-width: 2;
   width: 12px;
-}
-
-.hub-template-mobile-sort {
-  display: none;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-
-  select {
-    flex: 1 1 0;
-    min-width: 0;
-  }
 }
 
 .hub-template-head {
