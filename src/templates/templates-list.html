@@ -38,11 +38,16 @@
   </div>
 
   <div class='hub-template-list' role='list'>
+    <div class='hub-template-head' role='presentation'>
+      <span>{{ 'Method'|trans }}</span>
+      <span>{{ 'Category'|trans }}</span>
+      <span>{{ 'Owner'|trans }}</span>
+      <span>{{ 'Last modified'|trans }}</span>
+    </div>
     {% for template in templatesArr %}
       <a class='hub-template-row' href='templates.php?mode=view&amp;id={{ template.id }}' role='listitem'>
-        <span class='hub-template-title'>{{ template.title }}</span>
-        <span class='hub-template-badge {{ template.canread_base == 30 ? 'is-team' : 'is-personal' }}'>{{ template.canread_base == 30 ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
-        <span class='hub-template-category-chip'>{{ template.category_title|default('Uncategorized'|trans) }}</span>
+        <span class='hub-template-title' title='{{ template.title|e('html_attr') }}'>{{ template.title }}</span>
+        <span>{% if template.category_title %}<span class='hub-template-category-chip'>{{ template.category_title }}</span>{% else %}<span class='hub-template-uncategorized'>{{ 'Uncategorized'|trans }}</span>{% endif %}</span>
         <span class='hub-template-owner'>{{ template.fullname|default('') }}</span>
         <span class='hub-template-modified'><span title='{{ template.modified_at }}' class='relative-moment'></span></span>
       </a>

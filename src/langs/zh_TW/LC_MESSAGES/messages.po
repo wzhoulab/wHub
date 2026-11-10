@@ -7134,3 +7134,7 @@ msgid "All Include All flags will be reset to OFF. Previous Include All historic
 msgstr "所有「包含全部」標記將重設為關閉，之前的 Include All 歷史讀取將失效。新擁有者可在轉移後重新設定共享。"
 msgid "Select a user"
 msgstr "選擇使用者"
+
+#: Stage 4G Methods list column
+msgid "Method"
+msgstr "方法"
