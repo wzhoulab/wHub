@@ -23,9 +23,9 @@
   {% include 'request-actions-show.html' %}
   {% include 'experiments-tabs.html' %}
 
-  <a href='{{ backUrl }}' class='hub-project-back'><i class='fas fa-arrow-left fa-fw'></i>{{ 'Projects'|trans }}</a>
-
   {% if not editMode %}
+    <a href='{{ backUrl }}' class='hub-project-back'><i class='fas fa-arrow-left fa-fw'></i>{{ 'Projects'|trans }}</a>
+
     <div class='hub-project-overview-header'>
       <div class='hub-project-title-group'>
         <h2>{{ project.name }}</h2>
@@ -55,7 +55,8 @@
       </form>
     {% endif %}
   {% else %}
-    <div class='hub-project-overview-header hub-project-edit-header'>
+    <div class='hub-project-edit-topline'>
+      <a href='{{ cancelEditUrl }}' class='hub-project-back hub-project-edit-back' aria-label='{{ 'Back to project overview'|trans }}' title='{{ 'Back to project overview'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Overview'|trans }}</span></a>
       <div class='hub-project-title-group'>
         <h2>{{ 'Edit Project'|trans }}</h2>
         <span class='hub-project-state-pill'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>

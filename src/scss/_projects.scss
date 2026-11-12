@@ -359,6 +359,18 @@
   }
 }
 
+.hub-project-edit-topline {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.hub-project-edit-back {
+  margin: 0;
+}
+
 .hub-project-overview-header {
   align-items: flex-start;
   display: flex;

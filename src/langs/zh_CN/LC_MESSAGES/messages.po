@@ -7337,3 +7337,11 @@ msgstr "放弃未保存的更改？"
 #: Stage 4H add existing action label
 msgid "Existing experiments"
 msgstr "已有实验"
+
+#: Stage 4H return to Project Overview
+msgid "Overview"
+msgstr "项目概览"
+
+#: Stage 4H back to Project Overview
+msgid "Back to project overview"
+msgstr "返回项目概览"
