@@ -253,8 +253,8 @@ function confirmProjectDiscard(): boolean {
 // Any directory navigation in Edit Project can leave the edit form. Confirm
 // before search/filter/sort/pagination/Experiment links discard it.
 const projectDirectory = document.querySelector<HTMLElement>('[data-project-edit-guard="1"]');
+let directorySubmitConfirmed = false;
 if (projectDirectory) {
-  let directorySubmitConfirmed = false;
   projectDirectory.addEventListener('submit', (event) => {
     if (directorySubmitConfirmed) {
       directorySubmitConfirmed = false;
@@ -269,25 +269,28 @@ if (projectDirectory) {
       event.stopImmediatePropagation();
     }
   }, true);
-
-  // Native form.submit() does not dispatch a submit event, so Type/Owner
-  // auto-filtering must go through requestSubmit() after the same guard.
-  projectDirectory.querySelectorAll<HTMLSelectElement>('select[data-auto-submit]').forEach((select) => {
-    select.dataset.lastValue = select.value;
-    select.addEventListener('change', () => {
-      const previousValue = select.dataset.lastValue ?? '';
-      if (!confirmProjectDiscard()) {
-        select.value = previousValue;
-        return;
-      }
-      select.dataset.lastValue = select.value;
-      directorySubmitConfirmed = true;
-      select.form?.requestSubmit();
-      // If validation prevents submission, do not leave the bypass armed.
-      window.setTimeout(() => { directorySubmitConfirmed = false; }, 0);
-    });
-  });
 }
+
+// Type/Owner auto-filtering is available on both Overview and Edit. Only the
+// Edit form has unsaved state to protect; Overview submits immediately.
+document.querySelectorAll<HTMLSelectElement>('.hub-project-directory select[data-auto-submit]').forEach((select) => {
+  select.dataset.lastValue = select.value;
+  select.addEventListener('change', () => {
+    const isEditMode = select.closest('[data-project-edit-guard="1"]') !== null;
+    const previousValue = select.dataset.lastValue ?? '';
+    if (isEditMode && !confirmProjectDiscard()) {
+      select.value = previousValue;
+      return;
+    }
+    select.dataset.lastValue = select.value;
+    if (isEditMode) {
+      directorySubmitConfirmed = true;
+    }
+    select.form?.requestSubmit();
+    // If validation prevents submission, do not leave the bypass armed.
+    window.setTimeout(() => { directorySubmitConfirmed = false; }, 0);
+  });
+});
 
 document.querySelector<HTMLAnchorElement>('.hub-project-edit-back')?.addEventListener('click', (event) => {
   if (!confirmProjectDiscard()) event.preventDefault();
