@@ -32,7 +32,7 @@
         <span class='hub-project-state-pill'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
       </div>
       {% if canManage %}
-        <a href='{{ editUrl }}' class='btn btn-secondary hub-project-edit-link'><svg class='hub-project-edit-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pen-tool'></use></svg>{{ 'Edit Project'|trans }}</a>
+        <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action hub-project-edit-link'><svg class='hub-project-edit-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pen-tool'></use></svg>{{ 'Edit Project'|trans }}</a>
       {% endif %}
     </div>
 
@@ -73,16 +73,16 @@
       </div>
       <div class='hub-project-edit-actions'>
         <button type='submit' class='btn btn-primary'>{{ 'Save changes'|trans }}</button>
-        <a href='{{ cancelEditUrl }}' class='btn btn-ghost'>{{ 'Cancel'|trans }}</a>
+        <a href='{{ cancelEditUrl }}' class='btn btn-ghost hub-project-archive-action'>{{ 'Cancel'|trans }}</a>
         {% if canManage %}
           {% if project.state == 2 %}
-            <button type='button' class='btn btn-ghost' data-action='archive-project' data-id='{{ project.id }}' data-state='1'>{{ 'Restore'|trans }}</button>
+            <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='archive-project' data-id='{{ project.id }}' data-state='1'>{{ 'Restore'|trans }}</button>
           {% else %}
-            <button type='button' class='btn btn-ghost' data-action='archive-project' data-id='{{ project.id }}' data-state='2'>{{ 'Archive'|trans }}</button>
+            <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='archive-project' data-id='{{ project.id }}' data-state='2'>{{ 'Archive'|trans }}</button>
           {% endif %}
         {% endif %}
         {% if canTransfer and project.state == 1 %}
-          <button type='button' class='btn btn-ghost' data-action='toggle-modal' data-target='transferProjectModal'>{{ 'Transfer Project ownership'|trans }}</button>
+          <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='toggle-modal' data-target='transferProjectModal'>{{ 'Transfer Project ownership'|trans }}</button>
         {% endif %}
       </div>
     </form>

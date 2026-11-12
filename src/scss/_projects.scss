@@ -32,8 +32,8 @@
   color: var(--mediumstrong);
 }
 
-.hub-project-toolbar-actions .hub-project-archive-action:hover,
-.hub-project-toolbar-actions .hub-project-archive-action:focus-visible {
+.hub-project-archive-action:hover,
+.hub-project-archive-action:focus-visible {
   background-color: var(--superlight);
   border-color: var(--firstlevel);
   box-shadow: none;
