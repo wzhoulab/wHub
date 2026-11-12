@@ -47,23 +47,13 @@
     <div class='hub-project-attribution'>
       <span><strong>{{ 'Current Owner'|trans }}</strong> {{ project.owner_name }}</span>
       <span><strong>{{ 'Original Creator'|trans }}</strong> {{ project.creator_name|default('Unknown'|trans) }}</span>
+      <span class='hub-project-collaborator-summary'><strong>{{ 'Collaborators'|trans }}</strong> {% if membersArr %}{% for member in membersArr %}{{ member.fullname }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ 'No collaborators yet.'|trans }}{% endif %}</span>
     </div>
-
-    <section class='hub-project-collaborators-overview'>
-      <h3>{{ 'Collaborators'|trans }}</h3>
-      {% if membersArr %}
-        <div class='hub-project-member-list'>
-          {% for member in membersArr %}<span class='hub-project-member'>{{ member.fullname }}</span>{% endfor %}
-        </div>
-      {% else %}
-        <p class='hub-project-empty'>{{ 'No collaborators yet.'|trans }}</p>
-      {% endif %}
-      {% if project.role == 'collaborator' %}
-        <form data-action='leave-project' data-id='{{ project.id }}'>
-          <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Leave Project'|trans }}</button>
-        </form>
-      {% endif %}
-    </section>
+    {% if project.role == 'collaborator' %}
+      <form class='hub-project-leave-form' data-action='leave-project' data-id='{{ project.id }}'>
+        <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Leave Project'|trans }}</button>
+      </form>
+    {% endif %}
   {% else %}
     <div class='hub-project-overview-header hub-project-edit-header'>
       <div class='hub-project-title-group'>
