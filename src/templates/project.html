@@ -32,7 +32,7 @@
         <span class='hub-project-state-pill'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
       </div>
       {% if canManage %}
-        <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action hub-project-edit-link'><svg class='hub-project-edit-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pen-tool'></use></svg>{{ 'Edit Project'|trans }}</a>
+        <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action hub-project-edit-link'><svg class='hub-project-edit-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg>{{ 'Edit Project'|trans }}</a>
       {% endif %}
     </div>
 
