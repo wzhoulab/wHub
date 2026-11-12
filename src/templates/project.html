@@ -88,15 +88,10 @@
     </form>
 
     <section class='hub-project-members-edit'>
-      <div class='hub-project-members-header'>
-        <h3>{{ 'Collaborators'|trans }}</h3>
-        {% if canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='toggle-modal' data-target='shareProjectModal'>{{ 'Manage sharing'|trans }}</button>{% endif %}
+      <div class='hub-project-members-line'>
+        <span class='hub-project-members-summary'><strong>{{ 'Collaborators'|trans }}</strong> {% if membersArr %}{% for member in membersArr %}{{ member.fullname }}{% if member.include_all %} ({{ 'Include All'|trans }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ 'No collaborators yet.'|trans }}{% endif %}</span>
+        {% if canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm hub-project-manage-sharing' data-action='toggle-modal' data-target='shareProjectModal'><svg class='hub-project-share-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Manage sharing'|trans }}</button>{% endif %}
       </div>
-      {% if membersArr %}
-        <div class='hub-project-member-list'>{% for member in membersArr %}<span class='hub-project-member'>{{ member.fullname }}{% if member.include_all %}<span class='hub-project-include-badge'>{{ 'Include All'|trans }}</span>{% endif %}</span>{% endfor %}</div>
-      {% else %}
-        <p class='hub-project-empty'>{{ 'No collaborators yet.'|trans }}</p>
-      {% endif %}
     </section>
   {% endif %}
 
