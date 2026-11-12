@@ -111,12 +111,12 @@
         <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search experiments...'|trans }}' aria-label='{{ 'Search experiments...'|trans }}' />
         <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
       </div>
-      <select name='category' class='form-control' aria-label='{{ 'Type'|trans }}' onchange='this.form.submit()'>
+      <select name='category' class='form-control' aria-label='{{ 'Type'|trans }}' data-auto-submit>
         <option value=''>{{ 'All types'|trans }}</option>
         <option value='null' {{ selectedCategory == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
         {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
       </select>
-      <select name='owner' class='form-control' aria-label='{{ 'Owner'|trans }}' onchange='this.form.submit()'>
+      <select name='owner' class='form-control' aria-label='{{ 'Owner'|trans }}' data-auto-submit>
         <option value=''>{{ 'All owners'|trans }}</option>
         {% for ownerId, ownerName in visibleOwnersArr %}<option value='{{ ownerId }}' {{ selectedOwner == ownerId ? 'selected' }}>{{ ownerName }}</option>{% endfor %}
       </select>

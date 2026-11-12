@@ -254,7 +254,12 @@ function confirmProjectDiscard(): boolean {
 // before search/filter/sort/pagination/Experiment links discard it.
 const projectDirectory = document.querySelector<HTMLElement>('[data-project-edit-guard="1"]');
 if (projectDirectory) {
+  let directorySubmitConfirmed = false;
   projectDirectory.addEventListener('submit', (event) => {
+    if (directorySubmitConfirmed) {
+      directorySubmitConfirmed = false;
+      return;
+    }
     if (!confirmProjectDiscard()) event.preventDefault();
   }, true);
   projectDirectory.addEventListener('click', (event) => {
@@ -264,6 +269,24 @@ if (projectDirectory) {
       event.stopImmediatePropagation();
     }
   }, true);
+
+  // Native form.submit() does not dispatch a submit event, so Type/Owner
+  // auto-filtering must go through requestSubmit() after the same guard.
+  projectDirectory.querySelectorAll<HTMLSelectElement>('select[data-auto-submit]').forEach((select) => {
+    select.dataset.lastValue = select.value;
+    select.addEventListener('change', () => {
+      const previousValue = select.dataset.lastValue ?? '';
+      if (!confirmProjectDiscard()) {
+        select.value = previousValue;
+        return;
+      }
+      select.dataset.lastValue = select.value;
+      directorySubmitConfirmed = true;
+      select.form?.requestSubmit();
+      // If validation prevents submission, do not leave the bypass armed.
+      window.setTimeout(() => { directorySubmitConfirmed = false; }, 0);
+    });
+  });
 }
 
 document.querySelector<HTMLAnchorElement>('.hub-project-edit-back')?.addEventListener('click', (event) => {
