@@ -486,6 +486,11 @@
   margin-bottom: 1rem;
   max-width: 860px;
 
+  .form-group > label {
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+
   textarea {
     resize: vertical;
   }
@@ -513,8 +518,8 @@
 
   h2 {
     color: var(--mediumstrong);
-    font-size: 0.9375rem;
-    line-height: normal;
+    font-size: 1.15rem;
+    font-weight: 600;
     margin: 0;
   }
 }
