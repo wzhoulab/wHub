@@ -250,6 +250,26 @@ function confirmProjectDiscard(): boolean {
   return window.confirm(form?.dataset.confirmDiscard ?? 'Discard unsaved changes?');
 }
 
+// Any directory navigation in Edit Project can leave the edit form. Confirm
+// before search/filter/sort/pagination/Experiment links discard it.
+const projectDirectory = document.querySelector<HTMLElement>('[data-project-edit-guard="1"]');
+if (projectDirectory) {
+  projectDirectory.addEventListener('submit', (event) => {
+    if (!confirmProjectDiscard()) event.preventDefault();
+  }, true);
+  projectDirectory.addEventListener('click', (event) => {
+    if (!(event.target as HTMLElement).closest('a[href]')) return;
+    if (!confirmProjectDiscard()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+}
+
+document.querySelector<HTMLAnchorElement>('.hub-project-edit-back')?.addEventListener('click', (event) => {
+  if (!confirmProjectDiscard()) event.preventDefault();
+});
+
 on('update-project', (el: HTMLElement, event: Event) => {
   if (event.type === 'click' && !(event.target as HTMLElement).closest('button[type="submit"]')) {
     return;
@@ -331,21 +351,29 @@ let addExistingRequest = 0;
 async function loadAddExistingExperiments(query = ''): Promise<void> {
   const select = document.getElementById('addExistingExperimentSelect') as HTMLSelectElement | null;
   const empty = document.getElementById('addExistingEmpty');
+  const submit = document.getElementById('addExistingSubmit') as HTMLButtonElement | null;
   if (!select) return;
   const request = ++addExistingRequest;
   const params = new URLSearchParams({ scope: '1', project: 'unassigned', limit: '50' });
   if (query.trim() !== '') params.set('q', query.trim());
   const experiments = await ApiC.getJson(`experiments?${params.toString()}`) as Array<{ id: number; title: string; category_title?: string }>;
   if (request !== addExistingRequest) return;
-  select.replaceChildren();
   const results = Array.isArray(experiments) ? experiments : [];
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = select.dataset.placeholder ?? '';
+  placeholder.disabled = true;
+  placeholder.selected = true;
+  select.replaceChildren(placeholder);
   results.forEach(experiment => {
     const option = document.createElement('option');
     option.value = String(experiment.id);
     option.textContent = experiment.category_title ? `${experiment.title} (${experiment.category_title})` : experiment.title;
     select.appendChild(option);
   });
+  select.value = '';
   select.disabled = results.length === 0;
+  if (submit) submit.disabled = results.length === 0;
   if (empty) empty.hidden = results.length !== 0;
 }
 

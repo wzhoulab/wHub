@@ -7345,3 +7345,7 @@ msgstr "项目概览"
 #: Stage 4H back to Project Overview
 msgid "Back to project overview"
 msgstr "返回项目概览"
+
+#: src/templates/project.html:190
+msgid "Select an experiment"
+msgstr "选择一个实验"

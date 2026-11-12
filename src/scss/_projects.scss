@@ -418,11 +418,14 @@
   width: 15px;
 }
 
-.hub-project-description {
+.hub-project-overview-description {
   color: var(--medium);
+  font-size: 0.875rem;
   line-height: 1.6;
   margin: 0 0 0.8rem;
   max-width: 920px;
+  // Stage 4H renders nl2br in the template; do not also preserve newlines.
+  white-space: normal;
 
   p {
     margin-bottom: 0.35rem;

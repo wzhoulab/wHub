@@ -36,7 +36,7 @@
       {% endif %}
     </div>
 
-    <div class='hub-project-description'>
+    <div class='hub-project-overview-description'>
       {% if project.description %}
         {{ project.description|nl2br }}
       {% else %}
@@ -96,7 +96,7 @@
     </section>
   {% endif %}
 
-  <section class='hub-project-directory' aria-labelledby='projectExperimentsTitle'>
+  <section class='hub-project-directory' aria-labelledby='projectExperimentsTitle' data-project-edit-guard='{{ editMode ? '1' : '0' }}'>
     <div class='hub-project-directory-header'>
       <h2 id='projectExperimentsTitle'>{{ 'Experiments'|trans }}</h2>
       {% if editMode and canManage and project.state == 1 %}<button type='button' class='btn btn-primary hub-primary-action' data-action='open-add-existing' data-project-id='{{ project.id }}'>+ {{ 'Existing experiments'|trans }}</button>{% endif %}
@@ -187,12 +187,12 @@
             <label for='addExistingSearchInput'>{{ 'Search experiments...'|trans }}</label>
             <input type='search' id='addExistingSearchInput' class='form-control mb-2' placeholder='{{ 'Search unassigned experiments...'|trans }}' />
             <form data-action='add-experiment-to-project' data-project-id='{{ project.id }}'>
-              <select id='addExistingExperimentSelect' name='experiment_id' class='form-control' required></select>
+              <select id='addExistingExperimentSelect' name='experiment_id' class='form-control' data-placeholder='{{ 'Select an experiment'|trans|e('html_attr') }}' required disabled></select>
               <p id='addExistingEmpty' class='hub-project-empty mt-2' hidden>{{ 'No eligible unassigned experiments found.'|trans }}</p>
               <p class='smallgray mt-2'>{{ 'Showing up to 50 unassigned Experiments owned by you. Search to find others.'|trans }}</p>
               <div class='modal-footer px-0 pb-0'>
                 <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-                <button type='submit' class='btn btn-primary'>{{ 'Add to Project'|trans }}</button>
+                <button type='submit' id='addExistingSubmit' class='btn btn-primary' disabled>{{ 'Add to Project'|trans }}</button>
               </div>
             </form>
           </div>
