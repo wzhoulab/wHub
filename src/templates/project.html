@@ -69,7 +69,7 @@
       </div>
       <div class='form-group'>
         <label for='projectDescription'>{{ 'Description'|trans }}</label>
-        <textarea id='projectDescription' name='description' class='form-control' rows='6'>{{ project.description }}</textarea>
+        <textarea id='projectDescription' name='description' class='form-control' rows='4'>{{ project.description }}</textarea>
       </div>
       <div class='hub-project-edit-actions'>
         <button type='submit' class='btn btn-primary'>{{ 'Save changes'|trans }}</button>
@@ -82,7 +82,7 @@
           {% endif %}
         {% endif %}
         {% if canTransfer and project.state == 1 %}
-          <button type='button' class='btn btn-ghost ml-auto' data-action='toggle-modal' data-target='transferProjectModal'>{{ 'Transfer Project ownership'|trans }}</button>
+          <button type='button' class='btn btn-ghost' data-action='toggle-modal' data-target='transferProjectModal'>{{ 'Transfer Project ownership'|trans }}</button>
         {% endif %}
       </div>
     </form>
@@ -91,7 +91,6 @@
       <div class='hub-project-members-header'>
         <h3>{{ 'Collaborators'|trans }}</h3>
         {% if canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='toggle-modal' data-target='shareProjectModal'>{{ 'Manage sharing'|trans }}</button>{% endif %}
-        {% if canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='open-add-existing' data-project-id='{{ project.id }}'>{{ 'Add existing experiments'|trans }}</button>{% endif %}
       </div>
       {% if membersArr %}
         <div class='hub-project-member-list'>{% for member in membersArr %}<span class='hub-project-member'>{{ member.fullname }}{% if member.include_all %}<span class='hub-project-include-badge'>{{ 'Include All'|trans }}</span>{% endif %}</span>{% endfor %}</div>
@@ -102,7 +101,10 @@
   {% endif %}
 
   <section class='hub-project-directory' aria-labelledby='projectExperimentsTitle'>
-    <h2 id='projectExperimentsTitle'>{{ 'Experiments'|trans }}</h2>
+    <div class='hub-project-directory-header'>
+      <h2 id='projectExperimentsTitle'>{{ 'Experiments'|trans }}</h2>
+      {% if editMode and canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='open-add-existing' data-project-id='{{ project.id }}'>{{ 'Add existing experiments'|trans }}</button>{% endif %}
+    </div>
     <form method='get' action='experiments.php' class='hub-project-directory-toolbar' role='search'>
       <input type='hidden' name='mode' value='project' />
       <input type='hidden' name='id' value='{{ project.id }}' />
