@@ -1,5 +1,14 @@
 {% extends 'base.html' %}
 
+{% macro sortHeading(field, label, sortLinks, currentOrder, currentSort) %}
+  {% set isActive = currentOrder == field %}
+  {% set targetSort = isActive and currentSort == 'asc' ? 'desc' : 'asc' %}
+  <a href='{{ sortLinks[field][targetSort] }}' class='hub-project-exp-heading {{ isActive ? 'is-active' }}' aria-label='{{ 'Sort by %s %s'|trans|format(label, targetSort == 'asc' ? 'Ascending'|trans : 'Descending'|trans) }}' {{ isActive ? 'aria-current="true"' : '' }}>
+    <span>{{ label }}</span>
+    {% if isActive %}<svg class='hub-project-sort-arrow' aria-hidden='true' focusable='false'><use href='#{{ currentSort == 'asc' ? 'hub-icon-arrow-up' : 'hub-icon-arrow-down' }}'></use></svg>{% endif %}
+  </a>
+{% endmacro %}
+
 {% block title %}
   <div class='hub-title-row'>
     <h1 id='pageTitle'>{{ 'Experiments'|trans }}</h1>
@@ -13,65 +22,198 @@
   {% include 'show-view-edit.html' %}
   {% include 'request-actions-show.html' %}
   {% include 'experiments-tabs.html' %}
-  <h2 class='hub-workspace-subtitle'>{{ project.name }}</h2>
-  <div class='hub-project-toolbar'>
-    <a href='{{ backUrl }}' class='btn btn-ghost'><i class='fas fa-arrow-left mr-1'></i>{{ 'Projects'|trans }}</a>
-    <span class='hub-project-state'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
-    <span class='text-muted'>{{ 'Owner'|trans }}: {{ project.owner_name }}</span>
-    <span class='text-muted'>{{ 'Original Creator'|trans }}: {{ project.creator_name|default('Unknown'|trans) }}</span>
-  </div>
 
-  {% if canManage %}
-  <form class='hub-project-edit' data-action='update-project' data-id='{{ project.id }}'>
-    <div class='form-group'>
-      <label for='projectName'>{{ 'Name'|trans }}</label>
-      <input id='projectName' name='name' class='form-control' required maxlength='255' value='{{ project.name }}' />
-    </div>
-    <div class='form-group'>
-      <label for='projectDescription'>{{ 'Description'|trans }}</label>
-      <textarea id='projectDescription' name='description' class='form-control' rows='3'>{{ project.description }}</textarea>
-    </div>
-    <button type='submit' class='btn btn-secondary'>{{ 'Save'|trans }}</button>
-    {% if project.state == 2 %}
-      <button type='button' class='btn btn-ghost' data-action='archive-project' data-id='{{ project.id }}' data-state='1'>{{ 'Restore'|trans }}</button>
-    {% else %}
-      <button type='button' class='btn btn-ghost' data-action='archive-project' data-id='{{ project.id }}' data-state='2'>{{ 'Archive'|trans }}</button>
-    {% endif %}
-  </form>
-  {% else %}
-  <div class='hub-project-readonly-meta'>
-    <h3>{{ project.name }}</h3>
-    {% if project.description %}<p>{{ project.description }}</p>{% endif %}
-    <p class='smallgray'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</p>
-  </div>
-  {% endif %}
+  <a href='{{ backUrl }}' class='hub-project-back'><i class='fas fa-arrow-left fa-fw'></i>{{ 'Projects'|trans }}</a>
 
-  <section class='hub-project-members'>
-    <div class='d-flex align-items-center flex-wrap mb-2'>
-      <h3 class='mb-0 mr-3'>{{ 'Collaborators'|trans }}</h3>
-      {% if canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='toggle-modal' data-target='shareProjectModal'>{{ 'Share Project'|trans }}</button>{% endif %}
-      {% if canTransfer and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm ml-2' data-action='toggle-modal' data-target='transferProjectModal'>{{ 'Transfer Project ownership'|trans }}</button>{% endif %}
+  {% if not editMode %}
+    <div class='hub-project-overview-header'>
+      <div class='hub-project-title-group'>
+        <h2>{{ project.name }}</h2>
+        <span class='hub-project-state-pill'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
+      </div>
+      {% if canManage %}
+        <a href='{{ editUrl }}' class='btn btn-secondary hub-project-edit-link'><svg class='hub-project-edit-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pen-tool'></use></svg>{{ 'Edit Project'|trans }}</a>
+      {% endif %}
+    </div>
+
+    <div class='hub-project-description'>
+      {% if project.description %}
+        {{ project.description|nl2br }}
+      {% else %}
+        <p class='hub-project-empty'>{{ 'No description yet.'|trans }}</p>
+      {% endif %}
+    </div>
+
+    <div class='hub-project-attribution'>
+      <span><strong>{{ 'Current Owner'|trans }}</strong> {{ project.owner_name }}</span>
+      <span><strong>{{ 'Original Creator'|trans }}</strong> {{ project.creator_name|default('Unknown'|trans) }}</span>
+    </div>
+
+    <section class='hub-project-collaborators-overview'>
+      <h3>{{ 'Collaborators'|trans }}</h3>
+      {% if membersArr %}
+        <div class='hub-project-member-list'>
+          {% for member in membersArr %}<span class='hub-project-member'>{{ member.fullname }}</span>{% endfor %}
+        </div>
+      {% else %}
+        <p class='hub-project-empty'>{{ 'No collaborators yet.'|trans }}</p>
+      {% endif %}
       {% if project.role == 'collaborator' %}
-        <form data-action='leave-project' data-id='{{ project.id }}' class='ml-2'>
+        <form data-action='leave-project' data-id='{{ project.id }}'>
           <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Leave Project'|trans }}</button>
         </form>
       {% endif %}
-    </div>
-    {% if membersArr %}
-      <div class='hub-project-member-list'>
-        {% for member in membersArr %}
-          <span class='hub-project-member'>
-            <i class='fas fa-user fa-fw'></i>{{ member.fullname }}
-            {% if member.include_all %}<span class='hub-project-include-badge'>{{ 'Include All'|trans }}</span>{% endif %}
-          </span>
-        {% endfor %}
+    </section>
+  {% else %}
+    <div class='hub-project-overview-header hub-project-edit-header'>
+      <div class='hub-project-title-group'>
+        <h2>{{ 'Edit Project'|trans }}</h2>
+        <span class='hub-project-state-pill'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
       </div>
-    {% else %}
-      <p class='hub-home-empty'>{{ 'No collaborators yet.'|trans }}</p>
+    </div>
+
+    <form id='projectEditForm' class='hub-project-edit-form' data-action='update-project' data-id='{{ project.id }}' data-initial-name='{{ project.name|e('html_attr') }}' data-initial-description='{{ project.description|default('')|e('html_attr') }}' data-confirm-discard='{{ 'Discard unsaved changes?'|trans|e('html_attr') }}'>
+      <div class='form-group'>
+        <label for='projectName'>{{ 'Name'|trans }}</label>
+        <input id='projectName' name='name' class='form-control' required maxlength='255' value='{{ project.name }}' />
+      </div>
+      <div class='form-group'>
+        <label for='projectDescription'>{{ 'Description'|trans }}</label>
+        <textarea id='projectDescription' name='description' class='form-control' rows='6'>{{ project.description }}</textarea>
+      </div>
+      <div class='hub-project-edit-actions'>
+        <button type='submit' class='btn btn-primary'>{{ 'Save changes'|trans }}</button>
+        <a href='{{ cancelEditUrl }}' class='btn btn-ghost'>{{ 'Cancel'|trans }}</a>
+        {% if canManage %}
+          {% if project.state == 2 %}
+            <button type='button' class='btn btn-ghost' data-action='archive-project' data-id='{{ project.id }}' data-state='1'>{{ 'Restore'|trans }}</button>
+          {% else %}
+            <button type='button' class='btn btn-ghost' data-action='archive-project' data-id='{{ project.id }}' data-state='2'>{{ 'Archive'|trans }}</button>
+          {% endif %}
+        {% endif %}
+        {% if canTransfer and project.state == 1 %}
+          <button type='button' class='btn btn-ghost ml-auto' data-action='toggle-modal' data-target='transferProjectModal'>{{ 'Transfer Project ownership'|trans }}</button>
+        {% endif %}
+      </div>
+    </form>
+
+    <section class='hub-project-members-edit'>
+      <div class='hub-project-members-header'>
+        <h3>{{ 'Collaborators'|trans }}</h3>
+        {% if canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='toggle-modal' data-target='shareProjectModal'>{{ 'Manage sharing'|trans }}</button>{% endif %}
+        {% if canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='open-add-existing' data-project-id='{{ project.id }}'>{{ 'Add existing experiments'|trans }}</button>{% endif %}
+      </div>
+      {% if membersArr %}
+        <div class='hub-project-member-list'>{% for member in membersArr %}<span class='hub-project-member'>{{ member.fullname }}{% if member.include_all %}<span class='hub-project-include-badge'>{{ 'Include All'|trans }}</span>{% endif %}</span>{% endfor %}</div>
+      {% else %}
+        <p class='hub-project-empty'>{{ 'No collaborators yet.'|trans }}</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <section class='hub-project-directory' aria-labelledby='projectExperimentsTitle'>
+    <h2 id='projectExperimentsTitle'>{{ 'Experiments'|trans }}</h2>
+    <form method='get' action='experiments.php' class='hub-project-directory-toolbar' role='search'>
+      <input type='hidden' name='mode' value='project' />
+      <input type='hidden' name='id' value='{{ project.id }}' />
+      {% if App.Request.query.has('return') %}<input type='hidden' name='return' value='{{ App.Request.query.getString('return')|e('html_attr') }}' />{% endif %}
+      <input type='hidden' name='order' value='{{ currentOrder }}' />
+      <input type='hidden' name='sort' value='{{ currentSort }}' />
+      <div class='input-group hub-project-directory-search'>
+        <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search experiments...'|trans }}' aria-label='{{ 'Search experiments...'|trans }}' />
+        <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
+      </div>
+      <select name='category' class='form-control' aria-label='{{ 'Type'|trans }}' onchange='this.form.submit()'>
+        <option value=''>{{ 'All types'|trans }}</option>
+        <option value='null' {{ selectedCategory == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
+        {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+      </select>
+      <select name='owner' class='form-control' aria-label='{{ 'Owner'|trans }}' onchange='this.form.submit()'>
+        <option value=''>{{ 'All owners'|trans }}</option>
+        {% for ownerId, ownerName in visibleOwnersArr %}<option value='{{ ownerId }}' {{ selectedOwner == ownerId ? 'selected' }}>{{ ownerName }}</option>{% endfor %}
+      </select>
+      {% if q or selectedCategory or selectedOwner %}<a href='{{ clearFiltersUrl }}' class='hub-project-clear'>{{ 'Clear'|trans }}</a>{% endif %}
+    </form>
+
+    <form method='get' action='experiments.php' class='hub-project-mobile-sort' aria-label='{{ 'Sort'|trans }}'>
+      <input type='hidden' name='mode' value='project' />
+      <input type='hidden' name='id' value='{{ project.id }}' />
+      {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
+      {% if selectedCategory %}<input type='hidden' name='category' value='{{ selectedCategory }}' />{% endif %}
+      {% if selectedOwner %}<input type='hidden' name='owner' value='{{ selectedOwner }}' />{% endif %}
+      {% if App.Request.query.has('return') %}<input type='hidden' name='return' value='{{ App.Request.query.getString('return')|e('html_attr') }}' />{% endif %}
+      <label class='sr-only' for='projectMobileSortField'>{{ 'Sort by'|trans }}</label>
+      <select id='projectMobileSortField' name='order' class='form-control'>
+        <option value='title' {{ currentOrder == 'title' ? 'selected' }}>{{ 'Title'|trans }}</option>
+        <option value='status' {{ currentOrder == 'status' ? 'selected' }}>{{ 'Status'|trans }}</option>
+        <option value='cat' {{ currentOrder == 'cat' ? 'selected' }}>{{ 'Type'|trans }}</option>
+        <option value='user' {{ currentOrder == 'user' ? 'selected' }}>{{ 'Owner'|trans }}</option>
+        <option value='lastchange' {{ currentOrder == 'lastchange' ? 'selected' }}>{{ 'Last modified'|trans }}</option>
+      </select>
+      <label class='sr-only' for='projectMobileSortDirection'>{{ 'Sort direction'|trans }}</label>
+      <select id='projectMobileSortDirection' name='sort' class='form-control'>
+        <option value='asc' {{ currentSort == 'asc' ? 'selected' }}>{{ 'Ascending'|trans }}</option>
+        <option value='desc' {{ currentSort == 'desc' ? 'selected' }}>{{ 'Descending'|trans }}</option>
+      </select>
+      <button type='submit' class='btn btn-secondary btn-sm'>{{ 'Apply'|trans }}</button>
+    </form>
+
+    <div class='hub-project-exp-table' role='list'>
+      <div class='hub-project-exp-head' role='presentation'>
+        {{ _self.sortHeading('title', 'Title'|trans, sortLinks, currentOrder, currentSort) }}
+        {{ _self.sortHeading('status', 'Status'|trans, sortLinks, currentOrder, currentSort) }}
+        {{ _self.sortHeading('cat', 'Type'|trans, sortLinks, currentOrder, currentSort) }}
+        {{ _self.sortHeading('user', 'Owner'|trans, sortLinks, currentOrder, currentSort) }}
+        {{ _self.sortHeading('lastchange', 'Last modified'|trans, sortLinks, currentOrder, currentSort) }}
+      </div>
+      {% for experiment in experimentsArr %}
+        <a href='experiments.php?mode=view&amp;id={{ experiment.id }}&amp;return={{ returnUrl|url_encode }}' class='hub-project-exp-row' role='listitem'>
+          <span class='hub-project-exp-title'>{{ experiment.title }}</span>
+          <span>{% if experiment.status_title %}<span class='catstat-btn status-btn' style='--bg: #{{ experiment.status_color }}'>{{ experiment.status_title }}</span>{% else %}<span class='hub-project-exp-muted'>—</span>{% endif %}</span>
+          <span>{% if experiment.category_title %}<span class='catstat-btn category-btn' style='--bg: #{{ experiment.category_color }}'>{{ experiment.category_title }}</span>{% else %}<span class='hub-project-exp-muted'>{{ 'Uncategorized'|trans }}</span>{% endif %}</span>
+          <span class='hub-project-exp-owner'>{{ experiment.fullname }}</span>
+          <span class='hub-project-exp-modified'><span class='relative-moment' title='{{ experiment.modified_at }}'></span></span>
+        </a>
+      {% else %}
+        <p class='hub-project-empty'>{{ q or selectedCategory or selectedOwner ? 'No experiments match the current filters.'|trans : 'No experiments in this project.'|trans }}</p>
+      {% endfor %}
+    </div>
+
+    {% if page > 1 or hasNext %}
+      <div class='hub-project-pagination'>
+        {% if prevUrl %}<a href='{{ prevUrl }}' class='btn btn-ghost'>{{ 'Previous'|trans }}</a>{% endif %}
+        {% if nextUrl %}<a href='{{ nextUrl }}' class='btn btn-ghost'>{{ 'Next'|trans }}</a>{% endif %}
+      </div>
     {% endif %}
   </section>
 
-  {% if canTransfer and project.state == 1 %}
+  {% if editMode and canManage and project.state == 1 %}
+    <div class='modal fade' id='addExistingExperimentsModal' tabindex='-1' role='dialog' aria-labelledby='addExistingExperimentsModalLabel'>
+      <div class='modal-dialog modal-lg' role='document'>
+        <div class='modal-content'>
+          <div class='modal-header'>
+            <h5 class='modal-title' id='addExistingExperimentsModalLabel'>{{ 'Add existing experiments'|trans }}</h5>
+            <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+          </div>
+          <div class='modal-body'>
+            <label for='addExistingSearchInput'>{{ 'Search experiments...'|trans }}</label>
+            <input type='search' id='addExistingSearchInput' class='form-control mb-2' placeholder='{{ 'Search unassigned experiments...'|trans }}' />
+            <form data-action='add-experiment-to-project' data-project-id='{{ project.id }}'>
+              <select id='addExistingExperimentSelect' name='experiment_id' class='form-control' required></select>
+              <p id='addExistingEmpty' class='hub-project-empty mt-2' hidden>{{ 'No eligible unassigned experiments found.'|trans }}</p>
+              <p class='smallgray mt-2'>{{ 'Showing up to 50 unassigned Experiments owned by you. Search to find others.'|trans }}</p>
+              <div class='modal-footer px-0 pb-0'>
+                <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+                <button type='submit' class='btn btn-primary'>{{ 'Add to Project'|trans }}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if editMode and canTransfer and project.state == 1 %}
   <div class='modal fade' id='transferProjectModal' tabindex='-1' role='dialog' aria-labelledby='transferProjectModalLabel'>
     <div class='modal-dialog' role='document'>
       <div class='modal-content'>
@@ -83,15 +225,11 @@
           <div class='modal-body'>
             <p>{{ 'This transfers only the Project Current Owner. Experiment owners and Experiment associations do not change.'|trans }}</p>
             <p class='smallgray'>{{ 'All Include All flags will be reset to OFF. Previous Include All historical reads will be lost. The new Owner may reconfigure sharing after transfer.'|trans }}</p>
-            <div class='form-group'>
-              <label for='transferProjectOwner'>{{ 'Select new owner'|trans }}</label>
-              <select id='transferProjectOwner' name='userid' class='form-control' required>
-                <option value=''>{{ 'Select a user'|trans }}</option>
-                {% for user in usersArr %}
-                  {% if user.userid != project.userid %}<option value='{{ user.userid }}'>{{ user.fullname }} ({{ user.email }})</option>{% endif %}
-                {% endfor %}
-              </select>
-            </div>
+            <label for='transferProjectOwner'>{{ 'Select new owner'|trans }}</label>
+            <select id='transferProjectOwner' name='userid' class='form-control' required>
+              <option value=''>{{ 'Select a user'|trans }}</option>
+              {% for user in usersArr %}{% if user.userid != project.userid %}<option value='{{ user.userid }}'>{{ user.fullname }} ({{ user.email }})</option>{% endif %}{% endfor %}
+            </select>
           </div>
           <div class='modal-footer'>
             <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
@@ -103,30 +241,26 @@
   </div>
   {% endif %}
 
-  {% if canManage and project.state == 1 %}
+  {% if editMode and canManage and project.state == 1 %}
   <div class='modal fade' id='shareProjectModal' tabindex='-1' role='dialog' aria-labelledby='shareProjectModalLabel'>
     <div class='modal-dialog modal-lg' role='document'>
       <div class='modal-content'>
         <div class='modal-header'>
-          <h5 class='modal-title' id='shareProjectModalLabel'>{{ 'Share Project'|trans }}</h5>
+          <h5 class='modal-title' id='shareProjectModalLabel'>{{ 'Manage sharing'|trans }}</h5>
           <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
         </div>
         <form id='shareProjectForm' data-action='save-project-members' data-id='{{ project.id }}'>
           <div class='modal-body'>
             <p class='smallgray'>{{ 'Collaborators can read collaborative Experiments in this Project, create their own, and associate their own Experiments. Membership never grants write access to another scientist’s Experiment.'|trans }}</p>
+            <div class='hub-project-share-head'><span>{{ 'Shared user'|trans }}</span><span>{{ 'If share'|trans }}</span><span>{{ 'If include all experiments'|trans }}</span></div>
             <div class='hub-project-share-list'>
               {% for user in usersArr %}
                 {% if user.userid != project.userid %}
                   {% set member = membersArr|filter(m => m.userid == user.userid)|first %}
                   <div class='hub-project-share-row'>
-                    <label class='mb-0'>
-                      <input type='checkbox' class='project-member-checkbox' value='{{ user.userid }}' {{ member ? 'checked' }} />
-                      {{ user.fullname }}
-                    </label>
-                    <label class='hub-project-include-toggle mb-0' title='{{ 'Include All Experiments'|trans }}'>
-                      <input type='checkbox' class='project-include-checkbox' value='{{ user.userid }}' {{ member and member.include_all ? 'checked' }} />
-                      {{ 'Include All Experiments'|trans }}
-                    </label>
+                    <span class='hub-project-share-name'>{{ user.fullname }}</span>
+                    <label class='mb-0'><input type='checkbox' class='project-member-checkbox' value='{{ user.userid }}' {{ member ? 'checked' }} /> <span class='sr-only'>{{ 'If share'|trans }}</span></label>
+                    <label class='hub-project-include-toggle mb-0'><input type='checkbox' class='project-include-checkbox' value='{{ user.userid }}' {{ member and member.include_all ? 'checked' }} {{ member ? '' : 'disabled' }} /> {{ 'Include All Experiments'|trans }}</label>
                   </div>
                 {% endif %}
               {% endfor %}
@@ -141,87 +275,5 @@
       </div>
     </div>
   </div>
-  {% endif %}
-
-  <form method='get' action='experiments.php' class='hub-project-search' role='search'>
-    <input type='hidden' name='mode' value='project' />
-    <input type='hidden' name='id' value='{{ project.id }}' />
-    {% if App.Request.query.get('category') %}<input type='hidden' name='category' value='{{ App.Request.query.get('category') }}' />{% endif %}
-    {% if App.Request.query.get('status') %}<input type='hidden' name='status' value='{{ App.Request.query.get('status') }}' />{% endif %}
-    <div class='input-group'>
-      <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search experiments...'|trans }}' aria-label='{{ 'Search experiments...'|trans }}' />
-      <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
-    </div>
-    {% if q %}<a href='{{ clearSearchUrl }}' class='hub-exp-clear-search'>{{ 'Clear search'|trans }}</a>{% endif %}
-  </form>
-
-  <form method='get' action='experiments.php' class='hub-project-filters'>
-    <input type='hidden' name='mode' value='project' />
-    <input type='hidden' name='id' value='{{ project.id }}' />
-    {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
-    <select name='category' aria-label='{{ 'Type'|trans }}' class='form-control'>
-      <option value=''>{{ 'All types'|trans }}</option>
-      <option value='null' {{ App.Request.query.get('category') == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
-      {% for category in categoryArr|filter(c => c.is_current_team == 1) %}
-        <option value='{{ category.id }}' {{ App.Request.query.get('category') == category.id ? 'selected' }}>{{ category.title }}</option>
-      {% endfor %}
-    </select>
-    <select name='status' aria-label='{{ 'Status'|trans }}' class='form-control'>
-      <option value=''>{{ 'All statuses'|trans }}</option>
-      <option value='null' {{ App.Request.query.get('status') == 'null' ? 'selected' }}>{{ 'No status set'|trans }}</option>
-      {% for status in statusArr|filter(s => s.is_current_team == 1) %}
-        <option value='{{ status.id }}' {{ App.Request.query.get('status') == status.id ? 'selected' }}>{{ status.title }}</option>
-      {% endfor %}
-    </select>
-    <button type='submit' class='btn btn-secondary'>{{ 'Filter'|trans }}</button>
-  </form>
-
-  <div class='hub-project-experiments'>
-    {% for experiment in experimentsArr %}
-      <a href='experiments.php?mode=view&amp;id={{ experiment.id }}&amp;return={{ returnUrl|url_encode }}' class='hub-home-card'>
-        <span class='hub-home-card-title'>{{ experiment.title }}</span>
-        <span class='hub-home-card-meta'>
-          {% if experiment.category_title %}<span style='--bg: #{{ experiment.category_color }}' class='catstat-btn category-btn mr-2'>{{ experiment.category_title }}</span>{% endif %}
-          {% if experiment.status_title %}<span class='catstat-btn status-btn mr-2' style='--bg: #{{ experiment.status_color }}'>{{ experiment.status_title }}</span>{% endif %}
-          <span title='{{ experiment.modified_at }}' class='relative-moment'></span>
-        </span>
-      </a>
-    {% else %}
-      <p class='hub-home-empty'>{{ q ? 'No experiments match your search.'|trans : 'No experiments in this project.'|trans }}</p>
-    {% endfor %}
-  </div>
-
-  {% if page > 1 or hasNext %}
-    <div class='hub-project-pagination'>
-      {% if prevUrl %}<a href='{{ prevUrl }}' class='btn btn-ghost'>{{ 'Previous'|trans }}</a>{% endif %}
-      {% if nextUrl %}<a href='{{ nextUrl }}' class='btn btn-ghost'>{{ 'Next'|trans }}</a>{% endif %}
-    </div>
-  {% endif %}
-
-  {% if project.state == 1 %}
-  <section class='hub-project-add-existing'>
-    <h3>{{ 'Add existing experiments'|trans }}</h3>
-    {% if candidateExperimentsArr %}
-      <div class='hub-project-add-existing-filters'>
-        <input id='addExistingSearch' type='search' class='form-control' placeholder='{{ 'Search experiments...'|trans }}' aria-label='{{ 'Search experiments...'|trans }}' />
-        <select id='addExistingType' class='form-control' aria-label='{{ 'Type'|trans }}'>
-          <option value=''>{{ 'All types'|trans }}</option>
-          {% for category in categoryArr|filter(c => c.is_current_team == 1) %}
-            <option value='{{ category.id }}'>{{ category.title }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <form data-action='add-experiment-to-project' data-project-id='{{ project.id }}'>
-        <select name='experiment_id' class='form-control' required>
-          {% for experiment in candidateExperimentsArr %}
-            <option value='{{ experiment.id }}' data-category='{{ experiment.category }}' data-title='{{ experiment.title|e('html_attr') }}'>{{ experiment.title }}{% if experiment.project_name %} — {{ experiment.project_name }}{% endif %}</option>
-          {% endfor %}
-        </select>
-        <button type='submit' class='btn btn-secondary'>{{ 'Add'|trans }}</button>
-      </form>
-    {% else %}
-      <p class='hub-home-empty'>{{ 'No eligible experiments to add.'|trans }}</p>
-    {% endif %}
-  </section>
   {% endif %}
 {% endblock body %}

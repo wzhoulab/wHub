@@ -342,3 +342,356 @@
 .hub-project-readonly-meta {
   margin: 0.75rem 0;
 }
+
+/* Stage 4H Project Detail */
+.hub-project-back {
+  align-items: center;
+  color: var(--medium);
+  display: inline-flex;
+  font-size: 0.85rem;
+  gap: 0.35rem;
+  margin: 0.25rem 0 0.75rem;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hub-sidebar-bg);
+    text-decoration: none;
+  }
+}
+
+.hub-project-overview-header {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.hub-project-title-group {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  min-width: 0;
+
+  h2 {
+    color: var(--mediumstrong);
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.25;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.hub-project-state-pill {
+  background: var(--firstlevel);
+  border-radius: 1rem;
+  color: var(--medium);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.12rem 0.5rem;
+}
+
+.hub-project-edit-link {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.hub-project-edit-icon {
+  height: 15px;
+  width: 15px;
+}
+
+.hub-project-description {
+  color: var(--medium);
+  line-height: 1.6;
+  margin: 0 0 1rem;
+  max-width: 920px;
+
+  p {
+    margin-bottom: 0.35rem;
+  }
+}
+
+.hub-project-attribution {
+  color: var(--medium);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.1rem;
+
+  strong {
+    color: var(--mediumstrong);
+    font-weight: 600;
+    margin-right: 0.25rem;
+  }
+}
+
+.hub-project-collaborators-overview,
+.hub-project-members-edit {
+  margin-bottom: 1.25rem;
+
+  h3 {
+    color: var(--mediumstrong);
+    font-size: 1rem;
+    margin: 0 0 0.45rem;
+  }
+}
+
+.hub-project-members-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.hub-project-edit-form {
+  margin-bottom: 1.25rem;
+  max-width: 860px;
+}
+
+.hub-project-edit-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hub-project-directory {
+  margin-top: 1.5rem;
+  padding-top: 0.75rem;
+
+  > h2 {
+    color: var(--mediumstrong);
+    font-size: 1.15rem;
+    margin: 0 0 0.6rem;
+  }
+}
+
+.hub-project-directory-toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  .hub-project-directory-search {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  > select {
+    max-width: 180px;
+  }
+}
+
+.hub-project-clear {
+  font-size: 0.82rem;
+}
+
+.hub-project-mobile-sort {
+  display: none;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.hub-project-exp-table {
+  --hub-project-exp-hover: #f3f5fa;
+
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.dark-mode .hub-project-exp-table {
+  --hub-project-exp-hover: rgba(255, 255, 255, 0.06);
+}
+
+.hub-project-exp-head,
+.hub-project-exp-row {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 2.6fr) minmax(90px, 0.8fr) minmax(90px, 0.8fr) minmax(110px, 0.9fr) minmax(100px, 0.8fr);
+  padding: 0.65rem 0.8rem;
+}
+
+.hub-project-exp-head {
+  background: var(--white);
+  border-bottom: 1px solid var(--firstlevel);
+  color: var(--strongest);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.hub-project-exp-heading {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  gap: 0.25rem;
+  min-width: 0;
+  text-decoration: none;
+  width: 100%;
+
+  &:hover {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+.hub-project-sort-arrow {
+  background: var(--hub-project-exp-hover);
+  border-radius: 3px;
+  box-sizing: content-box;
+  display: block;
+  flex: 0 0 auto;
+  height: 12px;
+  padding: 1px;
+  stroke-width: 2;
+  width: 12px;
+}
+
+.hub-project-exp-row {
+  align-items: center;
+  border-bottom: 1px solid var(--firstlevel);
+  color: var(--mediumstrong);
+  text-decoration: none;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--hub-project-exp-hover);
+    color: var(--mediumstrong);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hub-sidebar-bg);
+    outline-offset: -2px;
+  }
+}
+
+.hub-project-exp-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub-project-exp-owner,
+.hub-project-exp-modified,
+.hub-project-exp-muted {
+  color: var(--medium);
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub-project-exp-table .hub-project-empty {
+  margin: 0;
+  padding: 1rem 0.8rem;
+}
+
+.hub-project-share-head,
+.hub-project-share-row {
+  align-items: center;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) 90px minmax(180px, 230px);
+}
+
+.hub-project-share-head {
+  border-bottom: 1px solid var(--firstlevel);
+  color: var(--medium);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.35rem 0;
+}
+
+.hub-project-share-row {
+  border-bottom: 1px solid var(--firstlevel);
+  padding: 0.4rem 0;
+}
+
+.hub-project-share-name {
+  color: var(--mediumstrong);
+  overflow-wrap: anywhere;
+}
+
+.hub-project-include-toggle {
+  color: var(--medium);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .hub-project-exp-head,
+  .hub-project-exp-row {
+    grid-template-columns: minmax(0, 2.4fr) minmax(80px, 0.8fr) minmax(80px, 0.8fr) minmax(100px, 0.9fr) minmax(90px, 0.8fr);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .hub-project-exp-head {
+    display: none;
+  }
+
+  .hub-project-mobile-sort {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .hub-project-exp-row {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .hub-project-exp-title {
+    white-space: normal;
+  }
+
+  .hub-project-directory-toolbar > select {
+    flex: 1 1 calc(50% - 0.5rem);
+    max-width: none;
+  }
+
+  .hub-project-share-head {
+    display: none;
+  }
+
+  .hub-project-share-row {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .hub-project-title-group h2 {
+    font-size: 1.25rem;
+  }
+}

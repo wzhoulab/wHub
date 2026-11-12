@@ -21,7 +21,6 @@ use Elabftw\Enums\Sort;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Interfaces\ControllerInterface;
 use Elabftw\Models\Experiments;
-use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\Projects;
 use Elabftw\Params\DisplayParams;
 use Elabftw\Services\WorkspaceReturnPath;
@@ -30,12 +29,13 @@ use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 use function _;
-use function array_column;
 use function array_slice;
 use function count;
 use function http_build_query;
 use function max;
 use function trim;
+use function array_key_exists;
+use function asort;
 
 /**
  * Owner-scoped Projects list and Project details, reached from Experiments
@@ -81,84 +81,112 @@ final class ProjectsController implements ControllerInterface
         }
         $Projects = new Projects($this->app->Users, $id);
         $project = $Projects->readOne();
-        $projectsAllArr = $Projects->readAllStates();
         $membersArr = $Projects->readMembers();
+        $canManage = (bool) $project['can_manage'];
+        $editMode = $canManage && $this->app->Request->query->getBoolean('edit');
 
         $page = max(1, $this->app->Request->query->getInt('page'));
         $limit = max(1, (int) $this->app->Users->userData['limit_nb']);
-        $q = trim($this->app->Request->query->getString('q'));
         $fetchLimit = $limit + 1;
+        $q = trim($this->app->Request->query->getString('q'));
+        $selectedCategory = $this->app->Request->query->getString('category');
+        $selectedOwner = $this->app->Request->query->getString('owner');
+
+        $sortMap = array(
+            'title' => Orderby::Title,
+            'status' => Orderby::Status,
+            'cat' => Orderby::Category,
+            'user' => Orderby::User,
+            'lastchange' => Orderby::Lastchange,
+        );
+        $orderParam = $this->app->Request->query->getAlpha('order');
+        if (!array_key_exists($orderParam, $sortMap)) {
+            $orderParam = Orderby::Lastchange->value;
+        }
+        $sortParam = $this->app->Request->query->getAlpha('sort') === Sort::Asc->value ? Sort::Asc->value : Sort::Desc->value;
+
         $paramsQuery = $this->app->Request->query->all();
-        // Project-derived READ must not be narrowed by the user's saved
-        // My/Shared scope preference; the Project id, SQL READ predicate and
-        // Project access check remain authoritative.
         $paramsQuery['scope'] = Scope::Everything->value;
         $paramsQuery['limit'] = $fetchLimit;
         $paramsQuery['offset'] = ($page - 1) * $limit;
+        $paramsQuery['order'] = $orderParam;
+        $paramsQuery['sort'] = $sortParam;
+        unset($paramsQuery['status'], $paramsQuery['edit'], $paramsQuery['add']);
         $displayParams = new DisplayParams(
             requester: $this->app->Users,
             entityType: EntityType::Experiments,
             query: new InputBag($paramsQuery),
-            orderby: Orderby::CreatedAt,
-            sort: Sort::Desc,
+            orderby: $sortMap[$orderParam],
+            sort: Sort::from($sortParam),
             limit: $fetchLimit,
             offset: ($page - 1) * $limit,
+            skipOrderPinned: true,
         );
-        // DisplayParams has already consumed category/status/q; add this project.
         $displayParams->appendFilterSql(FilterableColumn::Project, $id);
         $Experiments = new Experiments($this->app->Users);
         $experimentsArr = $Experiments->readShow($displayParams);
         $hasNext = count($experimentsArr) > $limit;
         $experimentsArr = array_slice($experimentsArr, 0, $limit);
 
-        // Minimal single-selection candidates: the current user's own entries.
-        // Existing list/permission query is reused, not a parallel query.
-        $candidateExperimentsArr = array();
-        if ($this->app->Users->isAdmin || (int) ($this->app->Teams->teamArr['users_canwrite_experiments'] ?? 0) === 1) {
-            $candidateParams = new DisplayParams(
-                requester: $this->app->Users,
-                entityType: EntityType::Experiments,
-                query: new InputBag(array('owner' => $this->app->Users->getUserid(), 'limit' => 200)),
-                orderby: Orderby::CreatedAt,
-                sort: Sort::Desc,
-                limit: 200,
-            );
-            // Use a separate instance: the directory query above may have
-            // registered search bind values that must not leak into this
-            // unfiltered candidate query.
-            $candidateExperimentsArr = (new Experiments($this->app->Users))->readShow($candidateParams);
+        // Owner filter choices come only from Experiments visible to this
+        // requester in this Project, not from every team member.
+        $ownerParams = new DisplayParams(
+            requester: $this->app->Users,
+            entityType: EntityType::Experiments,
+            query: new InputBag(array('scope' => Scope::Everything->value)),
+            orderby: Orderby::Lastchange,
+            sort: Sort::Desc,
+            limit: 0,
+            states: array(\Elabftw\Enums\State::Normal),
+            skipOrderPinned: true,
+        );
+        $ownerParams->appendFilterSql(FilterableColumn::Project, $id);
+        $visibleExperiments = (new Experiments($this->app->Users))->readShow($ownerParams);
+        $visibleOwnersArr = array();
+        foreach ($visibleExperiments as $visibleExperiment) {
+            $visibleOwnersArr[(int) $visibleExperiment['userid']] = $visibleExperiment['fullname'] ?? '';
         }
-        $projectNames = array_column($projectsAllArr, 'name', 'id');
-        foreach ($candidateExperimentsArr as &$candidate) {
-            $candidate['project_name'] = $projectNames[$candidate['project_id'] ?? 0] ?? null;
-        }
-        unset($candidate);
+        asort($visibleOwnersArr);
 
-        $ExperimentsStatus = new ExperimentsStatus($this->app->Teams);
+        $projectUrlWith = fn(array $overrides): string => $this->projectUrlWith($id, $overrides);
+        $sortLinks = array();
+        foreach ($sortMap as $field => $unused) {
+            $sortLinks[$field] = array(
+                'asc' => $projectUrlWith(array('order' => $field, 'sort' => Sort::Asc->value, 'page' => null)),
+                'desc' => $projectUrlWith(array('order' => $field, 'sort' => Sort::Desc->value, 'page' => null)),
+            );
+        }
+
         return array(
             'pageTitle' => (string) $project['name'],
             'project' => $project,
             'membersArr' => $membersArr,
             'usersArr' => $this->app->Users->readAllActiveFromTeam(),
-            'canManage' => (bool) $project['can_manage'],
+            'canManage' => $canManage,
             'canTransfer' => $Projects->canTransferOwnership(),
-            'projectsAllArr' => $projectsAllArr,
+            'editMode' => $editMode,
             'experimentsArr' => $experimentsArr,
-            'candidateExperimentsArr' => $candidateExperimentsArr,
             'categoryArr' => $this->app->experimentsCategoryArr,
-            'statusArr' => $ExperimentsStatus->readAll($ExperimentsStatus->getQueryParams(new InputBag(array('limit' => 9999)))),
+            'visibleOwnersArr' => $visibleOwnersArr,
             'page' => $page,
             'limit' => $limit,
             'q' => $q,
+            'selectedCategory' => $selectedCategory,
+            'selectedOwner' => $selectedOwner,
+            'currentOrder' => $orderParam,
+            'currentSort' => $sortParam,
+            'sortLinks' => $sortLinks,
             'hasNext' => $hasNext,
             'backUrl' => WorkspaceReturnPath::sanitize(
                 $this->app->Request->query->getString('return'),
                 'experiments.php?mode=projects',
             ),
-            'returnUrl' => $this->projectUrlWith($id, array()),
-            'clearSearchUrl' => $this->projectUrlWith($id, array('q' => null, 'page' => null)),
-            'prevUrl' => $page > 1 ? $this->projectUrlWith($id, array('page' => $page - 1)) : null,
-            'nextUrl' => $hasNext ? $this->projectUrlWith($id, array('page' => $page + 1)) : null,
+            'returnUrl' => $projectUrlWith(array()),
+            'clearFiltersUrl' => $projectUrlWith(array('q' => null, 'category' => null, 'owner' => null, 'page' => null)),
+            'prevUrl' => $page > 1 ? $projectUrlWith(array('page' => $page - 1)) : null,
+            'nextUrl' => $hasNext ? $projectUrlWith(array('page' => $page + 1)) : null,
+            'editUrl' => $projectUrlWith(array('edit' => 1)),
+            'cancelEditUrl' => $projectUrlWith(array()),
             'mode' => 'project',
         );
     }
@@ -168,7 +196,7 @@ final class ProjectsController implements ControllerInterface
         $query = $this->app->Request->query->all();
         $query['mode'] = 'project';
         $query['id'] = $projectId;
-        unset($query['return']);
+        unset($query['edit'], $query['add'], $query['status']);
         foreach ($overrides as $key => $value) {
             if ($value === null || $value === '') {
                 unset($query[$key]);

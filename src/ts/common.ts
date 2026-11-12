@@ -228,6 +228,28 @@ on('create-project', (el: HTMLElement, event: Event) => {
   });
 });
 
+function projectOverviewUrl(): string {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('edit');
+  url.searchParams.delete('add');
+  return url.toString();
+}
+
+function projectEditDirty(): boolean {
+  const form = document.getElementById('projectEditForm') as HTMLFormElement | null;
+  if (!form) return false;
+  const name = form.querySelector<HTMLInputElement>('#projectName');
+  const description = form.querySelector<HTMLTextAreaElement>('#projectDescription');
+  return (name?.value ?? '') !== (form.dataset.initialName ?? '')
+    || (description?.value ?? '') !== (form.dataset.initialDescription ?? '');
+}
+
+function confirmProjectDiscard(): boolean {
+  if (!projectEditDirty()) return true;
+  const form = document.getElementById('projectEditForm');
+  return window.confirm(form?.dataset.confirmDiscard ?? 'Discard unsaved changes?');
+}
+
 on('update-project', (el: HTMLElement, event: Event) => {
   if (event.type === 'click' && !(event.target as HTMLElement).closest('button[type="submit"]')) {
     return;
@@ -237,16 +259,19 @@ on('update-project', (el: HTMLElement, event: Event) => {
   if (!form) return;
   const params = collectForm(form);
   params['notifOnSaved'] = 0;
-  ApiC.patch(`${Model.User}/me/projects/${el.dataset.id}`, params).then(() => window.location.reload());
+  ApiC.patch(`${Model.User}/me/projects/${el.dataset.id}`, params)
+    .then(() => window.location.href = projectOverviewUrl());
 });
 
 on('archive-project', (el: HTMLElement) => {
+  if (!confirmProjectDiscard()) return;
   ApiC.patch(`${Model.User}/me/projects/${el.dataset.id}`, { state: Number(el.dataset.state), notifOnSaved: 0 })
-    .then(() => window.location.reload());
+    .then(() => window.location.href = projectOverviewUrl());
 });
 
 on('save-project-members', async (el: HTMLElement, event: Event) => {
   event.preventDefault();
+  if (!confirmProjectDiscard()) return;
   const form = el.closest('form') as HTMLFormElement | null;
   if (!form) return;
   const include = new Set<string>();
@@ -256,11 +281,12 @@ on('save-project-members', async (el: HTMLElement, event: Event) => {
     include_all: include.has(input.value) ? 1 : 0,
   }));
   await ApiC.patch(`${Model.User}/me/projects/${form.dataset.id}`, { members: JSON.stringify(members), notifOnSaved: 0 });
-  window.location.reload();
+  window.location.href = projectOverviewUrl();
 });
 
 on('transfer-project-owner', async (el: HTMLElement, event: Event) => {
   event.preventDefault();
+  if (!confirmProjectDiscard()) return;
   const form = el.closest('form') as HTMLFormElement | null;
   const select = form?.querySelector<HTMLSelectElement>('#transferProjectOwner');
   if (!form || !select?.value) return;
@@ -292,31 +318,68 @@ on('add-experiment-to-project', (el: HTMLElement, event: Event) => {
     return;
   }
   event.preventDefault();
+  if (!confirmProjectDiscard()) return;
   const form = el.closest('form') as HTMLFormElement | null;
   if (!form) return;
   const experimentId = (form.querySelector('[name="experiment_id"]') as HTMLSelectElement | null)?.value;
   if (!experimentId) return;
   ApiC.patch(`${EntityType.Experiment}/${experimentId}`, { project_id: Number(el.dataset.projectId), notifOnSaved: 0 })
-    .then(() => window.location.reload());
+    .then(() => window.location.href = projectOverviewUrl());
 });
 
-
-// Filter the single-selection Add existing list by text and Experiment Type.
-const addExistingSearch = document.getElementById('addExistingSearch') as HTMLInputElement | null;
-const addExistingType = document.getElementById('addExistingType') as HTMLSelectElement | null;
-if (addExistingSearch && addExistingType) {
-  const filterCandidates = () => {
-    const query = addExistingSearch.value.trim().toLowerCase();
-    const type = addExistingType.value;
-    document.querySelectorAll<HTMLOptionElement>('[name="experiment_id"] option').forEach(option => {
-      const matchesText = query === '' || option.textContent.toLowerCase().includes(query);
-      const matchesType = type === '' || option.dataset.category === type;
-      option.hidden = !(matchesText && matchesType);
-    });
-  };
-  addExistingSearch.addEventListener('input', filterCandidates);
-  addExistingType.addEventListener('change', filterCandidates);
+let addExistingRequest = 0;
+async function loadAddExistingExperiments(query = ''): Promise<void> {
+  const select = document.getElementById('addExistingExperimentSelect') as HTMLSelectElement | null;
+  const empty = document.getElementById('addExistingEmpty');
+  if (!select) return;
+  const request = ++addExistingRequest;
+  const params = new URLSearchParams({ scope: '1', project: 'unassigned', limit: '50' });
+  if (query.trim() !== '') params.set('q', query.trim());
+  const experiments = await ApiC.getJson(`experiments?${params.toString()}`) as Array<{ id: number; title: string; category_title?: string }>;
+  if (request !== addExistingRequest) return;
+  select.replaceChildren();
+  const results = Array.isArray(experiments) ? experiments : [];
+  results.forEach(experiment => {
+    const option = document.createElement('option');
+    option.value = String(experiment.id);
+    option.textContent = experiment.category_title ? `${experiment.title} (${experiment.category_title})` : experiment.title;
+    select.appendChild(option);
+  });
+  select.disabled = results.length === 0;
+  if (empty) empty.hidden = results.length !== 0;
 }
+
+on('open-add-existing', async () => {
+  const search = document.getElementById('addExistingSearchInput') as HTMLInputElement | null;
+  if (search) search.value = '';
+  await loadAddExistingExperiments();
+  showModalAndFocusFirstInput('#addExistingExperimentsModal');
+});
+
+const addExistingSearchInput = document.getElementById('addExistingSearchInput') as HTMLInputElement | null;
+if (addExistingSearchInput) {
+  let addExistingTimer: number | undefined;
+  addExistingSearchInput.addEventListener('input', () => {
+    window.clearTimeout(addExistingTimer);
+    addExistingTimer = window.setTimeout(() => {
+      void loadAddExistingExperiments(addExistingSearchInput.value);
+    }, 300);
+  });
+}
+
+function bindProjectShareMatrix(): void {
+  document.querySelectorAll<HTMLInputElement>('.project-member-checkbox').forEach(share => {
+    const include = document.querySelector<HTMLInputElement>(`.project-include-checkbox[value="${share.value}"]`);
+    if (!include) return;
+    const sync = (): void => {
+      include.disabled = !share.checked;
+      if (!share.checked) include.checked = false;
+    };
+    share.addEventListener('change', sync);
+    sync();
+  });
+}
+bindProjectShareMatrix();
 
 
 const createProjectName = document.getElementById('createProjectName') as HTMLInputElement | null;
