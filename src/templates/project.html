@@ -72,7 +72,7 @@
         <textarea id='projectDescription' name='description' class='form-control' rows='4'>{{ project.description }}</textarea>
       </div>
       <div class='hub-project-edit-actions'>
-        <button type='submit' class='btn btn-primary'>{{ 'Save changes'|trans }}</button>
+        <button type='submit' class='btn btn-primary hub-primary-action'>{{ 'Save changes'|trans }}</button>
         <a href='{{ cancelEditUrl }}' class='btn btn-ghost hub-project-archive-action'>{{ 'Cancel'|trans }}</a>
         {% if canManage %}
           {% if project.state == 2 %}
@@ -98,7 +98,7 @@
   <section class='hub-project-directory' aria-labelledby='projectExperimentsTitle'>
     <div class='hub-project-directory-header'>
       <h2 id='projectExperimentsTitle'>{{ 'Experiments'|trans }}</h2>
-      {% if editMode and canManage and project.state == 1 %}<button type='button' class='btn btn-secondary btn-sm' data-action='open-add-existing' data-project-id='{{ project.id }}'>{{ 'Add existing experiments'|trans }}</button>{% endif %}
+      {% if editMode and canManage and project.state == 1 %}<button type='button' class='btn btn-primary hub-primary-action' data-action='open-add-existing' data-project-id='{{ project.id }}'>+ {{ 'Existing experiments'|trans }}</button>{% endif %}
     </div>
     <form method='get' action='experiments.php' class='hub-project-directory-toolbar' role='search'>
       <input type='hidden' name='mode' value='project' />

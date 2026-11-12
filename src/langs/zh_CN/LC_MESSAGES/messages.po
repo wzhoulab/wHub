@@ -7333,3 +7333,7 @@ msgid "If include all experiments"
 msgstr "是否包含全部实验"
 msgid "Discard unsaved changes?"
 msgstr "放弃未保存的更改？"
+
+#: Stage 4H add existing action label
+msgid "Existing experiments"
+msgstr "已有实验"
