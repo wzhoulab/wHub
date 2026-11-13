@@ -235,6 +235,13 @@ function projectOverviewUrl(): string {
   return url.toString();
 }
 
+function projectEditUrl(): string {
+  const url = new URL(window.location.href);
+  url.searchParams.set('edit', '1');
+  url.searchParams.delete('add');
+  return url.toString();
+}
+
 function projectEditDirty(): boolean {
   const form = document.getElementById('projectEditForm') as HTMLFormElement | null;
   if (!form) return false;
@@ -316,6 +323,10 @@ on('archive-project', (el: HTMLElement) => {
 });
 
 on('save-project-members', async (el: HTMLElement, event: Event) => {
+  // The form carries data-action; only its submit button should save.
+  if (event.type === 'click' && !(event.target as HTMLElement).closest('button[type="submit"]')) {
+    return;
+  }
   event.preventDefault();
   if (!confirmProjectDiscard()) return;
   const form = el.closest('form') as HTMLFormElement | null;
@@ -327,7 +338,7 @@ on('save-project-members', async (el: HTMLElement, event: Event) => {
     include_all: include.has(input.value) ? 1 : 0,
   }));
   await ApiC.patch(`${Model.User}/me/projects/${form.dataset.id}`, { members: JSON.stringify(members), notifOnSaved: 0 });
-  window.location.href = projectOverviewUrl();
+  window.location.href = projectEditUrl();
 });
 
 on('transfer-project-owner', async (el: HTMLElement, event: Event) => {

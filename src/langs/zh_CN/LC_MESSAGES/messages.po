@@ -7349,3 +7349,11 @@ msgstr "返回项目概览"
 #: src/templates/project.html:190
 msgid "Select an experiment"
 msgstr "选择一个实验"
+
+#: src/templates/project.html
+msgid "Include all experiments"
+msgstr "包含全部实验"
+
+#: src/templates/project.html
+msgid "Collaborators can read collaborative Experiments in this Project, create their own, and associate their own Experiments. Include All only adds read access to historical Experiments owned by this Project Owner."
+msgstr "协作者可以阅读此项目中已协作的实验、创建自己的实验并关联自己的实验。“包含全部”仅为该协作者增加对此项目所有者历史实验的阅读权限。"

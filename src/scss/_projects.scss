@@ -685,6 +685,58 @@
   grid-template-columns: minmax(0, 1fr) 90px minmax(180px, 230px);
 }
 
+.hub-project-share-header {
+  align-items: flex-start;
+  border-bottom: 0;
+  padding-bottom: 0.25rem;
+}
+
+.hub-project-share-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.hub-project-share-title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.hub-project-share-description {
+  color: var(--medium);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.hub-project-share-divider {
+  border-top: 1px solid var(--firstlevel);
+  margin: 0 0 0.75rem;
+}
+
+/* Only labels, checkboxes and buttons are interactive. */
+#shareProjectModal .modal-content,
+#shareProjectModal .modal-body,
+#shareProjectModal form,
+#shareProjectModal .hub-project-share-header,
+#shareProjectModal .hub-project-share-row,
+#shareProjectModal .hub-project-share-head,
+#shareProjectModal .hub-project-share-description,
+#shareProjectModal .hub-project-share-name {
+  cursor: default;
+}
+
+#shareProjectModal label,
+#shareProjectModal input[type='checkbox'],
+#shareProjectModal button,
+#shareProjectModal .close {
+  cursor: pointer;
+}
+
+.hub-project-share-check {
+  justify-self: start;
+}
+
 .hub-project-share-head {
   border-bottom: 1px solid var(--firstlevel);
   color: var(--medium);
@@ -742,15 +794,10 @@
     max-width: none;
   }
 
-  .hub-project-share-head {
-    display: none;
-  }
-
+  .hub-project-share-head,
   .hub-project-share-row {
-    align-items: flex-start;
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr) 52px 96px;
   }
 
   .hub-project-title-group h2 {

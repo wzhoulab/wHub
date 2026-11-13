@@ -233,27 +233,29 @@
   <div class='modal fade' id='shareProjectModal' tabindex='-1' role='dialog' aria-labelledby='shareProjectModalLabel'>
     <div class='modal-dialog modal-lg' role='document'>
       <div class='modal-content'>
-        <div class='modal-header'>
-          <h5 class='modal-title' id='shareProjectModalLabel'>{{ 'Manage sharing'|trans }}</h5>
+        <div class='modal-header hub-project-share-header'>
+          <div class='hub-project-share-heading'>
+            <h5 class='modal-title hub-project-share-title' id='shareProjectModalLabel'>{{ 'Manage sharing'|trans }}</h5>
+            <p class='hub-project-share-description'>{{ 'Collaborators can read collaborative Experiments in this Project, create their own, and associate their own Experiments. Include All only adds read access to historical Experiments owned by this Project Owner.'|trans }}</p>
+          </div>
           <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
         </div>
         <form id='shareProjectForm' data-action='save-project-members' data-id='{{ project.id }}'>
           <div class='modal-body'>
-            <p class='smallgray'>{{ 'Collaborators can read collaborative Experiments in this Project, create their own, and associate their own Experiments. Membership never grants write access to another scientist’s Experiment.'|trans }}</p>
-            <div class='hub-project-share-head'><span>{{ 'Shared user'|trans }}</span><span>{{ 'If share'|trans }}</span><span>{{ 'If include all experiments'|trans }}</span></div>
+            <hr class='hub-project-share-divider' />
+            <div class='hub-project-share-head'><span>{{ 'Shared user'|trans }}</span><span>{{ 'Share'|trans }}</span><span>{{ 'Include all experiments'|trans }}</span></div>
             <div class='hub-project-share-list'>
               {% for user in usersArr %}
                 {% if user.userid != project.userid %}
                   {% set member = membersArr|filter(m => m.userid == user.userid)|first %}
                   <div class='hub-project-share-row'>
                     <span class='hub-project-share-name'>{{ user.fullname }}</span>
-                    <label class='mb-0'><input type='checkbox' class='project-member-checkbox' value='{{ user.userid }}' {{ member ? 'checked' }} /> <span class='sr-only'>{{ 'If share'|trans }}</span></label>
-                    <label class='hub-project-include-toggle mb-0'><input type='checkbox' class='project-include-checkbox' value='{{ user.userid }}' {{ member and member.include_all ? 'checked' }} {{ member ? '' : 'disabled' }} /> {{ 'Include All Experiments'|trans }}</label>
+                    <label class='hub-project-share-check mb-0'><input type='checkbox' class='project-member-checkbox' value='{{ user.userid }}' {{ member ? 'checked' }} /> <span class='sr-only'>{{ 'Share'|trans }}</span></label>
+                    <label class='hub-project-share-check mb-0'><input type='checkbox' class='project-include-checkbox' value='{{ user.userid }}' aria-label='{{ 'Include all experiments'|trans }}' {{ member and member.include_all ? 'checked' }} {{ member ? '' : 'disabled' }} /></label>
                   </div>
                 {% endif %}
               {% endfor %}
             </div>
-            <p class='smallgray mt-2'>{{ 'Include All only adds read access to historical Experiments owned by this Project Owner. It never grants write access or exposes another collaborator’s private Experiments.'|trans }}</p>
           </div>
           <div class='modal-footer'>
             <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
