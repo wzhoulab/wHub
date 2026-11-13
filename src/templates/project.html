@@ -49,12 +49,12 @@
       <span><strong>{{ 'Current Owner'|trans }}</strong> {{ project.owner_name }}</span>
       <span><strong>{{ 'Original Creator'|trans }}</strong> {{ project.creator_name|default('Unknown'|trans) }}</span>
       <span class='hub-project-collaborator-summary'><strong>{{ 'Collaborators'|trans }}</strong> {% if membersArr %}{% for member in membersArr %}{{ member.fullname }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ 'No collaborators yet.'|trans }}{% endif %}</span>
+      {% if project.role == 'collaborator' %}
+        <form class='hub-project-leave-form' data-action='leave-project' data-id='{{ project.id }}'>
+          <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Leave Project'|trans }}</button>
+        </form>
+      {% endif %}
     </div>
-    {% if project.role == 'collaborator' %}
-      <form class='hub-project-leave-form' data-action='leave-project' data-id='{{ project.id }}'>
-        <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Leave Project'|trans }}</button>
-      </form>
-    {% endif %}
   {% else %}
     <div class='hub-project-edit-topline'>
       <a href='{{ cancelEditUrl }}' class='hub-project-back hub-project-edit-back' aria-label='{{ 'Back to project overview'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Overview'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Overview'|trans }}</span></a>
@@ -101,7 +101,7 @@
   <section class='hub-project-directory' aria-labelledby='projectExperimentsTitle' data-project-edit-guard='{{ editMode ? '1' : '0' }}'>
     <div class='hub-project-directory-header'>
       <h2 id='projectExperimentsTitle'>{{ 'Experiments'|trans }}</h2>
-      {% if editMode and canManage and project.state == 1 %}<button type='button' class='btn btn-primary hub-primary-action' data-action='open-add-existing' data-project-id='{{ project.id }}'>+ {{ 'Existing experiments'|trans }}</button>{% endif %}
+      {% if project.state == 1 and (canManage or project.role == 'collaborator') %}<button type='button' class='btn btn-primary hub-primary-action' data-action='open-add-existing' data-project-id='{{ project.id }}'>+ {{ 'Existing experiments'|trans }}</button>{% endif %}
     </div>
     <form method='get' action='experiments.php' class='hub-project-directory-toolbar' role='search'>
       <input type='hidden' name='mode' value='project' />
@@ -177,7 +177,7 @@
     {% endif %}
   </section>
 
-  {% if editMode and canManage and project.state == 1 %}
+  {% if project.state == 1 and (canManage or project.role == 'collaborator') %}
     <div class='modal fade' id='addExistingExperimentsModal' tabindex='-1' role='dialog' aria-labelledby='addExistingExperimentsModalLabel'>
       <div class='modal-dialog modal-lg' role='document'>
         <div class='modal-content'>
