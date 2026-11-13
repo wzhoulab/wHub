@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  <div class='hub-title-row'>
+    <h1 id='pageTitle'>{{ 'Methods and Templates'|trans }}</h1>
+  </div>
+{% endblock %}
+
+{% block body %}
+<div id='methodDetail' data-method-id='{{ Entity.id }}' data-current-sop='{{ selectedSop ? selectedSop.id : '' }}' data-readonly='{{ isHistorical ? '1' : '0' }}'></div>
+
+{% include 'experiments-tabs.html' %}
+
+<div class='method-header'>
+  <div class='method-heading-row'>
+    <a href='{{ backUrl }}' class='hub-project-back method-back' aria-label='{{ 'Back to Methods and Templates'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Back to Methods and Templates'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Methods and Templates'|trans }}</span></a>
+    <div class='method-title-group'>
+      <h2>{{ Entity.entityData.title }}</h2>
+      <span class='hub-template-badge {{ isTeamMethod ? 'is-team' : 'is-personal' }}'>{{ isTeamMethod ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
+    </div>
+    {% if canEditTemplate %}
+      <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action method-edit-link'><i class='fas fa-pen fa-fw mr-1'></i>{{ 'Edit template'|trans }}</a>
+    {% endif %}
+  </div>
+  <div class='method-meta'>
+    <span><strong>{{ 'Category'|trans }}</strong> {{ categoryTitle }}</span>
+    <span><strong>{{ 'Owner'|trans }}</strong> {{ Entity.entityData.fullname }}</span>
+    <span><strong>{{ 'Template last modified'|trans }}</strong> <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
+  </div>
+</div>
+
+<section class='method-section method-sop-section' aria-labelledby='methodSopTitle'>
+  <div class='method-section-head'>
+    <h3 id='methodSopTitle'>{{ 'Laboratory SOP'|trans }}</h3>
+    {% if canUpdateSop %}<button type='button' class='btn btn-primary hub-primary-action' data-action='open-method-sop' data-toggle='modal' data-target='#methodSopModal' data-method-id='{{ Entity.id }}'><i class='fas fa-file-pdf fa-fw mr-1'></i>{{ 'Upload lab SOP'|trans }}</button>{% endif %}
+  </div>
+
+  {% if selectedSop %}
+    <div class='method-sop-meta'>
+      <span class='method-sop-badge {{ isHistorical ? 'is-previous' : 'is-current' }}'>{{ isHistorical ? 'Previous'|trans : 'Current'|trans }}</span>
+      <strong class='method-sop-name'>{{ selectedSop.real_name }}</strong>
+      <span class='method-sop-date'><span class='relative-moment' title='{{ selectedSop.created_at }}'></span></span>
+      <a class='btn btn-ghost hub-project-archive-action btn-sm' href='app/download.php?f={{ selectedSop.long_name|url_encode }}&amp;storage={{ selectedSop.storage }}&amp;name={{ selectedSop.real_name|url_encode }}' target='_blank' rel='noopener noreferrer'>{{ 'Open PDF'|trans }}</a>
+    </div>
+    {% if pdfs|length > 1 %}
+      <div class='method-sop-switcher'>
+        <label for='methodSopVersion'>{{ 'SOP version'|trans }}</label>
+        <select id='methodSopVersion' class='form-control'>
+          {% for pdf in pdfs %}
+            <option value='{{ pdf.id }}' {{ selectedSop.id == pdf.id ? 'selected' }}>{{ pdf.real_name }} — {{ pdf.created_at }}{{ currentSop and currentSop.id == pdf.id ? ' (' ~ 'Current'|trans ~ ')' : '' }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <embed class='method-sop-embed' src='app/download.php?f={{ selectedSop.long_name|url_encode }}&amp;storage={{ selectedSop.storage }}&amp;name={{ selectedSop.real_name|url_encode }}' type='application/pdf' title='{{ selectedSop.real_name }}' />
+  {% else %}
+    <p class='hub-project-empty'>{{ 'No Laboratory SOP has been selected yet.'|trans }}</p>
+    {% if pdfs %}
+      <div class='method-sop-unassigned'>
+        <p class='smallgray'>{{ 'Existing PDFs need an explicit Current SOP selection.'|trans }}</p>
+        {% for pdf in pdfs %}
+          <div class='method-sop-unassigned-row'>
+            <span>{{ pdf.real_name }} <span class='relative-moment' title='{{ pdf.created_at }}'></span></span>
+            {% if canUpdateSop %}<button type='button' class='btn btn-ghost hub-project-archive-action btn-sm' data-action='set-method-sop' data-method-id='{{ Entity.id }}' data-upload-id='{{ pdf.id }}'>{{ 'Use as Current SOP'|trans }}</button>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endif %}
+</section>
+
+<section class='method-section method-template-section' aria-labelledby='methodTemplateTitle'>
+  <div class='method-section-head'>
+    <h3 id='methodTemplateTitle'>{{ 'Experiment Template'|trans }}</h3>
+    <span class='method-template-modified'>{{ 'Last modified'|trans }} <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
+  </div>
+  <div class='method-body'>
+    {% if Entity.entityData.body_html %}
+      {{ Entity.entityData.body_html|raw }}
+    {% else %}
+      <p class='hub-project-empty'>{{ 'No template body yet.'|trans }}</p>
+    {% endif %}
+  </div>
+  {% include 'template-document-actions.html' with {'hideTemplateBadge': true} %}
+</section>
+
+<section class='method-section method-comments-section' aria-labelledby='methodCommentsTitle'>
+  <div class='method-section-head'>
+    <h3 id='methodCommentsTitle'>{{ 'Comments & Feedback'|trans }}</h3>
+    <span class='method-discussion-label'>{{ discussionLabel }}</span>
+    {% if currentSop and selectedSop %}<a class='method-discussion-link' href='{{ methodUrl }}&amp;sop=pre'>{{ 'View Pre-SOP discussion'|trans }}</a>{% elseif currentSop and not selectedSop %}<a class='method-discussion-link' href='{{ methodUrl }}'>{{ 'Back to Current SOP discussion'|trans }}</a>{% endif %}
+  </div>
+  <div id='methodCommentsList'>
+    {% for comment in comments %}
+      <div class='method-comment'>
+        <div class='method-comment-head'>
+          <strong>{{ comment.fullname }}</strong>
+          <span class='relative-moment' title='{{ comment.created_at }}'></span>
+          {% if comment.created_at != comment.modified_at %}<span class='smallgray'>({{ 'edited'|trans }})</span>{% endif %}
+          {% if not isHistorical and comment.userid == Entity.Users.userData.userid and comment.immutable == 0 %}
+            <span class='ml-auto'></span>
+            <button type='button' class='btn btn-ghost btn-sm' data-action='edit-method-comment' data-id='{{ comment.id }}' data-comment='{{ comment.comment|e('html_attr') }}' aria-label='{{ 'Edit'|trans }}'><i class='fas fa-pen'></i></button>
+            <button type='button' class='btn btn-danger-ghost btn-sm' data-action='destroy-method-comment' data-id='{{ comment.id }}' aria-label='{{ 'Delete'|trans }}'><i class='fas fa-trash-alt'></i></button>
+          {% endif %}
+        </div>
+        <p>{{ comment.comment|nl2br }}</p>
+      </div>
+    {% else %}
+      <p class='hub-project-empty'>{{ 'No comments in this discussion yet.'|trans }}</p>
+    {% endfor %}
+  </div>
+  {% if canComment %}
+    <div class='method-comment-compose'>
+      <label for='methodCommentArea' class='sr-only'>{{ 'Add a comment'|trans }}</label>
+      <textarea id='methodCommentArea' class='form-control' rows='3' placeholder='{{ 'Add a comment'|trans }}'></textarea>
+      <button type='button' class='btn btn-primary hub-primary-action' data-action='add-method-comment' data-method-id='{{ Entity.id }}'>{{ 'Post Comment'|trans }}</button>
+    </div>
+  {% else %}
+    <p class='smallgray method-comment-readonly'>{{ 'Previous SOP discussions are read-only.'|trans }}</p>
+  {% endif %}
+</section>
+
+{% if canUpdateSop %}
+<div class='modal fade' id='methodSopModal' tabindex='-1' role='dialog' aria-labelledby='methodSopModalLabel'>
+  <div class='modal-dialog' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='methodSopModalLabel'>{{ 'Upload lab SOP'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>&times;</button>
+      </div>
+      <form id='methodSopForm' data-method-id='{{ Entity.id }}'>
+        <div class='modal-body'>
+          <div id='methodSopDrop' class='method-sop-drop'>
+            <input type='file' id='methodSopFile' class='form-control' accept='application/pdf,.pdf' aria-label='{{ 'Upload lab SOP'|trans }}' required />
+            <p class='smallgray mt-2 mb-0'>{{ 'Drop a PDF here or choose a file.'|trans }}</p>
+          </div>
+          <p id='methodSopFileName' class='smallgray mt-2 mb-0'></p>
+          <p id='methodSopError' class='text-danger mt-2 mb-0' hidden></p>
+        </div>
+        <div class='modal-footer'>
+          <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='remove-method-sop-file'>{{ 'Remove'|trans }}</button>
+          <button type='button' class='btn btn-ghost hub-project-archive-action' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='submit' id='methodSopSave' class='btn btn-primary hub-primary-action' disabled>{{ 'Save'|trans }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if canManageMethod %}
+<div class='modal fade' id='methodGrantsModal' tabindex='-1' role='dialog' aria-labelledby='methodGrantsModalLabel'>
+  <div class='modal-dialog modal-lg' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header hub-project-share-header'>
+        <h5 class='modal-title modal-title hub-project-share-title' id='methodGrantsModalLabel'>{{ 'Manage collaborators'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>&times;</button>
+      </div>
+      <form id='methodGrantsForm' data-method-id='{{ Entity.id }}'>
+        <div class='modal-body'>
+          <p class='hub-project-share-description'>{{ 'Edit template grants procedure-body editing. Update SOP additionally allows replacing the Laboratory SOP PDF.'|trans }}</p>
+          <hr class='hub-project-share-divider' />
+          <div class='method-grants-head'><span>{{ 'Team member'|trans }}</span><span>{{ 'Edit template'|trans }}</span><span>{{ 'Update SOP'|trans }}</span></div>
+          <div class='method-grants-list'>
+            {% for user in usersArr|filter(u => u.userid != Entity.entityData.userid) %}
+              {% set grant = grants|filter(g => g.userid == user.userid)|first %}
+              <div class='method-grants-row'>
+                <span>{{ user.fullname }}</span>
+                <label class='mb-0'><input type='checkbox' class='method-grant-edit' value='{{ user.userid }}' aria-label='{{ 'Edit template'|trans }}: {{ user.fullname }}' {{ grant and grant.can_edit_body ? 'checked' }} /></label>
+                <label class='mb-0'><input type='checkbox' class='method-grant-sop' value='{{ user.userid }}' aria-label='{{ 'Update SOP'|trans }}: {{ user.fullname }}' {{ grant and grant.can_update_sop ? 'checked' }} {{ grant and grant.can_edit_body ? '' : 'disabled' }} /></label>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class='modal-footer'>
+          <button type='button' class='btn btn-ghost hub-project-archive-action' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='submit' class='btn btn-primary hub-primary-action'>{{ 'Save collaborators'|trans }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock body %}

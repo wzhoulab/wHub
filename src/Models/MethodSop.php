@@ -1,0 +1,121 @@
+<?php
+
+/**
+ * Stage 4I dedicated lab SOP upload/current-version operation.
+ */
+
+declare(strict_types=1);
+
+namespace Elabftw\Models;
+
+use Elabftw\Elabftw\CreateUploadFromUploadedFile;
+use Elabftw\Enums\Action;
+use Elabftw\Exceptions\ForbiddenException;
+use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Interfaces\QueryParamsInterface;
+use Override;
+use PDO;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+use function pathinfo;
+use function strtolower;
+use function sprintf;
+
+final class MethodSop extends AbstractRest
+{
+    public function __construct(public Templates $Template)
+    {
+        parent::__construct();
+    }
+
+    #[Override]
+    public function postAction(Action $action, array $reqBody): int
+    {
+        $this->requireSopEditor();
+        $file = $reqBody['file'] ?? null;
+        if (!$file instanceof UploadedFile) {
+            throw new ImproperActionException('A PDF file is required.');
+        }
+        if (strtolower((string) pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION)) !== 'pdf'
+            || $file->getMimeType() !== 'application/pdf') {
+            throw new ImproperActionException('Only PDF files can be used as a Laboratory SOP.');
+        }
+        $this->Template->bypassWritePermission = true;
+        try {
+            $Uploads = new Uploads($this->Template);
+            $id = $Uploads->create(new CreateUploadFromUploadedFile($file));
+        } finally {
+            $this->Template->bypassWritePermission = false;
+        }
+        $this->setCurrent($id);
+        return $id;
+    }
+
+    #[Override]
+    public function patch(Action $action, array $params): array
+    {
+        $this->requireSopEditor();
+        $uploadId = (int) ($params['upload_id'] ?? 0);
+        $this->assertPdfUpload($uploadId);
+        $this->setCurrent($uploadId);
+        return array('sop_upload_id' => $uploadId);
+    }
+
+    #[Override]
+    public function readAll(?QueryParamsInterface $queryParams = null): array
+    {
+        $this->Template->canOrExplode(\Elabftw\Enums\AccessType::Read);
+        $sql = 'SELECT id, real_name, created_at, state FROM uploads
+            WHERE item_id = :id AND type = :type AND LOWER(real_name) LIKE :pdf
+            ORDER BY created_at DESC, id DESC';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':id', $this->Template->id, PDO::PARAM_INT);
+        $req->bindValue(':type', $this->Template->entityType->value);
+        $req->bindValue(':pdf', '%.pdf');
+        $this->Db->execute($req);
+        return $req->fetchAll();
+    }
+
+    #[Override]
+    public function getApiPath(): string
+    {
+        return sprintf('%s%d/sop/', $this->Template->getApiPath(), $this->Template->id ?? 0);
+    }
+
+    #[Override]
+    public function destroy(bool $recursive = false): bool
+    {
+        throw new ForbiddenException();
+    }
+
+    private function requireSopEditor(): void
+    {
+        $Grants = new MethodGrants($this->Template);
+        if (!$Grants->canUpdateSop()) {
+            throw new ForbiddenException('Updating the Laboratory SOP is not allowed for this user.');
+        }
+    }
+
+    private function assertPdfUpload(int $uploadId): void
+    {
+        $sql = 'SELECT 1 FROM uploads WHERE id = :id AND item_id = :item_id AND type = :type AND LOWER(real_name) LIKE :pdf';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':id', $uploadId, PDO::PARAM_INT);
+        $req->bindParam(':item_id', $this->Template->id, PDO::PARAM_INT);
+        $req->bindValue(':type', $this->Template->entityType->value);
+        $req->bindValue(':pdf', '%.pdf');
+        $this->Db->execute($req);
+        if ($req->fetchColumn() === false) {
+            throw new ImproperActionException('The selected SOP upload is not a PDF belonging to this Method.');
+        }
+    }
+
+    private function setCurrent(int $uploadId): void
+    {
+        $sql = 'UPDATE experiments_templates SET sop_upload_id = :upload_id WHERE id = :id';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':upload_id', $uploadId, PDO::PARAM_INT);
+        $req->bindParam(':id', $this->Template->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+    }
+}

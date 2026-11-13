@@ -88,7 +88,7 @@
 {# FOOTER #}
 {% include 'footer.html' %}
 
-{% include 'utility-toolbar.html' %}
+{% if not hideUtilityToolbar|default(false) %}{% include 'utility-toolbar.html' %}{% endif %}
 </div>{# end container #}
 </div>{# end real-container #}
 

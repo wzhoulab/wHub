@@ -31,6 +31,7 @@ use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\FavTags;
 use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
+use Elabftw\Models\MethodGrants;
 use Elabftw\Models\Projects;
 use Exception;
 use Elabftw\Models\RequestActions;
@@ -49,9 +50,15 @@ use Override;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function sprintf;
+use function _;
+use function array_filter;
+use function pathinfo;
+use function strtolower;
 use function http_build_query;
 use function trim;
 use function array_key_exists;
+use function array_values;
+use function ctype_digit;
 
 /**
  * For displaying an entity in show, view or edit mode
@@ -189,11 +196,9 @@ abstract class AbstractEntityController implements ControllerInterface
      */
     protected function view(): Response
     {
-        // Stage 4C: a writable Template opens its real editor directly.
-        if ($this->Entity->entityType === EntityType::Templates
-            && !$this->Entity->isReadOnly
-            && (int) $this->Entity->entityData['state'] === \Elabftw\Enums\State::Normal->value) {
-            return $this->edit();
+        // Stage 4I: every Method reader gets the read-first Overview.
+        if ($this->Entity->entityType === EntityType::Templates) {
+            return $this->methodOverview();
         }
         // Stage 4B: the Experiment document is a single editable page for its
         // owner; authorized readers keep the read-only rendering.
@@ -244,6 +249,9 @@ abstract class AbstractEntityController implements ControllerInterface
      */
     protected function edit(): Response
     {
+        if ($this->Entity->entityType === EntityType::Templates) {
+            return $this->methodEdit();
+        }
         // redirect to view mode if we don't have edit access
         if ($this->Entity->isReadOnly) {
             if (!isset($this->Entity->id)) {
@@ -324,6 +332,119 @@ abstract class AbstractEntityController implements ControllerInterface
         $Response = new Response();
         $Response->prepare($this->App->Request);
         $Response->setContent($this->App->render('changelog.html', $renderArr));
+        return $Response;
+    }
+
+    /** Stage 4I read-first Method Overview. */
+    private function methodOverview(): Response
+    {
+        $this->recordViewActivity();
+        $Grants = new MethodGrants($this->Entity);
+        $manager = $Grants->isManager();
+        $uploads = $this->Entity->entityData['uploads'] ?? array();
+        $pdfs = array_values(array_filter($uploads, static function (array $upload): bool {
+            return strtolower((string) pathinfo((string) $upload['real_name'], PATHINFO_EXTENSION)) === 'pdf'
+                && (int) $upload['state'] !== 3;
+        }));
+        $currentSopId = (int) ($this->Entity->entityData['sop_upload_id'] ?? 0);
+        $currentSop = null;
+        foreach ($pdfs as $pdf) {
+            if ((int) $pdf['id'] === $currentSopId) {
+                $currentSop = $pdf;
+                break;
+            }
+        }
+        $sopQuery = $this->App->Request->query->getString('sop');
+        $requestedSopId = ctype_digit($sopQuery) ? (int) $sopQuery : 0;
+        $preSopView = $sopQuery === 'pre';
+        $selectedSop = $preSopView ? null : $currentSop;
+        foreach ($pdfs as $pdf) {
+            if ($requestedSopId > 0 && (int) $pdf['id'] === $requestedSopId) {
+                $selectedSop = $pdf;
+                break;
+            }
+        }
+        $selectedSopId = $selectedSop === null ? null : (int) $selectedSop['id'];
+        $isHistorical = ($preSopView && $currentSop !== null)
+            || ($selectedSop !== null && $currentSop !== null && (int) $selectedSop['id'] !== (int) $currentSop['id']);
+        $comments = array_values(array_filter($this->Entity->entityData['comments'] ?? array(), static function (array $comment) use ($selectedSopId): bool {
+            $commentSop = $comment['sop_upload_id'] ?? null;
+            return ($commentSop === null ? null : (int) $commentSop) === $selectedSopId;
+        }));
+        $scope = (int) $this->Entity->entityData['canread_base'] === 20 ? 'personal' : 'team';
+        $backUrl = WorkspaceReturnPath::sanitize($this->App->Request->query->getString('return'));
+        if ($backUrl === '') {
+            $backUrl = 'templates.php?scope=' . $scope;
+        }
+        $methodUrl = sprintf('templates.php?mode=view&id=%d', $this->Entity->id);
+        $discussionLabel = $selectedSop === null
+            ? ($currentSop === null ? _('Pre-SOP discussion') : _('Pre-SOP discussion (read-only)'))
+            : ($isHistorical ? _('Previous SOP discussion (read-only)') : _('Current SOP discussion'));
+
+        $renderArr = array(
+            'Entity' => $this->Entity,
+            'hideTitle' => true,
+            'hideUtilityToolbar' => true,
+            'mode' => 'view',
+            'pageTitle' => _('Methods and Templates'),
+            'backUrl' => $backUrl,
+            'methodUrl' => $methodUrl,
+            'editUrl' => sprintf('templates.php?mode=edit&id=%d', $this->Entity->id),
+            'isTeamMethod' => (int) $this->Entity->entityData['canread_base'] === 30,
+            'categoryTitle' => $this->Entity->entityData['category_title'] ?? _('Uncategorized'),
+            'canManageMethod' => $manager,
+            'canEditTemplate' => $Grants->canEditBody(),
+            'canUpdateSop' => $Grants->canUpdateSop(),
+            'grants' => $manager ? $Grants->readAll() : array(),
+            'usersArr' => $this->App->Users->readAllActiveFromTeam(),
+            'pdfs' => $pdfs,
+            'currentSop' => $currentSop,
+            'selectedSop' => $selectedSop,
+            'isHistorical' => $isHistorical,
+            'comments' => $comments,
+            'discussionLabel' => $discussionLabel,
+            'canComment' => !$isHistorical,
+        );
+        $Response = new Response();
+        $Response->prepare($this->App->Request);
+        $Response->setContent($this->App->render('method-overview.html', $renderArr));
+        return $Response;
+    }
+
+    /** Stage 4I minimal body-only Edit Template. */
+    private function methodEdit(): Response
+    {
+        $Grants = new MethodGrants($this->Entity);
+        if (!$Grants->canEditBody()) {
+            return new RedirectResponse(sprintf('templates.php?mode=view&id=%d', $this->Entity->id), Response::HTTP_SEE_OTHER);
+        }
+        $manager = $Grants->isManager();
+        // A delegated body editor does not have entity-wide canwrite, but must
+        // still take the normal exclusive edit lock while editing.
+        $this->Entity->bypassWritePermission = !$manager;
+        try {
+            $this->Entity->ExclusiveEditMode->activate();
+        } finally {
+            $this->Entity->bypassWritePermission = false;
+        }
+        $scope = (int) $this->Entity->entityData['canread_base'] === 20 ? 'personal' : 'team';
+        $methodUrl = sprintf('templates.php?mode=view&id=%d', $this->Entity->id);
+        $renderArr = array(
+            'Entity' => $this->Entity,
+            'hideTitle' => true,
+            'hideUtilityToolbar' => true,
+            'mode' => 'edit',
+            'pageTitle' => _('Edit template'),
+            'backUrl' => $methodUrl,
+            'categoryArr' => $this->categoryArr,
+            'isTeamMethod' => (int) $this->Entity->entityData['canread_base'] === 30,
+            'canManageMethod' => $manager,
+            'grants' => $Grants->readAll(),
+            'usersArr' => $this->App->Users->readAllActiveFromTeam(),
+        );
+        $Response = new Response();
+        $Response->prepare($this->App->Request);
+        $Response->setContent($this->App->render('method-edit.html', $renderArr));
         return $Response;
     }
 

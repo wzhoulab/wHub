@@ -16,6 +16,7 @@ namespace Elabftw\Enums;
 use Elabftw\Exceptions\ImproperActionException;
 
 use function array_map;
+use function array_merge;
 
 enum ApiSubModels: string
 {
@@ -26,6 +27,7 @@ enum ApiSubModels: string
     case ExperimentsCategories = 'experiments_categories';
     case ExperimentsLinks = 'experiments_links';
     case ExperimentsStatus = 'experiments_status';
+    case Grants = 'grants';
     case Events = 'events';
     case ResourcesCategories = 'resources_categories';
     case IdpsCerts = 'certs';
@@ -40,6 +42,7 @@ enum ApiSubModels: string
     case Revisions = 'revisions';
     case Rors = 'rors';
     case SigKeys = 'sig_keys';
+    case Sop = 'sop';
     case Status = 'status';
     case Steps = 'steps';
     case Tags = 'tags';
@@ -51,8 +54,8 @@ enum ApiSubModels: string
         return match ($apiEndpoint) {
             ApiEndpoint::Experiments,
             ApiEndpoint::Items,
-            ApiEndpoint::ItemsTypes,
-            ApiEndpoint::ExperimentsTemplates => self::getAbstractEntityCases(),
+            ApiEndpoint::ItemsTypes => self::getAbstractEntityCases(),
+            ApiEndpoint::ExperimentsTemplates => array_merge(self::getAbstractEntityCases(), array(self::Grants->value, self::Sop->value)),
             ApiEndpoint::Teams => self::getTeamsCases(),
             ApiEndpoint::Users => self::getUsersCases(),
             ApiEndpoint::Event => self::getSchedulerCases(),

@@ -128,13 +128,26 @@ class Comments extends AbstractRest
 
     public function create(CommentParam $params): int
     {
-        $sql = 'INSERT INTO ' . $this->Entity->entityType->value . '_comments(item_id, comment, userid, immutable)
-            VALUES(:item_id, :content, :userid, :immutable)';
+        if ($this->Entity instanceof Templates) {
+            $sql = 'INSERT INTO experiments_templates_comments(item_id, comment, userid, immutable, sop_upload_id)
+                VALUES(:item_id, :content, :userid, :immutable, :sop_upload_id)';
+        } else {
+            $sql = 'INSERT INTO ' . $this->Entity->entityType->value . '_comments(item_id, comment, userid, immutable)
+                VALUES(:item_id, :content, :userid, :immutable)';
+        }
         $req = $this->Db->prepare($sql);
         $req->bindParam(':item_id', $this->Entity->id, PDO::PARAM_INT);
         $req->bindValue(':content', $params->getContent());
         $req->bindParam(':userid', $this->Entity->Users->userData['userid'], PDO::PARAM_INT);
         $req->bindParam(':immutable', $this->immutable, PDO::PARAM_INT);
+        if ($this->Entity instanceof Templates) {
+            $currentSop = $this->currentSopUploadId();
+            if ($currentSop === null) {
+                $req->bindValue(':sop_upload_id', null, PDO::PARAM_NULL);
+            } else {
+                $req->bindParam(':sop_upload_id', $currentSop, PDO::PARAM_INT);
+            }
+        }
 
         $this->Db->execute($req);
         $id = $this->Db->lastInsertId();
@@ -148,6 +161,13 @@ class Comments extends AbstractRest
         $comment = $this->readOne();
         if ($comment['immutable'] === 1) {
             throw new ForbiddenException();
+        }
+        if ($this->Entity instanceof Templates) {
+            $currentSop = $this->currentSopUploadId();
+            $commentSop = $comment['sop_upload_id'] ?? null;
+            if ((string) ($commentSop ?? '') !== (string) ($currentSop ?? '')) {
+                throw new ForbiddenException('Comments for a previous SOP version are read-only.');
+            }
         }
     }
 
@@ -175,5 +195,15 @@ class Comments extends AbstractRest
             $Notif = new CommentCreated($targetUser, $this->Entity->entityType->toPage(), $this->Entity->id, $this->Entity->Users->userData['userid']);
             $Notif->create();
         }
+    }
+
+    private function currentSopUploadId(): ?int
+    {
+        $sql = 'SELECT sop_upload_id FROM experiments_templates WHERE id = :id';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':id', $this->Entity->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $value = $req->fetchColumn();
+        return $value === false || $value === null ? null : (int) $value;
     }
 }

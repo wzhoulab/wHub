@@ -17,7 +17,9 @@ use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\EntityType;
+use Elabftw\Enums\Action;
 use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Interfaces\ContentParamsInterface;
 use Elabftw\Services\Filter;
 use Elabftw\Traits\InsertTagsTrait;
@@ -33,6 +35,7 @@ use function is_array;
 use function json_decode;
 use function json_encode;
 use function in_array;
+use function array_keys;
 
 /**
  * All about the templates
@@ -80,6 +83,13 @@ final class Templates extends AbstractTemplateEntity
             $canread = self::EMPTY_CAN_JSON;
         }
         $canwrite = $this->withoutTeamWriteGrants($canwrite);
+        // Stage 4I: a Team Method belongs to the team's actual Owner/Admin,
+        // even when an ordinary member starts it. Personal Methods stay owned
+        // by their creator.
+        $ownerId = $this->Users->userid;
+        if ($canreadBase === BasePermissions::Team && !$this->Users->isAdmin) {
+            $ownerId = $this->getTeamMethodOwnerId();
+        }
         $body = $contentType === BodyContentType::Markdown
             ? Filter::bodyMarkdown($body)
             : Filter::body($body);
@@ -93,7 +103,7 @@ final class Templates extends AbstractTemplateEntity
         $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
         $req->bindParam(':title', $title);
         $req->bindParam(':body', $body);
-        $req->bindParam(':userid', $this->Users->userid, PDO::PARAM_INT);
+        $req->bindParam(':userid', $ownerId, PDO::PARAM_INT);
         $req->bindParam(':category', $category, PDO::PARAM_INT);
         $req->bindParam(':status', $status, PDO::PARAM_INT);
         $req->bindParam(':metadata', $metadata);
@@ -119,6 +129,28 @@ final class Templates extends AbstractTemplateEntity
         return $newId;
     }
 
+    /** Stage 4I: a body-only grantee may patch only the procedure body. */
+    #[Override]
+    public function patch(Action $action, array $params): array
+    {
+        $Grants = new MethodGrants($this);
+        if ($action === Action::Update && !$Grants->isManager() && $Grants->canEditBody()) {
+            $allowed = array('body', 'bodyappend', 'content_type', 'notifOnSaved', 'action');
+            foreach (array_keys($params) as $target) {
+                if (!in_array($target, $allowed, true)) {
+                    throw new ForbiddenException('Edit template permission only allows the procedure body.');
+                }
+            }
+            $this->bypassWritePermission = true;
+            try {
+                return parent::patch($action, $params);
+            } finally {
+                $this->bypassWritePermission = false;
+            }
+        }
+        return parent::patch($action, $params);
+    }
+
     #[Override]
     public function update(ContentParamsInterface $params): bool
     {
@@ -142,6 +174,19 @@ final class Templates extends AbstractTemplateEntity
     protected function getCreatePermissionKey(): string
     {
         return 'users_canwrite_experiments_templates';
+    }
+
+    /** Actual team Owner/Admin identity for a Team Method. */
+    private function getTeamMethodOwnerId(): int
+    {
+        $sql = 'SELECT users_id FROM users2teams
+            WHERE teams_id = :team AND is_archived = 0
+            ORDER BY is_owner DESC, is_admin DESC, users_id ASC LIMIT 1';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $ownerId = $req->fetchColumn();
+        return $ownerId === false ? $this->Users->userid : (int) $ownerId;
     }
 
     /** Keep only explicit individual write grants; teams/teamgroups never write. */

@@ -7357,3 +7357,115 @@ msgstr "包含全部实验"
 #: src/templates/project.html
 msgid "Collaborators can read collaborative Experiments in this Project, create their own, and associate their own Experiments. Include All only adds read access to historical Experiments owned by this Project Owner."
 msgstr "协作者可以阅读此项目中已协作的实验、创建自己的实验并关联自己的实验。“包含全部”仅为该协作者增加对此项目所有者历史实验的阅读权限。"
+
+#: src/templates/method-overview.html
+msgid "Back to Methods and Templates"
+msgstr "返回方法与模板"
+
+#: src/templates/method-overview.html
+msgid "Template last modified"
+msgstr "模板最后修改"
+
+#: src/templates/method-overview.html
+msgid "Upload lab SOP"
+msgstr "上传实验室 SOP"
+
+#: src/templates/method-overview.html
+msgid "SOP version"
+msgstr "SOP 版本"
+
+#: src/templates/method-overview.html
+msgid "No Laboratory SOP has been selected yet."
+msgstr "尚未选择实验室 SOP。"
+
+#: src/templates/method-overview.html
+msgid "Existing PDFs need an explicit Current SOP selection."
+msgstr "现有 PDF 需要明确指定当前 SOP。"
+
+#: src/templates/method-overview.html
+msgid "Use as Current SOP"
+msgstr "设为当前 SOP"
+
+#: src/templates/method-overview.html
+msgid "No template body yet."
+msgstr "尚无模板正文。"
+
+#: src/templates/method-overview.html
+msgid "Comments & Feedback"
+msgstr "评论与反馈"
+
+#: src/templates/method-overview.html
+msgid "Pre-SOP discussion"
+msgstr "SOP 前讨论"
+
+#: src/templates/method-overview.html
+msgid "Previous SOP discussion (read-only)"
+msgstr "旧版 SOP 讨论（只读）"
+
+#: src/templates/method-overview.html
+msgid "Current SOP discussion"
+msgstr "当前 SOP 讨论"
+
+#: src/templates/method-overview.html
+msgid "No comments in this discussion yet."
+msgstr "此讨论还没有评论。"
+
+#: src/templates/method-overview.html
+msgid "Post Comment"
+msgstr "发表评论"
+
+#: src/templates/method-overview.html
+msgid "Previous SOP discussions are read-only."
+msgstr "旧版 SOP 讨论为只读。"
+
+#: src/templates/method-overview.html
+msgid "Manage collaborators"
+msgstr "管理协作者"
+
+#: src/templates/method-overview.html
+msgid "Edit template grants procedure-body editing. Update SOP additionally allows replacing the Laboratory SOP PDF."
+msgstr "“编辑模板”授予正文编辑权限；“更新 SOP”还会允许替换实验室 SOP PDF。"
+
+#: src/templates/method-overview.html
+msgid "Team member"
+msgstr "团队成员"
+
+#: src/templates/method-overview.html
+msgid "Edit template"
+msgstr "编辑模板"
+
+#: src/templates/method-overview.html
+msgid "Update SOP"
+msgstr "更新 SOP"
+
+#: src/templates/method-overview.html
+msgid "Save collaborators"
+msgstr "保存协作者"
+
+#: src/templates/method-overview.html
+msgid "Back to Method overview"
+msgstr "返回方法概览"
+
+#: src/templates/method-overview.html
+msgid "Method overview"
+msgstr "方法概览"
+
+#: src/templates/method-overview.html
+msgid "Only PDF files can be used as a Laboratory SOP."
+msgstr "实验室 SOP 只能使用 PDF 文件。"
+
+#: src/templates/method-overview.html
+msgid "Pre-SOP discussion (read-only)"
+msgstr "SOP 前讨论（只读）"
+
+#: src/templates/method-overview.html
+msgid "View Pre-SOP discussion"
+msgstr "查看 SOP 前讨论"
+
+#: src/templates/method-overview.html
+msgid "Back to Current SOP discussion"
+msgstr "返回当前 SOP 讨论"
+
+#: src/templates/method-overview.html
+msgid "Drop a PDF here or choose a file."
+msgstr "拖放 PDF 到此处或选择文件。"

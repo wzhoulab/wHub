@@ -99,6 +99,13 @@ if (document.getElementById('templateDocument')) {
   );
 }
 
+if (document.getElementById('methodDetail')) {
+  void import(
+    /* webpackChunkName: 'method-detail' */
+    './method-detail'
+  );
+}
+
 if (window.location.pathname === '/team.php') {
   void import(
     /* webpackChunkName: 'team' */

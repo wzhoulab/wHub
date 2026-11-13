@@ -53,6 +53,8 @@ use Elabftw\Models\Instance2Rors;
 use Elabftw\Models\Items;
 use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\Links\AbstractContainersLinks;
+use Elabftw\Models\MethodGrants;
+use Elabftw\Models\MethodSop;
 use Elabftw\Models\Notifications\EventDeleted;
 use Elabftw\Models\Notifications\UserNotifications;
 use Elabftw\Models\PersonalPlans;
@@ -69,6 +71,7 @@ use Elabftw\Models\Tags;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Teams2Rors;
+use Elabftw\Models\Templates;
 use Elabftw\Models\TeamTags;
 use Elabftw\Models\Todolist;
 use Elabftw\Models\UnfinishedSteps;
@@ -219,7 +222,7 @@ final class Apiv2Controller extends AbstractApiController
     private function handlePost(): Response
     {
         // special case for POST/uploads where we get the information from the "files" attribute
-        if (($this->Model instanceof Uploads || $this->Model instanceof ImportHandler) && $this->action === Action::Create) {
+        if (($this->Model instanceof Uploads || $this->Model instanceof MethodSop || $this->Model instanceof ImportHandler) && $this->action === Action::Create) {
             $file = $this->Request->files->get('file');
             // this was added to prevent: Uncaught Error: Call to a member function getClientOriginalName() on null
             // not sure what triggers it though
@@ -395,6 +398,14 @@ final class Apiv2Controller extends AbstractApiController
 
     private function getSubModel(?ApiSubModels $submodel): RestInterface
     {
+        if ($this->Model instanceof Templates) {
+            if ($submodel === ApiSubModels::Grants) {
+                return new MethodGrants($this->Model);
+            }
+            if ($submodel === ApiSubModels::Sop) {
+                return new MethodSop($this->Model);
+            }
+        }
         if ($this->Model instanceof AbstractEntity) {
             $this->Model->readOne();
             $Config = Config::getConfig();
@@ -495,6 +506,7 @@ final class Apiv2Controller extends AbstractApiController
             $this->Request->getMethod() === Request::METHOD_POST &&
             (
                 $this->Model instanceof Uploads ||
+                $this->Model instanceof MethodSop ||
                 $this->Model instanceof ImportHandler ||
                 $this->Model instanceof Branding
             )) {

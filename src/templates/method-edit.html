@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  <div class='hub-title-row'>
+    <h1 id='pageTitle'>{{ 'Methods and Templates'|trans }}</h1>
+  </div>
+{% endblock %}
+
+{% block body %}
+<div id='methodDetail' data-method-id='{{ Entity.id }}' data-edit='1' data-initial-body='{{ Entity.entityData.body|e('html_attr') }}'></div>
+<div id='templateDocument' data-editable='1'></div>
+<div id='methodEdit' data-method-id='{{ Entity.id }}'></div>
+
+{% include 'experiments-tabs.html' %}
+
+<div class='method-edit-topline'>
+  <a href='{{ backUrl }}' class='hub-project-back method-back' aria-label='{{ 'Back to Method overview'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Method overview'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Method overview'|trans }}</span></a>
+  <h2>{{ 'Edit template'|trans }}</h2>
+  <span class='hub-template-badge {{ isTeamMethod ? 'is-team' : 'is-personal' }}'>{{ isTeamMethod ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
+</div>
+
+<form id='methodEditForm' class='method-edit-form' data-method-id='{{ Entity.id }}'>
+  {% if canManageMethod %}
+    <div class='form-group'>
+      <label for='methodTitle'>{{ 'Title'|trans }}</label>
+      <input id='methodTitle' name='title' class='form-control' maxlength='255' value='{{ Entity.entityData.title }}' required />
+    </div>
+    <div class='form-group'>
+      <label for='methodCategory'>{{ 'Category'|trans }}</label>
+      <select id='methodCategory' name='category' class='form-control'>
+        <option value=''>{{ 'Uncategorized'|trans }}</option>
+        {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+      </select>
+    </div>
+  {% endif %}
+  <div class='form-group'>
+    <label for='body_area'>{{ 'Experiment Template'|trans }}</label>
+    <div id='entityBodyEditorDiv' data-content-type='{{ Entity.entityData.content_type }}'>
+      {% if Entity.entityData.content_type == '2' %}
+        <textarea id='body_area' class='markdown-textarea' data-language='{{ App.getJsLang }}' name='body'>{{ Entity.entityData.body }}</textarea>
+      {% else %}
+        <textarea id='body_area' class='mceditable invisible' name='body'>{{ Entity.entityData.body }}</textarea>
+      {% endif %}
+    </div>
+  </div>
+  <div class='method-edit-actions'>
+    <button type='button' class='btn btn-primary hub-primary-action' data-action='save-method-template'>{{ 'Save changes'|trans }}</button>
+    <a href='{{ backUrl }}' class='btn btn-ghost hub-project-archive-action' data-action='cancel-method-edit'>{{ 'Cancel'|trans }}</a>
+  </div>
+</form>
+
+<section class='method-section method-edit-collaborators'>
+  <div class='method-section-head'>
+    <h3>{{ 'Collaborators'|trans }}</h3>
+    {% if canManageMethod %}<button type='button' class='btn btn-ghost hub-project-archive-action' data-action='open-method-grants' data-toggle='modal' data-target='#methodGrantsModal' data-method-id='{{ Entity.id }}'>{{ 'Manage collaborators'|trans }}</button>{% endif %}
+  </div>
+  <p class='method-grant-summary'>
+    {% if grants %}
+      {% for grant in grants %}{{ grant.fullname }}{% if grant.can_update_sop %} ({{ 'Update SOP'|trans }}){% else %} ({{ 'Edit template'|trans }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+    {% else %}
+      {{ 'No collaborators yet.'|trans }}
+    {% endif %}
+  </p>
+</section>
+
+{% if canManageMethod %}{% include 'method-grants-modal.html' %}{% endif %}
+{% endblock body %}

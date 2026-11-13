@@ -1,0 +1,31 @@
+<div class='modal fade' id='methodGrantsModal' tabindex='-1' role='dialog' aria-labelledby='methodGrantsModalLabel'>
+  <div class='modal-dialog modal-lg' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header hub-project-share-header'>
+        <h5 class='modal-title hub-project-share-title' id='methodGrantsModalLabel'>{{ 'Manage collaborators'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>&times;</button>
+      </div>
+      <form id='methodGrantsForm' data-method-id='{{ Entity.id }}'>
+        <div class='modal-body'>
+          <p class='hub-project-share-description'>{{ 'Edit template grants procedure-body editing. Update SOP additionally allows replacing the Laboratory SOP PDF.'|trans }}</p>
+          <hr class='hub-project-share-divider' />
+          <div class='method-grants-head'><span>{{ 'Team member'|trans }}</span><span>{{ 'Edit template'|trans }}</span><span>{{ 'Update SOP'|trans }}</span></div>
+          <div class='method-grants-list'>
+            {% for user in usersArr|filter(u => u.userid != Entity.entityData.userid) %}
+              {% set grant = grants|filter(g => g.userid == user.userid)|first %}
+              <div class='method-grants-row'>
+                <span>{{ user.fullname }}</span>
+                <label class='mb-0'><input type='checkbox' class='method-grant-edit' value='{{ user.userid }}' aria-label='{{ 'Edit template'|trans }}: {{ user.fullname }}' {{ grant and grant.can_edit_body ? 'checked' }} /></label>
+                <label class='mb-0'><input type='checkbox' class='method-grant-sop' value='{{ user.userid }}' aria-label='{{ 'Update SOP'|trans }}: {{ user.fullname }}' {{ grant and grant.can_update_sop ? 'checked' }} {{ grant and grant.can_edit_body ? '' : 'disabled' }} /></label>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class='modal-footer'>
+          <button type='button' class='btn btn-ghost hub-project-archive-action' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='submit' class='btn btn-primary hub-primary-action'>{{ 'Save collaborators'|trans }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
