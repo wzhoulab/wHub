@@ -755,15 +755,20 @@
 }
 
 .hub-project-share-check {
-  justify-self: start;
+  justify-self: center;
 }
 
 .hub-project-share-head {
   border-bottom: 1px solid var(--firstlevel);
   color: var(--medium);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.9375rem;
+  font-weight: 700;
   padding: 0.35rem 0;
+}
+
+.hub-project-share-head span:nth-child(2),
+.hub-project-share-head span:nth-child(3) {
+  text-align: center;
 }
 
 .hub-project-share-row {
