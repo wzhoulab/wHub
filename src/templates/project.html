@@ -90,9 +90,10 @@
 
     <section class='hub-project-members-edit'>
       <div class='hub-project-members-line'>
-        <span class='hub-project-members-summary'><strong>{{ 'Collaborators'|trans }}</strong> {% if membersArr %}{% for member in membersArr %}{{ member.fullname }}{% if member.include_all %} ({{ 'Include All'|trans }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ 'No collaborators yet.'|trans }}{% endif %}</span>
+        <strong class='hub-project-members-label'>{{ 'Collaborators'|trans }}</strong>
         {% if canManage and project.state == 1 %}<button type='button' class='btn btn-ghost hub-project-archive-action hub-project-manage-sharing' data-action='toggle-modal' data-target='shareProjectModal'><svg class='hub-project-share-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Manage sharing'|trans }}</button>{% endif %}
       </div>
+      <div class='hub-project-members-users'>{% if membersArr %}{% for member in membersArr %}{{ member.fullname }}{% if member.include_all %} ({{ 'Include All'|trans }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ 'No collaborators yet.'|trans }}{% endif %}</div>
     </section>
   {% endif %}
 
