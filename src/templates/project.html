@@ -51,7 +51,7 @@
       <span class='hub-project-collaborator-summary'><strong>{{ 'Collaborators'|trans }}</strong> {% if membersArr %}{% for member in membersArr %}{{ member.fullname }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ 'No collaborators yet.'|trans }}{% endif %}</span>
       {% if project.role == 'collaborator' %}
         <form class='hub-project-leave-form' data-action='leave-project' data-id='{{ project.id }}'>
-          <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Leave Project'|trans }}</button>
+          <button type='submit' class='btn btn-ghost btn-sm hub-project-archive-action'>{{ 'Leave Project'|trans }}</button>
         </form>
       {% endif %}
     </div>
