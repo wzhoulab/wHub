@@ -308,6 +308,14 @@ document.querySelector<HTMLAnchorElement>('.hub-project-edit-back')?.addEventLis
   if (!confirmProjectDiscard()) event.preventDefault();
 });
 
+// Top-level workspace tabs can also leave an unsaved Project edit.
+document.querySelectorAll<HTMLAnchorElement>('.hub-workspace-tabs a[href]').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    if (!document.getElementById('projectEditForm')) return;
+    if (!confirmProjectDiscard()) event.preventDefault();
+  });
+});
+
 on('update-project', (el: HTMLElement, event: Event) => {
   if (event.type === 'click' && !(event.target as HTMLElement).closest('button[type="submit"]')) {
     return;
@@ -669,6 +677,7 @@ const renderNavbarCategory = (
 document.querySelectorAll<HTMLSelectElement>('.hub-exp-filters select, .hub-project-directory-toolbar select, .hub-template-category select').forEach(select => {
   const isTemplateCategory = select.closest('.hub-template-category') !== null;
   new TomSelect(select, {
+    allowEmptyOption: true,
     maxOptions: null,
     onChange: (_value: string, isSilent: boolean) => {
       if (isTemplateCategory && !isSilent) {

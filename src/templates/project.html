@@ -252,8 +252,8 @@
                   {% set member = membersArr|filter(m => m.userid == user.userid)|first %}
                   <div class='hub-project-share-row'>
                     <span class='hub-project-share-name'>{{ user.fullname }}</span>
-                    <label class='hub-project-share-check mb-0'><input type='checkbox' class='project-member-checkbox' value='{{ user.userid }}' {{ member ? 'checked' }} /> <span class='sr-only'>{{ 'Share'|trans }}</span></label>
-                    <label class='hub-project-share-check mb-0'><input type='checkbox' class='project-include-checkbox' value='{{ user.userid }}' aria-label='{{ 'Include all experiments'|trans }}' {{ member and member.include_all ? 'checked' }} {{ member ? '' : 'disabled' }} /></label>
+                    <label class='hub-project-share-check mb-0'><input type='checkbox' class='project-member-checkbox' value='{{ user.userid }}' aria-label='{{ 'Share'|trans }}: {{ user.fullname }}' {{ member ? 'checked' }} /></label>
+                    <label class='hub-project-share-check mb-0'><input type='checkbox' class='project-include-checkbox' value='{{ user.userid }}' aria-label='{{ 'Include all experiments'|trans }}: {{ user.fullname }}' {{ member and member.include_all ? 'checked' }} {{ member ? '' : 'disabled' }} /></label>
                   </div>
                 {% endif %}
               {% endfor %}
