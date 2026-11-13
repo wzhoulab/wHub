@@ -733,6 +733,27 @@
   cursor: pointer;
 }
 
+#shareProjectModal input[type='checkbox'] {
+  accent-color: #303c73;
+}
+
+#shareProjectModal .modal-footer {
+  border-top: 0;
+}
+
+/* Remove the Bootstrap blue focus halo from dialog buttons. */
+#shareProjectModal .btn:focus,
+#shareProjectModal .btn:active,
+#shareProjectModal .close:focus {
+  box-shadow: none;
+}
+
+#shareProjectForm .hub-primary-action:focus,
+#shareProjectForm .hub-primary-action:active {
+  background-color: #555f8c !important;
+  border-color: #555f8c !important;
+}
+
 .hub-project-share-check {
   justify-self: start;
 }
