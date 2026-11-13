@@ -26,7 +26,7 @@
   {% if not editMode %}
     <div class='hub-project-overview-header'>
       <div class='hub-project-overview-title-row'>
-        <a href='{{ backUrl }}' class='hub-project-back hub-project-overview-back' aria-label='{{ 'Projects'|trans }}' title='{{ 'Projects'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Projects'|trans }}</span></a>
+        <a href='{{ backUrl }}' class='hub-project-back hub-project-overview-back' aria-label='{{ 'Projects'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Projects'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Projects'|trans }}</span></a>
         <div class='hub-project-title-group'>
           <h2>{{ project.name }}</h2>
           <span class='hub-project-state-pill'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
@@ -57,7 +57,7 @@
     {% endif %}
   {% else %}
     <div class='hub-project-edit-topline'>
-      <a href='{{ cancelEditUrl }}' class='hub-project-back hub-project-edit-back' aria-label='{{ 'Back to project overview'|trans }}' title='{{ 'Back to project overview'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Overview'|trans }}</span></a>
+      <a href='{{ cancelEditUrl }}' class='hub-project-back hub-project-edit-back' aria-label='{{ 'Back to project overview'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Overview'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Overview'|trans }}</span></a>
       <div class='hub-project-title-group'>
         <h2>{{ 'Edit Project'|trans }}</h2>
         <span class='hub-project-state-pill'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>

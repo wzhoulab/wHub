@@ -351,12 +351,42 @@
   font-size: 0.85rem;
   gap: 0.35rem;
   margin: 0.25rem 0 0.75rem;
+  position: relative;
   text-decoration: none;
 
   &:hover {
     color: var(--hub-sidebar-bg);
     text-decoration: none;
   }
+}
+
+/* Same dark tooltip treatment as the bottom-right utility toolbar. */
+.hub-project-back-tooltip {
+  background-color: #1e1e1e;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+  color: var(--chrome-fg);
+  font-size: 0.75rem;
+  left: 0;
+  line-height: 1.2;
+  opacity: 0;
+  padding: 6px 10px;
+  pointer-events: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  transform: translateY(-4px);
+  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s ease;
+  visibility: hidden;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.hub-project-back:hover .hub-project-back-tooltip,
+.hub-project-back:focus-visible .hub-project-back-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
 }
 
 .hub-project-edit-topline {
