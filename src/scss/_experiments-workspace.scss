@@ -181,6 +181,41 @@
   }
 }
 
+.hub-exp-filters .ts-wrapper {
+  flex: 0 1 210px;
+  max-width: 210px;
+  min-width: 0;
+}
+
+.hub-exp-filters .ts-control,
+.hub-exp-filters .ts-dropdown {
+  font-size: 0.875rem;
+}
+
+.hub-exp-filters .ts-control {
+  width: 100%;
+}
+
+.hub-exp-filters .ts-control input {
+  font-size: inherit;
+}
+
+.hub-exp-filters .ts-dropdown {
+  background-color: var(--hub-flyout-bg);
+  border: 1px solid var(--hub-flyout-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--hub-flyout-shadow);
+  color: var(--hub-flyout-fg);
+  margin-top: 4px;
+  overflow: hidden;
+}
+
+.hub-exp-filters .ts-dropdown .option:hover,
+.hub-exp-filters .ts-dropdown .option.active {
+  background-color: var(--hub-flyout-hover);
+  color: var(--hub-flyout-fg);
+}
+
 .hub-exp-more {
   position: relative;
 

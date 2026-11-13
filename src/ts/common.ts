@@ -659,6 +659,15 @@ const renderNavbarCategory = (
   return `<div><span class="round-spot mr-1" style="background-color: #${color}"></span>${escape(String(data['text'] ?? ''))}</div>`;
 };
 
+// Experiments workspace filters use the same TomSelect dropdown treatment as
+// the navigation category picker (white panel, rounded corners, quiet hover).
+document.querySelectorAll<HTMLSelectElement>('.hub-exp-filters select').forEach(select => {
+  new TomSelect(select, {
+    maxOptions: null,
+    plugins: ['no_active_items', 'no_backspace_delete'],
+  });
+});
+
 document.querySelectorAll<HTMLSelectElement>('.navbar-category-select').forEach(select => {
   // keep the Bootstrap navbar dropdown open while using TomSelect
   select.closest('.navbar-category-picker')?.addEventListener('click', event => {
