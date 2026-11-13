@@ -446,6 +446,27 @@ function bindProjectShareMatrix(): void {
 }
 bindProjectShareMatrix();
 
+// Closing the sharing dialog without Save must discard checkbox changes.
+const shareProjectModal = document.getElementById('shareProjectModal');
+if (shareProjectModal) {
+  const initialShareState = new Map<HTMLInputElement, boolean>();
+  $(shareProjectModal).on('show.bs.modal', () => {
+    initialShareState.clear();
+    shareProjectModal.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((input) => {
+      initialShareState.set(input, input.checked);
+    });
+  });
+  $(shareProjectModal).on('hidden.bs.modal', () => {
+    shareProjectModal.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((input) => {
+      const initial = initialShareState.get(input);
+      if (initial !== undefined) input.checked = initial;
+    });
+    shareProjectModal.querySelectorAll<HTMLInputElement>('.project-member-checkbox').forEach((input) => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+}
+
 
 const createProjectName = document.getElementById('createProjectName') as HTMLInputElement | null;
 createProjectName?.addEventListener('input', () => {
