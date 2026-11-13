@@ -187,16 +187,29 @@
   min-width: 0;
 }
 
+.hub-project-directory-toolbar .ts-wrapper {
+  flex: 0 1 180px;
+  max-width: 180px;
+  min-width: 0;
+}
+
+.hub-template-category .ts-wrapper {
+  max-width: 240px;
+  width: 100%;
+}
+
 .hub-exp-filters .ts-control,
 .hub-exp-filters .ts-dropdown {
   font-size: 0.875rem;
 }
 
 .hub-exp-filters .ts-control {
+  color: var(--strongest);
   width: 100%;
 }
 
 .hub-exp-filters .ts-control input {
+  color: inherit;
   font-size: inherit;
 }
 
@@ -207,13 +220,81 @@
   box-shadow: 0 8px 24px var(--hub-flyout-shadow);
   color: var(--hub-flyout-fg);
   margin-top: 4px;
+  min-width: 100%;
   overflow: hidden;
+  width: 100%;
 }
 
 .hub-exp-filters .ts-dropdown .option:hover,
 .hub-exp-filters .ts-dropdown .option.active {
   background-color: var(--hub-flyout-hover);
   color: var(--hub-flyout-fg);
+}
+
+.hub-project-directory-toolbar .ts-control,
+.hub-project-directory-toolbar .ts-dropdown,
+.hub-template-category .ts-control,
+.hub-template-category .ts-dropdown {
+  font-size: 0.875rem;
+}
+
+.hub-project-directory-toolbar .ts-control,
+.hub-template-category .ts-control {
+  color: var(--strongest);
+  width: 100%;
+}
+
+.hub-project-directory-toolbar .ts-control input,
+.hub-template-category .ts-control input {
+  color: inherit;
+  font-size: inherit;
+}
+
+.hub-project-directory-toolbar .ts-wrapper {
+  flex: 0 1 180px;
+  max-width: 180px;
+  min-width: 0;
+}
+
+.hub-template-category .ts-wrapper {
+  max-width: 240px;
+  width: 100%;
+}
+
+.hub-project-directory-toolbar .ts-dropdown,
+.hub-template-category .ts-dropdown {
+  background-color: var(--hub-flyout-bg);
+  border: 1px solid var(--hub-flyout-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--hub-flyout-shadow);
+  color: var(--hub-flyout-fg);
+  margin-top: 4px;
+  min-width: 100%;
+  overflow: hidden;
+  width: 100%;
+}
+
+.hub-project-directory-toolbar .ts-dropdown .option:hover,
+.hub-project-directory-toolbar .ts-dropdown .option.active,
+.hub-template-category .ts-dropdown .option:hover,
+.hub-template-category .ts-dropdown .option.active {
+  background-color: var(--hub-flyout-hover);
+  color: var(--hub-flyout-fg);
+}
+
+.hub-exp-filters .ts-wrapper.focus .ts-control,
+.hub-project-directory-toolbar .ts-wrapper.focus .ts-control,
+.hub-template-category .ts-wrapper.focus .ts-control {
+  border-color: var(--medium);
+  box-shadow: none;
+  outline: none;
+}
+
+.hub-exp-filters .ts-control input::placeholder,
+.hub-project-directory-toolbar .ts-control input::placeholder,
+.hub-template-category .ts-control input::placeholder {
+  color: var(--strongest);
+  opacity: 1;
 }
 
 .hub-exp-more {

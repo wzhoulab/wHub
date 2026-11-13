@@ -286,7 +286,12 @@ document.querySelectorAll<HTMLSelectElement>('.hub-project-directory select[data
     const isEditMode = select.closest('[data-project-edit-guard="1"]') !== null;
     const previousValue = select.dataset.lastValue ?? '';
     if (isEditMode && !confirmProjectDiscard()) {
-      select.value = previousValue;
+      const tomSelect = (select as HTMLSelectElement & { tomselect?: TomSelect }).tomselect;
+      if (tomSelect) {
+        tomSelect.setValue(previousValue, true);
+      } else {
+        select.value = previousValue;
+      }
       return;
     }
     select.dataset.lastValue = select.value;
@@ -661,9 +666,15 @@ const renderNavbarCategory = (
 
 // Experiments workspace filters use the same TomSelect dropdown treatment as
 // the navigation category picker (white panel, rounded corners, quiet hover).
-document.querySelectorAll<HTMLSelectElement>('.hub-exp-filters select').forEach(select => {
+document.querySelectorAll<HTMLSelectElement>('.hub-exp-filters select, .hub-project-directory-toolbar select, .hub-template-category select').forEach(select => {
+  const isTemplateCategory = select.closest('.hub-template-category') !== null;
   new TomSelect(select, {
     maxOptions: null,
+    onChange: (_value: string, isSilent: boolean) => {
+      if (isTemplateCategory && !isSilent) {
+        select.form?.requestSubmit();
+      }
+    },
     plugins: ['no_active_items', 'no_backspace_delete'],
   });
 });

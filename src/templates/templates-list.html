@@ -44,7 +44,7 @@
       <input type='hidden' name='order' value='{{ currentOrder }}' />
       <input type='hidden' name='sort' value='{{ currentSort }}' />
       {% if q %}<input type='hidden' name='q' value='{{ q }}' />{% endif %}
-      <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}' onchange='this.form.submit()'>
+      <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}'>
         <option value=''>{{ 'All categories'|trans }}</option>
         <option value='null' {{ selectedCategory == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
         {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
