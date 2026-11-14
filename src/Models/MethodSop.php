@@ -10,6 +10,7 @@ namespace Elabftw\Models;
 
 use Elabftw\Elabftw\CreateUploadFromUploadedFile;
 use Elabftw\Enums\Action;
+use Elabftw\Enums\State;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Interfaces\QueryParamsInterface;
@@ -57,7 +58,21 @@ final class MethodSop extends AbstractRest
         $this->requireSopEditor();
         $uploadId = (int) ($params['upload_id'] ?? 0);
         $this->assertPdfUpload($uploadId);
-        $this->setCurrent($uploadId);
+        // Explicit selection is only for the initial migration case. Once a
+        // Current SOP exists, new versions must come through a fresh upload so
+        // historical versions and their comments stay frozen.
+        if ($this->currentUploadId() !== null) {
+            throw new ImproperActionException('The Current SOP is already set. Upload a new SOP to create a new Current version.');
+        }
+        $sql = 'UPDATE experiments_templates SET sop_upload_id = :upload_id
+            WHERE id = :id AND sop_upload_id IS NULL';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':upload_id', $uploadId, PDO::PARAM_INT);
+        $req->bindParam(':id', $this->Template->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        if ($req->rowCount() !== 1) {
+            throw new ImproperActionException('Could not select an initial Current SOP.');
+        }
         return array('sop_upload_id' => $uploadId);
     }
 
@@ -98,16 +113,27 @@ final class MethodSop extends AbstractRest
 
     private function assertPdfUpload(int $uploadId): void
     {
-        $sql = 'SELECT 1 FROM uploads WHERE id = :id AND item_id = :item_id AND type = :type AND LOWER(real_name) LIKE :pdf';
+        $sql = 'SELECT 1 FROM uploads WHERE id = :id AND item_id = :item_id AND type = :type
+            AND LOWER(real_name) LIKE :pdf AND state = :state';
         $req = $this->Db->prepare($sql);
         $req->bindParam(':id', $uploadId, PDO::PARAM_INT);
         $req->bindParam(':item_id', $this->Template->id, PDO::PARAM_INT);
         $req->bindValue(':type', $this->Template->entityType->value);
         $req->bindValue(':pdf', '%.pdf');
+        $req->bindValue(':state', State::Normal->value, PDO::PARAM_INT);
         $this->Db->execute($req);
         if ($req->fetchColumn() === false) {
             throw new ImproperActionException('The selected SOP upload is not a PDF belonging to this Method.');
         }
+    }
+
+    private function currentUploadId(): ?int
+    {
+        $req = $this->Db->prepare('SELECT sop_upload_id FROM experiments_templates WHERE id = :id');
+        $req->bindParam(':id', $this->Template->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $value = $req->fetchColumn();
+        return $value === false || $value === null ? null : (int) $value;
     }
 
     private function setCurrent(int $uploadId): void

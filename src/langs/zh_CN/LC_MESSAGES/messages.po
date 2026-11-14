@@ -7469,3 +7469,7 @@ msgstr "返回当前 SOP 讨论"
 #: src/templates/method-overview.html
 msgid "Drop a PDF here or choose a file."
 msgstr "拖放 PDF 到此处或选择文件。"
+
+#: Stage 4I workspace group rename
+msgid "Lab Notebook"
+msgstr "实验记录本"

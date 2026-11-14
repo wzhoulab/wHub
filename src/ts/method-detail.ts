@@ -3,6 +3,7 @@
  * Reuses the Stage 4C create-experiment modal and existing API client.
  */
 import './template-detail';
+import $ from 'jquery';
 import { ApiC } from './api';
 import { getEditor } from './Editor.class';
 import { on } from './handlers';
@@ -136,6 +137,40 @@ if (root) {
     });
   });
   grantForm?.querySelectorAll<HTMLInputElement>('.method-grant-sop').forEach(syncGrantRow);
+  const resetGrantForm = (): void => {
+    grantForm?.querySelectorAll<HTMLInputElement>('.method-grant-edit').forEach((edit) => {
+      edit.checked = edit.dataset.initialChecked === '1';
+      const sop = grantForm.querySelector<HTMLInputElement>(`.method-grant-sop[value="${edit.value}"]`);
+      if (sop) {
+        sop.checked = sop.dataset.initialChecked === '1';
+        sop.disabled = !edit.checked;
+      }
+    });
+  };
+  const closeGrantModal = (): void => {
+    resetGrantForm();
+    if (!grantModal) return;
+    grantModal.classList.remove('show');
+    grantModal.style.display = 'none';
+    grantModal.setAttribute('aria-hidden', 'true');
+    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.remove());
+    document.body.classList.remove('modal-open');
+    $(grantModal).modal('dispose');
+  };
+  grantModal?.addEventListener('hidden.bs.modal', resetGrantForm);
+  grantModal?.querySelectorAll<HTMLElement>('[data-dismiss="modal"]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      closeGrantModal();
+    });
+  });
+  grantModal?.addEventListener('click', (event) => {
+    if (event.target === grantModal) closeGrantModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && grantModal?.classList.contains('show')) closeGrantModal();
+  });
   on('open-method-grants', () => {
     if (grantModal) showModal('#methodGrantsModal');
   });
@@ -150,8 +185,27 @@ if (root) {
     window.location.reload();
   });
 
-  // Minimal body-only editor save/cancel with dirty confirmation.
+  // Minimal editor save/cancel with dirty confirmation. Manager metadata is
+  // part of the same form and must participate in the guard.
   let baselineBody = root.dataset.initialBody ?? '';
+  const titleInput = document.getElementById('methodTitle') as HTMLInputElement | null;
+  const categoryInput = document.getElementById('methodCategory') as HTMLSelectElement | null;
+  const baselineTitle = titleInput?.value ?? null;
+  const baselineCategory = categoryInput?.value ?? null;
+  let bodyTouched = false;
+  const markBodyTouched = (): void => { bodyTouched = true; };
+  (document.getElementById('body_area') as HTMLTextAreaElement | null)?.addEventListener('input', markBodyTouched);
+  const bindEditorTouch = (): void => {
+    const frame = document.querySelector<HTMLIFrameElement>('.tox-edit-area iframe');
+    try {
+      frame?.contentDocument?.addEventListener('input', markBodyTouched);
+    } catch {
+      // The editor iframe may not be same-origin during teardown; the next
+      // interval tick or the textarea listener still covers the normal case.
+    }
+  };
+  const editorTouchTimer = window.setInterval(bindEditorTouch, 150);
+  window.setTimeout(() => window.clearInterval(editorTouchTimer), 3000);
   const currentBody = (): string => {
     try {
       return getEditor().getContent();
@@ -159,7 +213,11 @@ if (root) {
       return (document.getElementById('body_area') as HTMLTextAreaElement | null)?.value ?? '';
     }
   };
-  const isDirty = (): boolean => isEdit && currentBody() !== baselineBody;
+  const isDirty = (): boolean => isEdit && (
+    currentBody() !== baselineBody
+    || (titleInput !== null && titleInput.value !== baselineTitle)
+    || (categoryInput !== null && categoryInput.value !== baselineCategory)
+  );
   const confirmDiscard = (): boolean => !isDirty() || window.confirm('Discard unsaved changes?');
   const markBeforeUnload = (event: BeforeUnloadEvent): void => {
     if (isDirty()) event.preventDefault();
@@ -168,7 +226,7 @@ if (root) {
   // TinyMCE may normalize the server HTML on initialization; capture the
   // editor's normalized baseline so an untouched editor is not dirty.
   window.setTimeout(() => {
-    if (isEdit && document.querySelector('.tox-tinymce')) baselineBody = currentBody();
+    if (isEdit && !bodyTouched && document.querySelector('.tox-tinymce')) baselineBody = currentBody();
   }, 800);
 
   document.querySelector<HTMLAnchorElement>('.method-back')?.addEventListener('click', (event) => {

@@ -2,7 +2,7 @@
 
 {% block title %}
 <div class='d-flex align-content-center'>
-  <h1 id='pageTitle' {% if hideTitle %}hidden{% endif %}>{{ scriptName == 'templates.php' ? 'Experiments'|trans : pageTitle }}</h1>
+  <h1 id='pageTitle' {% if hideTitle %}hidden{% endif %}>{{ scriptName == 'templates.php' ? 'Lab Notebook'|trans : pageTitle }}</h1>
   <div class='ml-auto d-flex align-items-center'>
     {% if scriptName == 'experiments.php' %}
       <a href='experiments.php?mode=projects' class='btn btn-ghost mr-2'>{{ 'Projects'|trans }}</a>

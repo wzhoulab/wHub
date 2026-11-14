@@ -59,7 +59,7 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
     #[Override]
     protected function getPageTitle(): string
     {
-        return _('Experiments');
+        return _('Lab Notebook');
     }
 
     #[Override]

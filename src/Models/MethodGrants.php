@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use Elabftw\Enums\Action;
+use Elabftw\Enums\BasePermissions;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Interfaces\QueryParamsInterface;
@@ -20,9 +21,11 @@ use Override;
 use PDO;
 use Throwable;
 
+use function array_keys;
 use function is_array;
 use function is_string;
 use function json_decode;
+use function json_encode;
 use function sprintf;
 
 final class MethodGrants extends AbstractRest
@@ -144,6 +147,23 @@ final class MethodGrants extends AbstractRest
                 $insert->bindParam(':can_edit_body', $member['can_edit_body'], PDO::PARAM_INT);
                 $insert->bindParam(':can_update_sop', $member['can_update_sop'], PDO::PARAM_INT);
                 $this->Db->execute($insert);
+            }
+            // Personal Methods have no team-wide READ. A collaborator must be
+            // added to the source Method's explicit READ users or they cannot
+            // open the Overview/editor despite holding a valid grant.
+            if ((int) $this->Template->entityData['canread_base'] === BasePermissions::User->value) {
+                $read = $this->Template->entityData['canread'] ?? '{}';
+                $permissions = is_string($read) ? json_decode($read, true) : array();
+                if (!is_array($permissions)) {
+                    $permissions = array();
+                }
+                $permissions['teams'] = is_array($permissions['teams'] ?? null) ? $permissions['teams'] : array();
+                $permissions['teamgroups'] = is_array($permissions['teamgroups'] ?? null) ? $permissions['teamgroups'] : array();
+                $permissions['users'] = array_keys($normalized);
+                $updateRead = $this->Db->prepare('UPDATE experiments_templates SET canread = :canread WHERE id = :id');
+                $updateRead->bindValue(':canread', json_encode($permissions));
+                $updateRead->bindParam(':id', $this->Template->id, PDO::PARAM_INT);
+                $this->Db->execute($updateRead);
             }
             $this->Db->commit();
         } catch (Throwable $e) {

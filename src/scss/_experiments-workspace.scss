@@ -27,7 +27,7 @@
   // Match the Home secondary date row: 19.2px content plus a 16px gap
   // before the divider.
   margin: 0.35rem 0 1rem;
-  padding-bottom: 0.875rem;
+  padding-bottom: 1rem;
 }
 
 .hub-workspace-tab {
@@ -40,6 +40,7 @@
   gap: 7px;
   line-height: 1.2;
   padding: 0 0.1rem;
+  position: relative;
   text-decoration: none;
 
   &:hover,
@@ -49,8 +50,20 @@
   }
 
   &.is-active {
-    border-bottom-color: var(--hub-workspace-tab-active);
+    border-bottom-color: transparent;
     color: var(--hub-workspace-tab-active);
+
+    &::after {
+      background: var(--hub-workspace-tab-active);
+      border-radius: 999px;
+      bottom: -11px;
+      content: '';
+      height: 3px;
+      left: 50%;
+      position: absolute;
+      transform: translateX(-50%);
+      width: 44px;
+    }
   }
 }
 
@@ -453,6 +466,10 @@
 }
 
 @media (max-width: 767.98px) {
+  .hub-workspace-tabs {
+    row-gap: 1.25rem;
+  }
+
   .hub-exp-row.hub-exp-head {
     display: none;
   }

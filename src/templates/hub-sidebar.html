@@ -29,14 +29,14 @@
         </a>
       </li>
 
-      {# 2. Experiments: direct first-level workspace entry. #}
+      {# 2. Lab Notebook: first-level workspace group. #}
       {% set isActive = scriptName in ['experiments.php', 'templates.php', 'experiments-categories.php', 'experiments-status.php'] %}
       <li class='hub-nav-entry'>
         <a class='hub-nav-item {{ isActive ? 'is-active' }}' href='experiments.php'
-          aria-label='{{ 'Experiments'|trans }}' title='{{ 'Experiments'|trans }}'
+          aria-label='{{ 'Lab Notebook'|trans }}' title='{{ 'Lab Notebook'|trans }}'
           {{ isActive ? 'aria-current="page"' }}>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-notebook-pen'></use></svg>
-          <span class='hub-nav-label' aria-hidden='true'>{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}</span>
+          <span class='hub-nav-label' aria-hidden='true'>{{ 'Lab Notebook'|trans }}</span>
         </a>
       </li>
 

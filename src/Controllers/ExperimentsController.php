@@ -18,7 +18,6 @@ use Elabftw\Models\Templates;
 use Override;
 
 use function _;
-use function ngettext;
 
 /**
  * For experiments.php
@@ -37,7 +36,7 @@ final class ExperimentsController extends AbstractEntityController
     protected function getPageTitle(): string
     {
         if ($this->Entity instanceof Experiments) {
-            return ngettext('Experiment', 'Experiments', 2);
+            return _('Lab Notebook');
         }
         return _('Experiment templates');
     }
