@@ -118,6 +118,36 @@
   }
 }
 
+.method-sop-file {
+  background: var(--white);
+  border: 1px solid var(--secondary-muted);
+  border-radius: 4px;
+  color: var(--medium);
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  padding: 0.3rem 0.45rem;
+  width: 100%;
+
+  &::file-selector-button {
+    background: var(--superlight);
+    border: 1px solid var(--firstlevel);
+    border-radius: 3px;
+    color: var(--mediumstrong);
+    cursor: pointer;
+    font: inherit;
+    line-height: 1.5;
+    margin: 0 0.55rem 0 0;
+    padding: 0.2rem 0.55rem;
+  }
+
+  &:focus-visible {
+    border-color: var(--medium);
+    outline: 2px solid var(--hub-sidebar-bg);
+    outline-offset: 1px;
+  }
+}
+
 .method-sop-drop {
   &.is-dragover {
     background: var(--hub-scope-active-bg);
