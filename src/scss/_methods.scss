@@ -119,27 +119,31 @@
 }
 
 .method-sop-drop {
-  border: 1px dashed var(--secondary-muted);
-  border-radius: 8px;
-  padding: 0.8rem;
-  transition: border-color 0.12s ease, background-color 0.12s ease;
-
   &.is-dragover {
     background: var(--hub-scope-active-bg);
-    border-color: var(--hub-sidebar-bg);
+    border-radius: 6px;
   }
 }
 
-.method-sop-drop {
-  border: 1px dashed var(--secondary-muted);
-  border-radius: 8px;
-  padding: 0.8rem;
-  transition: border-color 0.12s ease, background-color 0.12s ease;
+#methodSopSave:disabled {
+  background: var(--firstlevel) !important;
+  border-color: var(--firstlevel) !important;
+  color: var(--medium) !important;
+  opacity: 1;
+}
 
+.method-sop-drop {
   &.is-dragover {
     background: var(--hub-scope-active-bg);
-    border-color: var(--hub-sidebar-bg);
+    border-radius: 6px;
   }
+}
+
+#methodSopSave:disabled {
+  background: var(--firstlevel) !important;
+  border-color: var(--firstlevel) !important;
+  color: var(--medium) !important;
+  opacity: 1;
 }
 
 .method-sop-embed {
