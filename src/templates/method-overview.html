@@ -11,7 +11,6 @@
 
 {% include 'experiments-tabs.html' %}
 
-<div class='hub-detail-shell'>
 <div class='method-header'>
   <div class='method-heading-row'>
     <a href='{{ backUrl }}' class='hub-project-back method-back' aria-label='{{ 'Back to Methods and Templates'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Back to Methods and Templates'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Methods and Templates'|trans }}</span></a>
@@ -124,7 +123,6 @@
     <p class='smallgray method-comment-readonly'>{{ 'Previous SOP discussions are read-only.'|trans }}</p>
   {% endif %}
 </section>
-</div>
 
 {% if canUpdateSop %}
 <div class='modal fade' id='methodSopModal' tabindex='-1' role='dialog' aria-labelledby='methodSopModalLabel'>
