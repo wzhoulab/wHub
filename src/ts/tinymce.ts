@@ -76,6 +76,44 @@ declare const MathJax: MathJaxObject;
 import { entity } from './getEntity';
 import { isDarkTheme } from './theme';
 
+// Method Edit Template-only Lucide toolbar overrides. Kept in one map so the
+// visual language can be reused later when other editors are intentionally
+// migrated; no other TinyMCE consumer receives these overrides.
+const methodLucideIcon = (body: string): string => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none;stroke:currentColor">${body}</svg>`;
+
+const methodLucideIcons: Record<string, string> = {
+  'preview': methodLucideIcon('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" />'),
+  'undo': methodLucideIcon('<path d="M9 14 4 9l5-5" /> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />'),
+  'redo': methodLucideIcon('<path d="m15 14 5-5-5-5" /> <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />'),
+  'bold': methodLucideIcon('<path d="M6 12h9a4 4 0 010 8H7a1 1 0 01-1-1V5a1 1 0 011-1h7a4 4 0 010 8" />'),
+  'italic': methodLucideIcon('<line x1="19" x2="10" y1="4" y2="4" /> <line x1="14" x2="5" y1="20" y2="20" /> <line x1="15" x2="9" y1="4" y2="20" />'),
+  'underline': methodLucideIcon('<path d="M6 4v6a6 6 0 0 0 12 0V4" /> <line x1="4" x2="20" y1="20" y2="20" />'),
+  'strike-through': methodLucideIcon('<path d="M16 4H9a3 3 0 0 0-2.83 4" /> <path d="M14 12a4 4 0 0 1 0 8H6" /> <line x1="4" x2="20" y1="12" y2="12" />'),
+  'align-left': methodLucideIcon('<path d="M21 5H3" /> <path d="M15 12H3" /> <path d="M17 19H3" />'),
+  'align-center': methodLucideIcon('<path d="M21 5H3" /> <path d="M17 12H7" /> <path d="M19 19H5" />'),
+  'align-right': methodLucideIcon('<path d="M21 5H3" /> <path d="M21 12H9" /> <path d="M21 19H7" />'),
+  'align-justify': methodLucideIcon('<path d="M3 5h18" /> <path d="M3 12h18" /> <path d="M3 19h18" />'),
+  'superscript': methodLucideIcon('<path d="m4 19 8-8" /> <path d="m12 19-8-8" /> <path d="M20 12h-4c0-1.5.442-2 1.5-2.5S20 8.334 20 7.002c0-.472-.17-.93-.484-1.29a2.105 2.105 0 0 0-2.617-.436c-.42.239-.738.614-.899 1.06" />'),
+  'subscript': methodLucideIcon('<path d="m4 5 8 8" /> <path d="m12 5-8 8" /> <path d="M20 19h-4c0-1.5.44-2 1.5-2.5S20 15.33 20 14c0-.47-.17-.93-.48-1.29a2.11 2.11 0 0 0-2.62-.44c-.42.24-.74.62-.9 1.07" />'),
+  'unordered-list': methodLucideIcon('<path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" />'),
+  'ordered-list': methodLucideIcon('<path d="M11 5h10" /> <path d="M11 12h10" /> <path d="M11 19h10" /> <path d="M4 4h1v5" /> <path d="M4 9h2" /> <path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" />'),
+  'outdent': methodLucideIcon('<path d="M21 5H11" /> <path d="M21 12H11" /> <path d="M21 19H11" /> <path d="m7 8-4 4 4 4" />'),
+  'indent': methodLucideIcon('<path d="M21 5H11" /> <path d="M21 12H11" /> <path d="M21 19H11" /> <path d="m3 8 4 4-4 4" />'),
+  'insert-character': methodLucideIcon('<path d="M3 20h4.5a.5.5 0 0 0 .5-.5v-.282a.52.52 0 0 0-.247-.437 8 8 0 1 1 8.494-.001.52.52 0 0 0-.247.438v.282a.5.5 0 0 0 .5.5H21" />'),
+  'emoji': methodLucideIcon('<path d="M15 10V9" /> <path d="M16.472 15a6 6 0 01-8.943 0" /> <path d="M9 10V9" /> <circle cx="12" cy="12" r="10" />'),
+  'insert-time': methodLucideIcon('<circle cx="12" cy="12" r="10" /> <path d="M12 6v6h4" />'),
+  'code-sample': methodLucideIcon('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" /> <path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" />'),
+  'link': methodLucideIcon('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /> <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />'),
+  'image': methodLucideIcon('<rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />'),
+  'sort-amount-down-alt': methodLucideIcon('<path d="M15 3v18" /> <rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M21 9H3" /> <path d="M21 15H3" />'),
+  'customSave': methodLucideIcon('<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /> <path d="M7 3v4a1 1 0 0 0 1 1h7" />'),
+  'chevron-down': methodLucideIcon('<path d="m6 9 6 6 6-6" />'),
+  'text-color': methodLucideIcon('<path d="M4 15h16" /> <path d="m6 12 6-9 6 9" /> <path d="M8 9h8" /> <path class="tox-icon-text-color__color" d="M3 18h18v3H3z" fill="#000000" stroke="none" />'),
+  'highlight-bg-color': methodLucideIcon('<path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /> <path class="tox-icon-highlight-bg-color__color" d="M3 18h18v3H3z" fill="#000000" stroke="none" />'),
+  'forecolor': methodLucideIcon('<path d="M4 15h16" /> <path d="m6 12 6-9 6 9" /> <path d="M8 9h8" /> <path class="tox-icon-text-color__color" d="M3 18h18v3H3z" fill="#000000" stroke="none" />'),
+  'backcolor': methodLucideIcon('<path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /> <path class="tox-icon-highlight-bg-color__color" d="M3 18h18v3H3z" fill="#000000" stroke="none" />'),
+};
+
 // AUTOSAVE
 const doneTypingInterval = 7000;  // time in ms between end of typing and save
 
@@ -521,6 +559,13 @@ export function getTinymceBaseConfig(page: string): object {
           };
         },
       });
+      // Stage 4I: Method Edit Template only. Register after the custom save/
+      // sort icons so the Lucide map wins, while other editors keep defaults.
+      if (document.getElementById('methodEdit')) {
+        Object.entries(methodLucideIcons).forEach(([name, svg]) => {
+          editor.ui.registry.addIcon(name, svg);
+        });
+      }
     },
     style_formats_merge: true,
     style_formats: [

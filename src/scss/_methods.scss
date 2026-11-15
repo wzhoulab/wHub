@@ -388,3 +388,10 @@
     grid-template-columns: minmax(0, 1fr) 78px 78px;
   }
 }
+
+/* Keep native TinyMCE color-swatch indicators visible on both themes. */
+body:has(#methodEdit) .tox-icon-text-color__color,
+body:has(#methodEdit) .tox-icon-highlight-bg-color__color {
+  stroke: rgb(128 128 128 / 65%);
+  stroke-width: 0.5;
+}
