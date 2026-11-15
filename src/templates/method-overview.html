@@ -102,8 +102,8 @@
           {% if comment.created_at != comment.modified_at %}<span class='smallgray'>({{ 'edited'|trans }})</span>{% endif %}
           {% if not isHistorical and comment.userid == Entity.Users.userData.userid and comment.immutable == 0 %}
             <span class='ml-auto'></span>
-            <button type='button' class='btn btn-ghost hub-project-archive-action btn-sm method-comment-action' data-action='edit-method-comment' data-id='{{ comment.id }}' data-comment='{{ comment.comment|e('html_attr') }}' aria-label='{{ 'Edit'|trans }}'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Edit'|trans }}</span></button>
-            <button type='button' class='btn btn-sm method-comment-action method-comment-delete' data-action='destroy-method-comment' data-id='{{ comment.id }}' aria-label='{{ 'Delete'|trans }}'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Delete'|trans }}</span></button>
+            <button type='button' class='btn btn-ghost hub-project-archive-action btn-sm method-comment-action' data-action='edit-method-comment' data-id='{{ comment.id }}' data-comment='{{ comment.comment|e('html_attr') }}' aria-label='{{ 'Edit'|trans }}'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
+            <button type='button' class='btn btn-ghost hub-project-archive-action btn-sm method-comment-action' data-action='destroy-method-comment' data-id='{{ comment.id }}' aria-label='{{ 'Delete'|trans }}'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
           {% endif %}
         </div>
         <p>{{ comment.comment|nl2br }}</p>
