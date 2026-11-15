@@ -49,7 +49,9 @@
         </select>
       </div>
     {% endif %}
-    <embed class='method-sop-embed' src='app/download.php?f={{ selectedSop.long_name|url_encode }}&amp;storage={{ selectedSop.storage }}&amp;name={{ selectedSop.real_name|url_encode }}' type='application/pdf' title='{{ selectedSop.real_name }}' />
+    <div class='method-sop-viewer'>
+      <embed class='method-sop-embed' src='app/download.php?f={{ selectedSop.long_name|url_encode }}&amp;storage={{ selectedSop.storage }}&amp;name={{ selectedSop.real_name|url_encode }}' type='application/pdf' title='{{ selectedSop.real_name }}' />
+    </div>
   {% else %}
     <p class='hub-project-empty'>{{ 'No Laboratory SOP has been selected yet.'|trans }}</p>
     {% if pdfs %}

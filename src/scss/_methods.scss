@@ -219,12 +219,20 @@
   opacity: 1;
 }
 
-.method-sop-embed {
+.method-sop-viewer {
+  background: var(--superlight);
+  border-radius: 8px;
+  margin-inline: auto;
+  max-width: 960px;
+  padding: 0.5rem;
+  width: 100%;
+}
+
+.method-sop-viewer .method-sop-embed {
   background: var(--firstlevel);
   border: 0;
   border-radius: 6px;
-  height: 62vh;
-  min-height: 380px;
+  height: clamp(760px, 100vh, 1050px);
   width: 100%;
 }
 
@@ -347,9 +355,12 @@
 }
 
 @media (max-width: 767.98px) {
-  .method-sop-embed {
-    height: 55vh;
-    min-height: 280px;
+  .method-sop-viewer {
+    padding: 0.35rem;
+  }
+
+  .method-sop-viewer .method-sop-embed {
+    height: clamp(480px, 65vh, 620px);
   }
 
   .method-title-group h2 {
