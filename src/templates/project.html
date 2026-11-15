@@ -23,6 +23,7 @@
   {% include 'request-actions-show.html' %}
   {% include 'experiments-tabs.html' %}
 
+  <div class='hub-detail-shell'>
   {% if not editMode %}
     <div class='hub-project-overview-header'>
       <div class='hub-project-overview-title-row'>
@@ -56,6 +57,7 @@
       {% endif %}
     </div>
   {% else %}
+    <div class='hub-detail-column'>
     <div class='hub-project-edit-topline'>
       <a href='{{ cancelEditUrl }}' class='hub-project-back hub-project-edit-back' aria-label='{{ 'Back to project overview'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Overview'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Overview'|trans }}</span></a>
       <div class='hub-project-title-group'>
@@ -96,6 +98,7 @@
       </div>
       <div class='hub-project-members-users'>{% if membersArr %}{% for member in membersArr %}{{ member.fullname }}{% if member.include_all %} ({{ 'Include All'|trans }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ 'No collaborators yet.'|trans }}{% endif %}</div>
     </section>
+    </div>
   {% endif %}
 
   <section class='hub-project-directory' aria-labelledby='projectExperimentsTitle' data-project-edit-guard='{{ editMode ? '1' : '0' }}'>
@@ -176,6 +179,7 @@
       </div>
     {% endif %}
   </section>
+  </div>
 
   {% if project.state == 1 and (canManage or project.role == 'collaborator') %}
     <div class='modal fade' id='addExistingExperimentsModal' tabindex='-1' role='dialog' aria-labelledby='addExistingExperimentsModalLabel'>

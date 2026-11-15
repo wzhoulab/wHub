@@ -13,6 +13,8 @@
 
 {% include 'experiments-tabs.html' %}
 
+<div class='hub-detail-shell'>
+<div class='hub-detail-column'>
 <div class='method-edit-topline'>
   <a href='{{ backUrl }}' class='hub-project-back method-back' aria-label='{{ 'Back to Method overview'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Method overview'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Method overview'|trans }}</span></a>
   <h2>{{ 'Edit template'|trans }}</h2>
@@ -62,6 +64,8 @@
     {% endif %}
   </p>
 </section>
+</div>
+</div>
 
 {% if canManageMethod %}{% include 'method-grants-modal.html' %}{% endif %}
 {% endblock body %}

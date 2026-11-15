@@ -324,3 +324,16 @@ input[type='search']:focus,
     color: var(--hub-primary-action-fg) !important;
   }
 }
+
+/* Shared centered detail/edit shell for Project and Method pages. */
+.hub-detail-shell {
+  margin-inline: auto;
+  max-width: 1240px;
+  width: 100%;
+}
+
+.hub-detail-column {
+  margin-inline: auto;
+  max-width: 980px;
+  width: 100%;
+}
