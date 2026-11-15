@@ -32,7 +32,7 @@
 <section class='method-section method-sop-section' aria-labelledby='methodSopTitle'>
   <div class='method-section-head'>
     <h3 id='methodSopTitle'>{{ 'Laboratory SOP'|trans }}</h3>
-    {% if canUpdateSop %}<button type='button' class='btn btn-primary hub-primary-action' data-action='open-method-sop' data-toggle='modal' data-target='#methodSopModal' data-method-id='{{ Entity.id }}'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-upload'></use></svg>{{ 'Upload lab SOP'|trans }}</button>{% endif %}
+    {% if canUpdateSop %}<button type='button' class='btn btn-primary hub-primary-action method-sop-upload' data-action='open-method-sop' data-toggle='modal' data-target='#methodSopModal' data-method-id='{{ Entity.id }}'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-upload'></use></svg>{{ 'Upload lab SOP'|trans }}</button>{% endif %}
   </div>
 
   {% if selectedSop %}

@@ -56,10 +56,25 @@
 
 .method-action-icon {
   color: currentColor;
+  display: block;
   flex: 0 0 auto;
   height: 15px;
   stroke: currentColor;
   width: 15px;
+}
+
+.method-sop-upload {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.6rem;
+  padding-left: 0.4rem;
+  padding-right: 0.75rem;
+
+  .method-action-icon {
+    height: 17px;
+    transform: translateY(-1px);
+    width: 17px;
+  }
 }
 
 .method-section {
