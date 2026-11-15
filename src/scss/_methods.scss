@@ -63,7 +63,8 @@
   width: 15px;
 }
 
-.method-sop-upload {
+.method-sop-upload,
+.method-create-experiment {
   align-items: center;
   display: inline-flex;
   gap: 0.6rem;
@@ -75,6 +76,17 @@
     transform: translateY(-1px);
     width: 17px;
   }
+}
+
+.method-template-heading {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+}
+
+.method-template-head .method-edit-link {
+  margin-left: auto;
 }
 
 .method-section {

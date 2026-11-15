@@ -18,9 +18,6 @@
       <h2>{{ Entity.entityData.title }}</h2>
       <span class='hub-template-badge {{ isTeamMethod ? 'is-team' : 'is-personal' }}'>{{ isTeamMethod ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
     </div>
-    {% if canEditTemplate %}
-      <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action method-edit-link'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg>{{ 'Edit template'|trans }}</a>
-    {% endif %}
   </div>
   <div class='method-meta'>
     <span><strong>{{ 'Category'|trans }}</strong> {{ categoryTitle }}</span>
@@ -70,9 +67,14 @@
 </section>
 
 <section class='method-section method-template-section' aria-labelledby='methodTemplateTitle'>
-  <div class='method-section-head'>
-    <h3 id='methodTemplateTitle'>{{ 'Experiment Template'|trans }}</h3>
-    <span class='method-template-modified'>{{ 'Last modified'|trans }} <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
+  <div class='method-section-head method-template-head'>
+    <div class='method-template-heading'>
+      <h3 id='methodTemplateTitle'>{{ 'Experiment Template'|trans }}</h3>
+      <span class='method-template-modified'>{{ 'Last modified'|trans }} <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
+    </div>
+    {% if canEditTemplate %}
+      <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action method-edit-link'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg>{{ 'Edit template'|trans }}</a>
+    {% endif %}
   </div>
   <div class='method-body'>
     {% if Entity.entityData.body_html %}

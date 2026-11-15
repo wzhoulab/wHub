@@ -1,8 +1,8 @@
 {% set isTeamMethod = Entity.entityData.canread_base == 30 %}
 <div class='template-doc-actions'>
   {% if not hideTemplateBadge|default(false) %}<span class='hub-template-badge {{ isTeamMethod ? 'is-team' : 'is-personal' }}'>{{ isTeamMethod ? 'Team Method'|trans : 'Personal Method'|trans }}</span>{% endif %}
-  <button type='button' class='btn btn-primary template-doc-create' data-action='open-template-create' data-template-id='{{ Entity.id }}' data-template-title='{{ Entity.entityData.title|e('html_attr') }}'>
-    <i class='fas fa-file-circle-plus fa-fw mr-1'></i>{{ 'Create experiment from template'|trans }}
+  <button type='button' class='btn btn-primary hub-primary-action method-create-experiment' data-action='open-template-create' data-template-id='{{ Entity.id }}' data-template-title='{{ Entity.entityData.title|e('html_attr') }}'>
+    <svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-plus'></use></svg>{{ 'Create experiment from template'|trans }}
   </button>
 </div>
 
