@@ -18,11 +18,11 @@
       <h2>{{ Entity.entityData.title }}</h2>
       <span class='hub-template-badge {{ isTeamMethod ? 'is-team' : 'is-personal' }}'>{{ isTeamMethod ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
     </div>
+    <span class='method-heading-modified'>{{ 'Last modified'|trans }} <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
   </div>
   <div class='method-meta'>
     <span><strong>{{ 'Category'|trans }}</strong> {{ categoryTitle }}</span>
     <span><strong>{{ 'Owner'|trans }}</strong> {{ Entity.entityData.fullname }}</span>
-    <span><strong>{{ 'Template last modified'|trans }}</strong> <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
   </div>
 </div>
 
