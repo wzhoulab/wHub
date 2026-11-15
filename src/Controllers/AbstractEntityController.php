@@ -356,8 +356,9 @@ abstract class AbstractEntityController implements ControllerInterface
         }
         $sopQuery = $this->App->Request->query->getString('sop');
         $requestedSopId = ctype_digit($sopQuery) ? (int) $sopQuery : 0;
-        $preSopView = $sopQuery === 'pre';
-        $selectedSop = $preSopView ? null : $currentSop;
+        // Pre-SOP discussion is only available before a Current SOP exists;
+        // once a PDF is selected, old pre-SOP comments are not exposed.
+        $selectedSop = $currentSop;
         foreach ($pdfs as $pdf) {
             if ($requestedSopId > 0 && (int) $pdf['id'] === $requestedSopId) {
                 $selectedSop = $pdf;
@@ -365,8 +366,7 @@ abstract class AbstractEntityController implements ControllerInterface
             }
         }
         $selectedSopId = $selectedSop === null ? null : (int) $selectedSop['id'];
-        $isHistorical = ($preSopView && $currentSop !== null)
-            || ($selectedSop !== null && $currentSop !== null && (int) $selectedSop['id'] !== (int) $currentSop['id']);
+        $isHistorical = $selectedSop !== null && $currentSop !== null && (int) $selectedSop['id'] !== (int) $currentSop['id'];
         $comments = array_values(array_filter($this->Entity->entityData['comments'] ?? array(), static function (array $comment) use ($selectedSopId): bool {
             $commentSop = $comment['sop_upload_id'] ?? null;
             return ($commentSop === null ? null : (int) $commentSop) === $selectedSopId;
@@ -375,9 +375,8 @@ abstract class AbstractEntityController implements ControllerInterface
         // Method Overview belongs to the Methods list. Do not reuse an
         // Experiments workspace return target here.
         $backUrl = 'templates.php?scope=' . $scope;
-        $methodUrl = sprintf('templates.php?mode=view&id=%d', $this->Entity->id);
         $discussionLabel = $selectedSop === null
-            ? ($currentSop === null ? _('Pre-SOP discussion') : _('Pre-SOP discussion (read-only)'))
+            ? _('Pre-SOP discussion')
             : ($isHistorical ? _('Previous SOP discussion (read-only)') : _('Current SOP discussion'));
 
         $renderArr = array(
@@ -387,7 +386,6 @@ abstract class AbstractEntityController implements ControllerInterface
             'mode' => 'view',
             'pageTitle' => _('Methods and Templates'),
             'backUrl' => $backUrl,
-            'methodUrl' => $methodUrl,
             'editUrl' => sprintf('templates.php?mode=edit&id=%d', $this->Entity->id),
             'isTeamMethod' => (int) $this->Entity->entityData['canread_base'] === 30,
             'categoryTitle' => $this->Entity->entityData['category_title'] ?? _('Uncategorized'),

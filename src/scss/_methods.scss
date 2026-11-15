@@ -296,6 +296,44 @@
   margin-left: auto;
 }
 
+.method-comment-action {
+  align-items: center;
+  border-radius: 4px;
+  display: inline-flex;
+  height: 32px;
+  justify-content: center;
+  padding: 0;
+  position: relative;
+  width: 32px;
+}
+
+.method-comment-delete {
+  background: #cb6954;
+  border: 1px solid #cb6954;
+  color: #fff;
+
+  &:hover,
+  &:focus-visible {
+    background: #ffae96;
+    border-color: #ffae96;
+    color: #1f1f1f;
+  }
+}
+
+.method-comment-action .hub-project-back-tooltip {
+  bottom: calc(100% + 8px);
+  left: 50%;
+  top: auto;
+  transform: translate(-50%, 4px);
+}
+
+.method-comment-action:hover .hub-project-back-tooltip,
+.method-comment-action:focus-visible .hub-project-back-tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  visibility: visible;
+}
+
 .method-comment-compose {
   display: flex;
   flex-direction: column;
