@@ -79,7 +79,7 @@ import { isDarkTheme } from './theme';
 // Method Edit Template-only Lucide toolbar overrides. Kept in one map so the
 // visual language can be reused later when other editors are intentionally
 // migrated; no other TinyMCE consumer receives these overrides.
-const methodLucideIcon = (body: string): string => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none;stroke:currentColor">${body}</svg>`;
+const methodLucideIcon = (body: string, size = 20): string => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none;stroke:currentColor;width:${size}px;height:${size}px">${body}</svg>`;
 
 const methodLucideIcons: Record<string, string> = {
   'preview': methodLucideIcon('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" />'),
@@ -107,11 +107,11 @@ const methodLucideIcons: Record<string, string> = {
   'image': methodLucideIcon('<rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />'),
   'sort-amount-down-alt': methodLucideIcon('<path d="M15 3v18" /> <rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M21 9H3" /> <path d="M21 15H3" />'),
   'customSave': methodLucideIcon('<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /> <path d="M7 3v4a1 1 0 0 0 1 1h7" />'),
-  'chevron-down': methodLucideIcon('<path d="m6 9 6 6 6-6" />'),
-  'text-color': methodLucideIcon('<path d="M4 15h16" /> <path d="m6 12 6-9 6 9" /> <path d="M8 9h8" /> <path class="tox-icon-text-color__color" d="M3 18h18v3H3z" fill="#000000" stroke="none" />'),
-  'highlight-bg-color': methodLucideIcon('<path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /> <path class="tox-icon-highlight-bg-color__color" d="M3 18h18v3H3z" fill="#000000" stroke="none" />'),
-  'forecolor': methodLucideIcon('<path d="M4 15h16" /> <path d="m6 12 6-9 6 9" /> <path d="M8 9h8" /> <path class="tox-icon-text-color__color" d="M3 18h18v3H3z" fill="#000000" stroke="none" />'),
-  'backcolor': methodLucideIcon('<path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /> <path class="tox-icon-highlight-bg-color__color" d="M3 18h18v3H3z" fill="#000000" stroke="none" />'),
+  'chevron-down': methodLucideIcon('<path d="m6 9 6 6 6-6" />', 14),
+  'text-color': methodLucideIcon('<g class="method-lucide-color-outline"><path d="M4 15h16" /> <path d="m6 12 6-9 6 9" /> <path d="M8 9h8" /></g><g class="method-lucide-color-glyph"><path d="M4 15h16" /> <path d="m6 12 6-9 6 9" /> <path d="M8 9h8" /></g><path class="tox-icon-text-color__color" d="M3 23h18v1H3z" fill="#000000" stroke="none" display="none" />'),
+  'highlight-bg-color': methodLucideIcon('<g class="method-lucide-color-outline"><path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></g><g class="method-lucide-color-glyph"><path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></g><path class="tox-icon-highlight-bg-color__color" d="M3 23h18v1H3z" fill="#000000" stroke="none" display="none" />'),
+  'forecolor': methodLucideIcon('<g class="method-lucide-color-outline"><path d="M4 15h16" /> <path d="m6 12 6-9 6 9" /> <path d="M8 9h8" /></g><g class="method-lucide-color-glyph"><path d="M4 15h16" /> <path d="m6 12 6-9 6 9" /> <path d="M8 9h8" /></g><path class="tox-icon-text-color__color" d="M3 23h18v1H3z" fill="#000000" stroke="none" display="none" />'),
+  'backcolor': methodLucideIcon('<g class="method-lucide-color-outline"><path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></g><g class="method-lucide-color-glyph"><path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></g><path class="tox-icon-highlight-bg-color__color" d="M3 23h18v1H3z" fill="#000000" stroke="none" display="none" />'),
 };
 
 // AUTOSAVE
@@ -564,6 +564,24 @@ export function getTinymceBaseConfig(page: string): object {
       if (document.getElementById('methodEdit')) {
         Object.entries(methodLucideIcons).forEach(([name, svg]) => {
           editor.ui.registry.addIcon(name, svg);
+        });
+        editor.on('init', () => {
+          const bindColorGlyph = (label: string, swatchClass: string): void => {
+            const splitButton = [...document.querySelectorAll<HTMLElement>('.tox-split-button')]
+              .find(button => button.getAttribute('aria-label')?.startsWith(label));
+            const swatch = splitButton?.querySelector<SVGPathElement>(`.${swatchClass}`);
+            const glyph = splitButton?.querySelector<SVGGElement>('.method-lucide-color-glyph');
+            if (!swatch || !glyph) return;
+            const sync = (): void => {
+              glyph.style.stroke = swatch.getAttribute('fill') || 'currentColor';
+            };
+            new MutationObserver(sync).observe(swatch, { attributes: true, attributeFilter: ['fill'] });
+            sync();
+          };
+          window.setTimeout(() => {
+            bindColorGlyph('Text color', 'tox-icon-text-color__color');
+            bindColorGlyph('Background color', 'tox-icon-highlight-bg-color__color');
+          }, 0);
         });
       }
     },

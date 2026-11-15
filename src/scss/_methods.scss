@@ -389,9 +389,17 @@
   }
 }
 
-/* Keep native TinyMCE color-swatch indicators visible on both themes. */
-body:has(#methodEdit) .tox-icon-text-color__color,
-body:has(#methodEdit) .tox-icon-highlight-bg-color__color {
-  stroke: rgb(128 128 128 / 65%);
-  stroke-width: 0.5;
+/* Method TinyMCE color glyphs use a neutral underlay for pale/dark hues. */
+html:not(.dark-mode) body:has(#methodEdit) {
+  --method-color-outline: rgb(90 90 90 / 55%);
+}
+
+html.dark-mode body:has(#methodEdit) {
+  --method-color-outline: rgb(235 235 235 / 55%);
+}
+
+body:has(#methodEdit) .method-lucide-color-outline {
+  fill: none;
+  stroke: var(--method-color-outline);
+  stroke-width: 3;
 }
