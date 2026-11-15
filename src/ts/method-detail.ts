@@ -190,8 +190,8 @@ if (root) {
   let baselineBody = root.dataset.initialBody ?? '';
   const titleInput = document.getElementById('methodTitle') as HTMLInputElement | null;
   const categoryInput = document.getElementById('methodCategory') as HTMLSelectElement | null;
-  const baselineTitle = titleInput?.value ?? null;
-  const baselineCategory = categoryInput?.value ?? null;
+  let baselineTitle = titleInput?.value ?? null;
+  let baselineCategory = categoryInput?.value ?? null;
   let bodyTouched = false;
   const markBodyTouched = (): void => { bodyTouched = true; };
   (document.getElementById('body_area') as HTMLTextAreaElement | null)?.addEventListener('input', markBodyTouched);
@@ -218,9 +218,25 @@ if (root) {
     || (titleInput !== null && titleInput.value !== baselineTitle)
     || (categoryInput !== null && categoryInput.value !== baselineCategory)
   );
-  const confirmDiscard = (): boolean => !isDirty() || window.confirm('Discard unsaved changes?');
+  const markFormClean = (): void => {
+    baselineBody = currentBody();
+    if (titleInput) baselineTitle = titleInput.value;
+    if (categoryInput) baselineCategory = categoryInput.value;
+    // The shared editor guard also inspects TinyMCE's dirty flag; clear it so
+    // an accepted discard/successful save does not produce a second prompt.
+    const editor = (window as unknown as { tinymce?: { activeEditor?: { setDirty?: (dirty: boolean) => void } } })
+      .tinymce?.activeEditor;
+    editor?.setDirty?.(false);
+  };
+  const confirmDiscardAndClean = (): boolean => {
+    if (isDirty() && !window.confirm('Discard unsaved changes?')) return false;
+    markFormClean();
+    return true;
+  };
   const markBeforeUnload = (event: BeforeUnloadEvent): void => {
-    if (isDirty()) event.preventDefault();
+    if (!isDirty()) return;
+    event.preventDefault();
+    event.returnValue = '';
   };
   window.addEventListener('beforeunload', markBeforeUnload);
   // TinyMCE may normalize the server HTML on initialization; capture the
@@ -230,14 +246,14 @@ if (root) {
   }, 800);
 
   document.querySelector<HTMLAnchorElement>('.method-back')?.addEventListener('click', (event) => {
-    if (!confirmDiscard()) event.preventDefault();
+    if (!confirmDiscardAndClean()) event.preventDefault();
   });
   document.querySelector<HTMLAnchorElement>('[data-action="cancel-method-edit"]')?.addEventListener('click', (event) => {
-    if (!confirmDiscard()) event.preventDefault();
+    if (!confirmDiscardAndClean()) event.preventDefault();
   });
   document.querySelectorAll<HTMLAnchorElement>('.hub-workspace-tabs a[href]').forEach((link) => {
     link.addEventListener('click', (event) => {
-      if (isEdit && !confirmDiscard()) event.preventDefault();
+      if (isEdit && !confirmDiscardAndClean()) event.preventDefault();
     });
   });
 
@@ -250,6 +266,7 @@ if (root) {
     if (title) params.title = title.value;
     if (category) params.category = category.value === '' ? null : Number(category.value);
     await ApiC.patch(`experiments_templates/${methodId}`, params);
+    markFormClean();
     window.location.href = `templates.php?mode=view&id=${methodId}`;
   });
 }
