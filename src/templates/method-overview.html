@@ -19,7 +19,7 @@
       <span class='hub-template-badge {{ isTeamMethod ? 'is-team' : 'is-personal' }}'>{{ isTeamMethod ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
     </div>
     {% if canEditTemplate %}
-      <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action method-edit-link'><i class='fas fa-pen fa-fw mr-1'></i>{{ 'Edit template'|trans }}</a>
+      <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action method-edit-link'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg>{{ 'Edit template'|trans }}</a>
     {% endif %}
   </div>
   <div class='method-meta'>
@@ -32,7 +32,7 @@
 <section class='method-section method-sop-section' aria-labelledby='methodSopTitle'>
   <div class='method-section-head'>
     <h3 id='methodSopTitle'>{{ 'Laboratory SOP'|trans }}</h3>
-    {% if canUpdateSop %}<button type='button' class='btn btn-primary hub-primary-action' data-action='open-method-sop' data-toggle='modal' data-target='#methodSopModal' data-method-id='{{ Entity.id }}'><i class='fas fa-file-pdf fa-fw mr-1'></i>{{ 'Upload lab SOP'|trans }}</button>{% endif %}
+    {% if canUpdateSop %}<button type='button' class='btn btn-primary hub-primary-action' data-action='open-method-sop' data-toggle='modal' data-target='#methodSopModal' data-method-id='{{ Entity.id }}'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-upload'></use></svg>{{ 'Upload lab SOP'|trans }}</button>{% endif %}
   </div>
 
   {% if selectedSop %}

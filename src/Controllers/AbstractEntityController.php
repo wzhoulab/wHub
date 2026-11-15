@@ -372,10 +372,9 @@ abstract class AbstractEntityController implements ControllerInterface
             return ($commentSop === null ? null : (int) $commentSop) === $selectedSopId;
         }));
         $scope = (int) $this->Entity->entityData['canread_base'] === 20 ? 'personal' : 'team';
-        $backUrl = WorkspaceReturnPath::sanitize($this->App->Request->query->getString('return'));
-        if ($backUrl === '') {
-            $backUrl = 'templates.php?scope=' . $scope;
-        }
+        // Method Overview belongs to the Methods list. Do not reuse an
+        // Experiments workspace return target here.
+        $backUrl = 'templates.php?scope=' . $scope;
         $methodUrl = sprintf('templates.php?mode=view&id=%d', $this->Entity->id);
         $discussionLabel = $selectedSop === null
             ? ($currentSop === null ? _('Pre-SOP discussion') : _('Pre-SOP discussion (read-only)'))
