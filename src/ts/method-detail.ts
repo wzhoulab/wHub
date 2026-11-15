@@ -17,10 +17,25 @@ if (root) {
   // Open PDF always creates a separate browsing context; keep the anchor's
   // href/target for middle-click and accessibility, but make the primary click
   // explicit so no browser treats the inline PDF as a same-tab navigation.
-  on('open-method-pdf', (el: HTMLElement, event: Event) => {
+  on('open-method-pdf', async (el: HTMLElement, event: Event) => {
     event.preventDefault();
     const url = el.getAttribute('href');
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    if (!url) return;
+    // Open the tab synchronously inside the user gesture, then place a Blob URL
+    // in it. A direct download.php link can be intercepted as a download by
+    // browser download managers; the Blob keeps the native inline PDF viewer.
+    const viewer = window.open('', '_blank');
+    if (!viewer || viewer === window) return;
+    viewer.document.write('<p style="font: 16px sans-serif; padding: 24px;">Opening PDF…</p>');
+    viewer.document.close();
+    try {
+      const response = await fetch(url, { credentials: 'same-origin' });
+      if (!response.ok) throw new Error('Could not load PDF');
+      const blob = new Blob([await response.blob()], { type: 'application/pdf' });
+      viewer.location.href = URL.createObjectURL(blob);
+    } catch {
+      viewer.document.body.textContent = 'Could not open the PDF.';
+    }
   });
 
   // SOP version switcher: selecting a historical PDF reloads the read-only view.
