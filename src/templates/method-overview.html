@@ -37,7 +37,7 @@
       <span class='method-sop-badge {{ isHistorical ? 'is-previous' : 'is-current' }}'>{{ isHistorical ? 'Previous'|trans : 'Current'|trans }}</span>
       <strong class='method-sop-name'>{{ selectedSop.real_name }}</strong>
       <span class='method-sop-date'><span class='relative-moment' title='{{ selectedSop.created_at }}'></span></span>
-      <a class='btn btn-ghost hub-project-archive-action btn-sm' href='app/download.php?f={{ selectedSop.long_name|url_encode }}&amp;storage={{ selectedSop.storage }}&amp;name={{ selectedSop.real_name|url_encode }}' target='_blank' rel='noopener noreferrer'>{{ 'Open PDF'|trans }}</a>
+      <a class='btn btn-ghost hub-project-archive-action btn-sm' href='app/download.php?f={{ selectedSop.long_name|url_encode }}&amp;storage={{ selectedSop.storage }}&amp;name={{ selectedSop.real_name|url_encode }}' target='_blank' rel='noopener noreferrer' data-action='open-method-pdf'>{{ 'Open PDF'|trans }}</a>
     </div>
     {% if pdfs|length > 1 %}
       <div class='method-sop-switcher'>

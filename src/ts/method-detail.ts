@@ -14,6 +14,15 @@ if (root) {
   const methodId = Number(root.dataset.methodId);
   const isEdit = root.dataset.edit === '1';
 
+  // Open PDF always creates a separate browsing context; keep the anchor's
+  // href/target for middle-click and accessibility, but make the primary click
+  // explicit so no browser treats the inline PDF as a same-tab navigation.
+  on('open-method-pdf', (el: HTMLElement, event: Event) => {
+    event.preventDefault();
+    const url = el.getAttribute('href');
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+  });
+
   // SOP version switcher: selecting a historical PDF reloads the read-only view.
   const sopVersion = document.getElementById('methodSopVersion') as HTMLSelectElement | null;
   sopVersion?.addEventListener('change', () => {
