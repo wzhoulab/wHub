@@ -382,7 +382,6 @@ abstract class AbstractEntityController implements ControllerInterface
         $renderArr = array(
             'Entity' => $this->Entity,
             'hideTitle' => true,
-            'hideUtilityToolbar' => true,
             'mode' => 'view',
             'pageTitle' => _('Methods and Templates'),
             'backUrl' => $backUrl,
@@ -429,7 +428,6 @@ abstract class AbstractEntityController implements ControllerInterface
         $renderArr = array(
             'Entity' => $this->Entity,
             'hideTitle' => true,
-            'hideUtilityToolbar' => true,
             'mode' => 'edit',
             'pageTitle' => _('Edit template'),
             'backUrl' => $methodUrl,
