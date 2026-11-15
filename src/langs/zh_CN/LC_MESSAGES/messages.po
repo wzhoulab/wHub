@@ -7473,3 +7473,7 @@ msgstr "拖放 PDF 到此处或选择文件。"
 #: Stage 4I workspace group rename
 msgid "Lab Notebook"
 msgstr "实验记录本"
+
+#: Stage 4I SOP viewer action
+msgid "Open PDF in new tab"
+msgstr "在新标签页打开 PDF"
