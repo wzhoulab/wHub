@@ -1,0 +1,29 @@
+<section class='experiment-doc-section experiment-doc-comments' aria-labelledby='experimentCommentsTitle'>
+  <div class='method-section-head'>
+    <h3 id='experimentCommentsTitle'>{{ 'Comments & Feedback'|trans }}</h3>
+  </div>
+  <div id='commentsDiv'>
+    {% for comment in Entity.entityData.comments %}
+      <div class='method-comment'>
+        <div class='method-comment-head'>
+          <strong>{{ comment.fullname }}</strong>
+          <span class='relative-moment' title='{{ comment.created_at }}'></span>
+          {% if comment.created_at != comment.modified_at %}<span class='smallgray'>({{ 'edited'|trans }})</span>{% endif %}
+          {% if comment.userid == Entity.Users.userData.userid and comment.immutable == 0 %}
+            <span class='ml-auto'></span>
+            <button type='button' class='btn btn-ghost hub-project-archive-action btn-sm method-comment-action' data-action='edit-experiment-comment' data-id='{{ comment.id }}' data-comment='{{ comment.comment|e('html_attr') }}' aria-label='{{ 'Edit'|trans }}'><svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
+            <button type='button' class='btn btn-ghost hub-project-archive-action btn-sm method-comment-action' data-action='destroy-experiment-comment' data-id='{{ comment.id }}' aria-label='{{ 'Delete'|trans }}'><svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
+          {% endif %}
+        </div>
+        <p class='comment'>{{ comment.comment|nl2br }}</p>
+      </div>
+    {% else %}
+      <p class='hub-project-empty'>{{ 'No comments in this discussion yet.'|trans }}</p>
+    {% endfor %}
+    <div class='method-comment-compose'>
+      <label for='commentsCreateArea' class='sr-only'>{{ 'Add a comment'|trans }}</label>
+      <textarea id='commentsCreateArea' class='form-control' rows='3' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}'></textarea>
+      <button class='btn btn-primary hub-primary-action' type='button' data-action='create-comment'>{{ 'Post Comment'|trans }}</button>
+    </div>
+  </div>
+</section>

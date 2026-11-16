@@ -2435,6 +2435,21 @@ function setupExperimentDocument(): void {
     }
   });
 
+  on('edit-experiment-comment', async (el: HTMLElement): Promise<void> => {
+    const next = window.prompt('Edit comment', el.dataset.comment ?? '');
+    if (next !== null && next.trim() !== '') {
+      await ApiC.patch(`${entity.type}/${entity.id}/${Model.Comment}/${el.dataset.id}`, { comment: next });
+      window.location.reload();
+    }
+  });
+
+  on('destroy-experiment-comment', async (el: HTMLElement): Promise<void> => {
+    if (window.confirm(i18next.t('generic-delete-warning'))) {
+      await ApiC.delete(`${entity.type}/${entity.id}/${Model.Comment}/${el.dataset.id}`);
+      window.location.reload();
+    }
+  });
+
   on('save-experiment-share', async (el: HTMLElement, event: Event): Promise<void> => {
     event.preventDefault();
     const form = el.closest('form') as HTMLFormElement;

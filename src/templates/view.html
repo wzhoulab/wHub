@@ -214,6 +214,9 @@
   {% endif %}
   <hr>
 
+  {% if experimentDocument|default(false) %}
+  {% include 'experiment-comments.html' %}
+  {% else %}
   {% if experimentDocument|default(false) %}<section class='experiment-doc-section experiment-doc-comments' aria-labelledby='experimentCommentsTitle'>{% endif %}
   <h3 id='experimentCommentsTitle' title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='commentsDiv'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Comments & Feedback'|trans }} (<span id='commentsCount'>{{ Entity.entityData.comments|length }}</span>)</h3>
   <div class='mt-2' id='commentsDiv' data-count-for='commentsCount' data-save-hidden='commentsDiv'>
@@ -253,7 +256,7 @@
       </div>
       {% endif %}
     </div>
-  {% if experimentDocument|default(false) %}</section>{% endif %}
+  {% endif %}
 {% endif %}
 {# STATIC INFO #}
 {% if not experimentDocument|default(false) %}

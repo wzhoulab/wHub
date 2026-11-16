@@ -275,32 +275,7 @@
 
 {% if experimentDocument|default(false) %}
 <hr>
-<section class='experiment-doc-section experiment-doc-comments' aria-labelledby='experimentCommentsTitle'><h3 id='experimentCommentsTitle' class='experiment-doc-section-title' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' data-toggle-target='commentsDiv' tabindex='0' role='button'>{{ 'Comments & Feedback'|trans }} (<span id='commentsCount'>{{ Entity.entityData.comments|length }}</span>)</h3>
-<div class='mt-2' id='commentsDiv' data-count-for='commentsCount'>
-  {% for comment in Entity.entityData.comments %}
-    <div class='box countable'>
-      <div class='comment-header text-muted p-2 d-flex flex align-items-center'>
-        <div>{{ comment.fullname }} {{ 'commented'|trans }} <span title='{{ comment.created_at }}' class='relative-moment'></span></div>
-        {% if comment.userid == Entity.Users.userData.userid and comment.immutable == 0 %}
-          <button type='button' class='btn btn-ghost hub-project-archive-action ml-auto' data-action='destroy-comment' data-id='{{ comment.id }}' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}'><svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
-        {% endif %}
-      </div>
-      <p class='comment m-2 p-2 {{ comment.userid == Entity.Users.userData.userid and comment.immutable == 0 ? 'editable hl-hover' }}' data-id='{{ comment.id }}'>{{ comment.comment|nl2br }}</p>
-    </div>
-  {% endfor %}
-  {% if experimentDocument|default(false) %}
-    <div class='experiment-comment-compose'>
-      <textarea id='commentsCreateArea' class='form-control' rows='3' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}' aria-label='Comment area'></textarea>
-      <button class='btn btn-primary hub-primary-action' type='button' data-action='create-comment'>{{ 'Post Comment'|trans }}</button>
-    </div>
-  {% else %}
-  <div class='input-group my-1 rounded'>
-    <textarea id='commentsCreateArea' class='form-control p-2 brr-none' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}' aria-label='Comment area'></textarea>
-    <div class='input-group-append'><button class='btn btn-primary hub-primary-action' type='button' data-action='create-comment'>{{ 'Post Comment'|trans }}</button></div>
-  </div>
-  {% endif %}
-</div>
-</section>
+{% include 'experiment-comments.html' %}
 {% endif %}
 
 <div id='info'
