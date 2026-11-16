@@ -6,13 +6,12 @@
   <a class='experiment-doc-back' href='{{ backUrl|default('experiments.php') }}' aria-label='{{ 'Back to Experiments'|trans }}' title='{{ 'Back to Experiments'|trans }}'>
     <i class='fas fa-arrow-left fa-fw'></i>
   </a>
-  {% if not Entity.isReadOnly and not documentReadOnly %}
-    <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Not saved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
-    <button type='button' id='documentRetry' class='btn btn-sm btn-danger-ghost' hidden>{{ 'Retry'|trans }}</button>
-    <button type='button' class='btn btn-primary btn-sm' data-action='update-entity-body'>{{ 'Save'|trans }}</button>
-    <a class='btn btn-ghost btn-sm' href='{{ backUrl|default('experiments.php') }}'>{{ 'Cancel'|trans }}</a>
-  {% endif %}
+  <span class='experiment-doc-id'>#{{ Entity.id }}</span>
   <div class='ml-auto d-flex align-items-center'>
+    {% if not Entity.isReadOnly and not documentReadOnly %}
+      <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-state='saved' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Not saved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
+      <button type='button' id='documentRetry' class='btn btn-sm btn-danger-ghost' hidden>{{ 'Retry'|trans }}</button>
+    {% endif %}
     {% if canShareExperiment %}
       <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='toggle-modal' data-target='experimentShareModal'>
         <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg><span>{{ 'Sharing'|trans }}</span>

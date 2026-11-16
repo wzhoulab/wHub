@@ -20,7 +20,7 @@
 
 {% embed 'view-edit.html' %}
   {% block createnew %}
-  {% include 'catstat-view-edit.html' %}
+  {% if not experimentDocument|default(false) %}{% include 'catstat-view-edit.html' %}{% endif %}
   <div class='d-flex'>
     <div class='align-self-center flex-grow-1 mr-2'>
       {# CUSTOM ID #}
@@ -35,6 +35,14 @@
       {% if templateDocument|default(false) %}{% include 'template-document-actions.html' %}{% endif %}
     </div>
   </div>
+  {% if experimentDocument|default(false) %}
+    <div class='experiment-property-row'>
+      <span class='btn catstat-btn category-btn lh-normal disabled' style='--bg: #{{ Entity.entityData.category_color|default('bdbdbd') }};'>{{ Entity.entityData.category_title|default('Uncategorized'|trans) }}</span>
+      <span class='btn catstat-btn status-btn lh-normal border-0 disabled'><i class='fas fa-circle fa-fw' style='--bg: #{{ Entity.entityData.status_color|default('bdbdbd') }}'></i> {{ Entity.entityData.status_title|default('No status'|trans) }}</span>
+      {% if currentProject %}<span class='experiment-property-project'><span>{{ 'Project'|trans }}</span><strong>{{ currentProject.name }}</strong></span>{% endif %}
+      <span class='experiment-property-date'><span>{{ 'Started on'|trans }}</span><strong>{{ Entity.entityData.date|date('Y-m-d') }}</strong></span>
+    </div>
+  {% endif %}
   {% endblock %}
   {% block createmodal %}
     {% include 'show-view-edit.html' %}
@@ -70,6 +78,7 @@
 
 <section>
 
+  {% if not experimentDocument|default(false) %}
   {# DATE #}
   {% if Entity.entityType.value != 'experiments_templates' %}
     <div class='mb-2'>
@@ -108,6 +117,7 @@
   </div>
 
   <hr>
+  {% endif %}
 
   {# SHOW EVENTS #}
   {% if Entity.entityData.type == 'items' and Entity.entityData.is_bookable == 1 %}
@@ -162,6 +172,20 @@
 
 {% if experimentDocument|default(false) %}<section class='experiment-doc-section' aria-labelledby='experimentResultsTitle'><h3 id='experimentResultsTitle' class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>{% endif %}
 {% include 'uploads.html' %}
+  {% set editable = '0' %}
+  {% include 'experiment-preview-modal.html' %}
+  <div id='experimentLocalRefs' class='experiment-local-refs' data-metadata='{{ Entity.entityData.metadata|default('')|e('html_attr') }}' data-editable='0'>
+    <h4>{{ 'Local file references'|trans }}</h4>
+    <div id='experimentLocalRefList' class='experiment-local-ref-list'></div>
+    {% if editable == '1' %}
+      <form id='experimentLocalRefForm' class='d-flex flex-wrap align-items-end mt-2' data-action='add-local-reference'>
+        <label class='mr-2 mb-0'><span class='sr-only'>{{ 'Reference name'|trans }}</span><input name='ref_name' class='form-control form-control-sm' placeholder='{{ 'Name (optional)'|trans }}' /></label>
+        <label class='mr-2 mb-0'><span class='sr-only'>{{ 'Local path'|trans }}</span><input name='ref_path' class='form-control form-control-sm' placeholder='C:\path\to\file' required /></label>
+        <label class='mr-2 mb-0'><span class='sr-only'>{{ 'Type'|trans }}</span><select name='ref_kind' class='form-control form-control-sm'><option value='file'>{{ 'File'|trans }}</option><option value='folder'>{{ 'Folder'|trans }}</option></select></label>
+        <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Add reference'|trans }}</button>
+      </form>
+    {% endif %}
+  </div>
 {% if experimentDocument|default(false) %}</section>{% endif %}
 
 {% if not experimentDocument|default(false) %}{% include 'steps-view.html' %}{% endif %}
@@ -188,7 +212,8 @@
   {% endif %}
   <hr>
 
-  <h3 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='commentsDiv'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Comments'|trans }} (<span id='commentsCount'>{{ Entity.entityData.comments|length }}</span>)</h3>
+  {% if experimentDocument|default(false) %}<section class='experiment-doc-section experiment-doc-comments' aria-labelledby='experimentCommentsTitle'>{% endif %}
+  <h3 id='experimentCommentsTitle' title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='commentsDiv'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Comments & Feedback'|trans }} (<span id='commentsCount'>{{ Entity.entityData.comments|length }}</span>)</h3>
   <div class='mt-2' id='commentsDiv' data-count-for='commentsCount' data-save-hidden='commentsDiv'>
       {% for comment in Entity.entityData.comments %}
         <div class='box countable'>
@@ -219,8 +244,10 @@
         </div>
       </div>
     </div>
+  {% if experimentDocument|default(false) %}</section>{% endif %}
 {% endif %}
 {# STATIC INFO #}
+{% if not experimentDocument|default(false) %}
 <hr>
 <div class='d-flex flex-column align-items-end'>
   {# SHOW CREATED AT / LAST MOD #}
@@ -231,6 +258,7 @@
     <div class='elabid'>{{ 'Unique eLabID:'|trans }} {{ Entity.entityData.elabid }}</div>
   {% endif %}
 </div>
+{% endif %}
 
 {% if Entity.entityData.state == enum('Elabftw\\Enums\\State').Deleted.value %}
   <div class='entity-deleted-overlay'>

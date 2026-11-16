@@ -561,7 +561,7 @@ export function getTinymceBaseConfig(page: string): object {
       });
       // Stage 4I: Method Edit Template only. Register after the custom save/
       // sort icons so the Lucide map wins, while other editors keep defaults.
-      if (document.getElementById('methodEdit')) {
+      if (document.getElementById('methodEdit') || document.getElementById('experimentDocument')?.dataset.editable === '1') {
         Object.entries(methodLucideIcons).forEach(([name, svg]) => {
           editor.ui.registry.addIcon(name, svg);
         });

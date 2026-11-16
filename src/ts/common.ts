@@ -2470,4 +2470,96 @@ function setupExperimentDocument(): void {
 
 if (document.getElementById('experimentDocument')) {
   setupExperimentDocument();
+  setupLocalReferences();
+  setupAttachmentPreview();
+}
+
+function setupAttachmentPreview(): void {
+  const modal = document.getElementById('experimentAttachmentPreviewModal');
+  const image = document.getElementById('experimentPreviewImage') as HTMLImageElement | null;
+  const frame = document.getElementById('experimentPreviewFrame') as HTMLIFrameElement | null;
+  const uploads = document.getElementById('uploadsDiv');
+  if (!modal || !image || !frame || !uploads) return;
+  uploads.addEventListener('click', (event: Event) => {
+    const link = (event.target as HTMLElement | null)?.closest('a[href*="download.php"]') as HTMLAnchorElement | null;
+    if (!link) return;
+    const name = new URL(link.href, window.location.href).searchParams.get('name') || '';
+    const ext = name.split('.').pop()?.toLowerCase() || '';
+    const isImage = /^(bmp|jpg|jpeg|png|gif|webp|svg)$/.test(ext);
+    const isPdf = ext === 'pdf';
+    if (!isImage && !isPdf) return;
+    event.preventDefault();
+    image.classList.toggle('d-none', !isImage);
+    frame.classList.toggle('d-none', !isPdf);
+    if (isImage) {
+      image.src = link.href;
+      frame.src = 'about:blank';
+    } else {
+      frame.src = link.href;
+      image.src = '';
+    }
+    ($('#experimentAttachmentPreviewModal') as JQuery).modal('show');
+  });
+  modal.addEventListener('hidden.bs.modal', () => {
+    image.src = '';
+    frame.src = 'about:blank';
+  });
+}
+
+function setupLocalReferences(): void {
+  const root = document.getElementById('experimentLocalRefs');
+  const list = document.getElementById('experimentLocalRefList');
+  if (!root || !list) return;
+  const metadata = (): Record<string, unknown> => {
+    try { return JSON.parse(root.dataset.metadata || '{}') as Record<string, unknown>; } catch { return {}; }
+  };
+  const refs = (): Array<{ name: string; path: string; kind: string }> => {
+    const value = metadata().wzhoulab_local_refs;
+    return Array.isArray(value) ? value as Array<{ name: string; path: string; kind: string }> : [];
+  };
+  const render = (): void => {
+    list.replaceChildren();
+    refs().forEach(ref => {
+      const card = document.createElement('div');
+      card.className = 'experiment-local-ref';
+      const title = document.createElement('strong');
+      title.textContent = ref.name || ref.path.split(/[\\/]/).pop() || ref.path;
+      const kind = document.createElement('span');
+      kind.className = 'smallgray';
+      kind.textContent = ref.kind === 'folder' ? i18next.t('Folder') : i18next.t('File');
+      const path = document.createElement('code');
+      path.textContent = ref.path;
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'btn btn-ghost btn-sm mt-1';
+      copy.textContent = i18next.t('Copy path');
+      copy.addEventListener('click', () => {
+        if (navigator.clipboard) {
+          void navigator.clipboard.writeText(ref.path).then(() => notify.success());
+        } else {
+          notify.error('Clipboard unavailable');
+        }
+      });
+      card.append(title, kind, path, copy);
+      list.append(card);
+    });
+  };
+  on('add-local-reference', async (el: HTMLElement, event: Event): Promise<void> => {
+    event.preventDefault();
+    if (root.dataset.editable !== '1') return;
+    const form = el.closest('form') as HTMLFormElement | null;
+    if (!form) return;
+    const data = new FormData(form);
+    const path = String(data.get('ref_path') || '').trim();
+    if (!path) return;
+    const meta = metadata();
+    const current = refs();
+    current.push({ name: String(data.get('ref_name') || '').trim(), path, kind: String(data.get('ref_kind') || 'file') });
+    meta.wzhoulab_local_refs = current;
+    await ApiC.patch(`${entity.type}/${entity.id}`, { metadata: JSON.stringify(meta), notifOnSaved: 0 });
+    root.dataset.metadata = JSON.stringify(meta);
+    form.reset();
+    render();
+  });
+  render();
 }

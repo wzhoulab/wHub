@@ -13,7 +13,8 @@ body:has(#experimentDocument) #entityToolbar {
     max-width: none;
   }
 
-  #scrollButtons {
+  #scrollButtons,
+  .hub-workspace-manage {
     display: none !important;
   }
 
@@ -137,29 +138,26 @@ body:has(#experimentDocument) #entityToolbar {
 
 /* Stage 4J continuous Experiment page */
 .experiment-document-page .experiment-doc-save-indicator {
-  border: 2px solid currentColor;
-  border-radius: 50%;
   display: inline-block;
-  height: 10px;
-  margin-right: 0.35rem;
-  width: 10px;
+  font-size: 0.9rem;
+  line-height: 1;
+  margin-right: 0.2rem;
 }
 
-.experiment-document-page #documentSaveState[data-state='saving'] .experiment-doc-save-indicator {
-  animation: experiment-doc-spin 0.8s linear infinite;
-  border-right-color: transparent;
+.experiment-document-page .experiment-doc-save-indicator::before {
+  color: var(--orange);
+  content: '●';
 }
 
-.experiment-document-page #documentSaveState[data-state='saved'] .experiment-doc-save-indicator {
-  background: currentColor;
+.experiment-document-page #documentSaveState[data-state='saved'] .experiment-doc-save-indicator::before {
+  color: var(--green);
+  content: '✓';
 }
 
-.experiment-document-page #documentSaveState[data-state='failed'] .experiment-doc-save-indicator {
-  border-radius: 2px;
-}
-
-@keyframes experiment-doc-spin {
-  to { transform: rotate(360deg); }
+.experiment-document-page #documentSaveState[data-state='failed'] .experiment-doc-save-indicator::before {
+  color: var(--dangerred);
+  content: '!';
+  font-weight: 700;
 }
 
 .experiment-document-page .experiment-doc-section {
@@ -236,4 +234,251 @@ body:has(#experimentDocument) #entityToolbar {
 
 .experiment-share-row input {
   margin: 0;
+}
+
+/* Stage 4J document composition */
+.experiment-document-page #main_section {
+  background: var(--superlight);
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.experiment-document-page #main_section h1 {
+  font-size: 1.5rem;
+  line-height: 1.35;
+  margin-bottom: 0.65rem;
+}
+
+.experiment-document-page .experiment-property-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.9rem;
+  margin: 0.45rem 0 0.9rem;
+}
+
+.experiment-document-page .experiment-property-project,
+.experiment-document-page .experiment-property-date {
+  align-items: center;
+  color: var(--medium);
+  display: inline-flex;
+  font-size: 0.82rem;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.experiment-document-page .experiment-property-project select {
+  max-width: 220px;
+  min-width: 130px;
+  width: auto;
+}
+
+.experiment-document-page .experiment-property-date input {
+  width: 145px;
+}
+
+.experiment-document-page #main_section > hr,
+.experiment-document-page #mainTextEllipsis,
+.experiment-document-page #main_section h3[data-toggle-target='mainTextDiv'],
+.experiment-document-page #filesDiv h3,
+.experiment-document-page #filesDiv > .d-flex {
+  display: none !important;
+}
+
+.experiment-document-page #mainTextDiv {
+  margin: 0 auto;
+  max-width: 940px;
+}
+
+.experiment-document-page #entityBodyEditorDiv {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  min-height: 560px;
+  padding: 1.2rem 1.5rem;
+}
+
+.experiment-document-page #entityBodyEditorDiv .tox-tinymce {
+  border: 0;
+  min-height: 520px;
+}
+
+.experiment-document-page #entityBodyEditorDiv .tox-edit-area {
+  padding: 0.2rem;
+}
+
+.experiment-document-page .experiment-doc-section {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  margin-top: 1.1rem;
+  padding: 1rem 1.1rem;
+}
+
+.experiment-document-page #filesDiv > .d-flex,
+.experiment-document-page #uploadsViewToggler {
+  display: none;
+}
+
+.experiment-document-page #uploadsDiv {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  margin: 0;
+}
+
+.experiment-document-page #uploadsDiv > .col-md-4,
+.experiment-document-page #uploadsDiv > .col-sm-6 {
+  max-width: none;
+  padding: 0;
+  width: auto;
+}
+
+.experiment-document-page #uploadsDiv .dropzone {
+  min-height: 150px;
+}
+
+.experiment-document-page #uploadsDiv .thumbnail {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 7px;
+  height: 100%;
+  margin: 0;
+  padding: 0.6rem;
+}
+
+.experiment-document-page .experiment-doc-comments {
+  padding-bottom: 1.2rem;
+}
+
+.experiment-document-page .experiment-doc-comments h3 {
+  border: 0;
+  font-size: 1.1rem;
+}
+
+.experiment-document-page .experiment-doc-comments #commentsDiv {
+  margin-top: 0.6rem !important;
+}
+
+.experiment-document-page .experiment-doc-comments .comment-header {
+  border-bottom: 0;
+  padding: 0.35rem 0;
+}
+
+.experiment-document-page .experiment-doc-comments textarea {
+  border: 1px solid var(--firstlevel);
+  border-radius: 6px;
+}
+
+.experiment-local-refs {
+  border-top: 1px solid var(--firstlevel);
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+}
+
+.experiment-local-refs h4 {
+  color: var(--mediumstrong);
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+
+.experiment-local-ref-list {
+  display: grid;
+  gap: 0.45rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.experiment-local-ref {
+  background: var(--superlight);
+  border: 1px solid var(--firstlevel);
+  border-radius: 6px;
+  padding: 0.45rem 0.55rem;
+}
+
+.experiment-local-ref strong {
+  color: var(--mediumstrong);
+  display: block;
+  font-size: 0.85rem;
+}
+
+.experiment-local-ref code {
+  color: var(--medium);
+  display: block;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 575.98px) {
+  .experiment-document-page #main_section {
+    padding: 0.75rem;
+  }
+
+  .experiment-document-page #entityBodyEditorDiv {
+    padding: 0.6rem;
+  }
+}
+
+.experiment-doc-toolbar .btn {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.experiment-doc-id {
+  color: var(--medium);
+  font-size: 0.82rem;
+  margin-left: 0.15rem;
+}
+
+.experiment-document-page #uploadsDiv .dropzone.dz-clickable {
+  background: var(--superlight);
+  border: 1px solid var(--firstlevel);
+  border-radius: 7px;
+}
+
+.experiment-document-page #body_view {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  margin: 0 auto;
+  max-width: 940px;
+  min-height: 320px;
+  padding: 2rem;
+}
+
+.experiment-local-refs .form-control {
+  min-width: 180px;
+}
+
+.experiment-document-page #spreadsheetEditorDiv {
+  margin: 0 !important;
+}
+
+.experiment-document-page #spreadsheetIframe {
+  border: 1px solid var(--firstlevel);
+  border-radius: 6px;
+  display: block;
+  min-height: 520px;
+  width: 100% !important;
+}
+
+.experiment-document-page .tox-editor-header {
+  position: static !important;
+}
+
+.experiment-document-page .tox-statusbar {
+  display: none !important;
+}
+
+.experiment-document-page #uploadsDiv .dropzone {
+  min-height: 120px;
+}
+
+.experiment-document-page h3[aria-controls='body_view'] {
+  display: none !important;
+}
+
+.experiment-document-page #body_view {
+  margin-top: 0.8rem;
 }
