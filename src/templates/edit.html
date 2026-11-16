@@ -15,6 +15,7 @@
 
 {% embed 'view-edit.html' %}
   {% block createnew %}
+    {% if not experimentDocument|default(false) %}{% include 'catstat-view-edit.html' %}{% endif %}
     <div class='d-flex'>
       <div class='align-self-center flex-grow-1 mr-2'>
         {# CUSTOM ID #}
@@ -28,8 +29,8 @@
         </h1>
       </div>
     </div>
-  {% include 'catstat-view-edit.html' %}
-    {% if Entity.entityType.value == 'experiments' and (Entity.entityData.userid == App.Users.userid or App.Users.isAdmin) %}
+  {% if experimentDocument|default(false) %}{% include 'catstat-view-edit.html' %}{% endif %}
+    {% if experimentDocument|default(false) and Entity.entityType.value == 'experiments' and (Entity.entityData.userid == App.Users.userid or App.Users.isAdmin) %}
       <div class='d-flex align-items-center mt-2'>
         <label for='experimentProject' class='col-form-label mr-2'>{{ 'Project'|trans }}</label>
         <select id='experimentProject' class='form-control col-md-4' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='project_id'>
@@ -240,7 +241,7 @@
       <div class='comment-header text-muted p-2 d-flex flex align-items-center'>
         <div>{{ comment.fullname }} {{ 'commented'|trans }} <span title='{{ comment.created_at }}' class='relative-moment'></span></div>
         {% if comment.userid == Entity.Users.userData.userid and comment.immutable == 0 %}
-          <button type='button' class='btn btn-danger-ghost ml-auto' data-action='destroy-comment' data-id='{{ comment.id }}' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}'><i class='fas fa-fw fa-trash-alt'></i></button>
+          <button type='button' class='btn btn-ghost hub-project-archive-action ml-auto' data-action='destroy-comment' data-id='{{ comment.id }}' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}'><svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
         {% endif %}
       </div>
       <p class='comment m-2 p-2 {{ comment.userid == Entity.Users.userData.userid and comment.immutable == 0 ? 'editable hl-hover' }}' data-id='{{ comment.id }}'>{{ comment.comment|nl2br }}</p>
@@ -248,7 +249,7 @@
   {% endfor %}
   <div class='input-group my-1 rounded'>
     <textarea id='commentsCreateArea' class='form-control p-2 brr-none' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}' aria-label='Comment area'></textarea>
-    <div class='input-group-append'><button class='btn btn-primary' aria-label='{{ 'Add a comment'|trans }}' type='button' data-action='create-comment'><i class='fas fa-paper-plane'></i></button></div>
+    <div class='input-group-append'><button class='btn btn-primary hub-primary-action' type='button' data-action='create-comment'>{{ 'Post Comment'|trans }}</button></div>
   </div>
 </div>
 </section>
