@@ -1,28 +1,29 @@
 {# Stage 4B unified Experiment document controls. Requires Entity and usersArr. #}
 {% set documentReadOnly = documentReadOnly|default(false) %}
-{% set canManage = not documentReadOnly and (not Entity.isReadOnly or Entity.entityData.userid == App.Users.userid or App.Users.isAdmin) %}
+{% set canAdminister = not documentReadOnly and (Entity.entityData.userid == App.Users.userid or App.Users.isAdmin) %}
+{% set canShareExperiment = canShareExperiment|default(canAdminister) %}
 <div id='experimentDocumentToolbar' class='experiment-doc-toolbar'>
   <a class='experiment-doc-back' href='{{ backUrl|default('experiments.php') }}' aria-label='{{ 'Back to Experiments'|trans }}' title='{{ 'Back to Experiments'|trans }}'>
     <i class='fas fa-arrow-left fa-fw'></i>
   </a>
   {% if not Entity.isReadOnly and not documentReadOnly %}
-    <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-saving='{{ 'Saving…'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Not saved'|trans }}'>{{ 'Saved'|trans }}</span>
+    <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Not saved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
     <button type='button' id='documentRetry' class='btn btn-sm btn-danger-ghost' hidden>{{ 'Retry'|trans }}</button>
+    <button type='button' class='btn btn-primary btn-sm' data-action='update-entity-body'>{{ 'Save'|trans }}</button>
+    <a class='btn btn-ghost btn-sm' href='{{ backUrl|default('experiments.php') }}'>{{ 'Cancel'|trans }}</a>
   {% endif %}
   <div class='ml-auto d-flex align-items-center'>
-    {% if not Entity.isReadOnly and not documentReadOnly %}
-      <button type='button' class='btn btn-transparent' data-action='toggle-modal' data-target='experimentShareModal' title='{{ 'Share'|trans }}' aria-label='{{ 'Share'|trans }}'>
-        <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>
+    {% if canShareExperiment %}
+      <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='toggle-modal' data-target='experimentShareModal'>
+        <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg><span>{{ 'Share'|trans }}</span>
       </button>
     {% endif %}
-    <button type='button' class='btn btn-transparent' data-action='toggle-modal' data-target='experimentPdfExportModal' title='{{ 'Export'|trans }}' aria-label='{{ 'Export'|trans }}'>
-      <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-file-down'></use></svg>
-    </button>
     <div class='dropdown'>
       <button type='button' class='btn btn-transparent' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'>
         <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis'></use></svg>
       </button>
       <div class='dropdown-menu dropdown-menu-right'>
+        <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentPdfExportModal'><i class='fas fa-file-pdf fa-fw'></i> {{ 'Export PDF'|trans }}</button>
         <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentDetailsModal'><i class='fas fa-circle-info fa-fw'></i> {{ 'Details'|trans }}</button>
         <a class='dropdown-item' href='revisions.php?type=experiments&amp;item_id={{ Entity.id }}'><i class='fas fa-history fa-fw'></i> {{ 'See revisions'|trans }}</a>
         <a class='dropdown-item' href='?id={{ Entity.id }}&amp;mode=changelog'><i class='fas fa-list fa-fw'></i> {{ 'See changelog'|trans }}</a>
@@ -30,7 +31,7 @@
           <div class='dropdown-divider'></div>
           <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='ownerModal'><i class='fas fa-people-arrows fa-fw'></i> {{ 'Transfer ownership'|trans }}</button>
         {% endif %}
-        {% if canManage %}
+        {% if canAdminister %}
           <div class='dropdown-divider'></div>
           <button type='button' class='dropdown-item' data-action='do-requestable-action' data-target='lock'><i class='fas fa-lock fa-fw'></i> {{ Entity.entityData.locked ? 'Unlock'|trans : 'Lock'|trans }}</button>
           {% if Entity.entityData.state == enum('Elabftw\\Enums\\State').Normal.value %}
@@ -46,7 +47,7 @@
   </div>
 </div>
 
-{% if not Entity.isReadOnly and not documentReadOnly %}
+{% if canShareExperiment %}
   <div class='modal fade' id='experimentShareModal' tabindex='-1' role='dialog' aria-labelledby='experimentShareModalLabel'>
     <div class='modal-dialog modal-lg' role='document'>
       <div class='modal-content'>
@@ -54,19 +55,24 @@
           <h5 class='modal-title' id='experimentShareModalLabel'>{{ 'Share this experiment'|trans }}</h5>
           <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
         </div>
-        <form id='experimentShareForm' data-action='save-experiment-share' data-id='{{ Entity.id }}'>
+        <form id='experimentShareForm' data-action='save-experiment-share' data-id='{{ Entity.id }}' data-canread='{{ Entity.entityData.canread|e('html_attr') }}' data-canwrite='{{ Entity.entityData.canwrite|e('html_attr') }}'>
           <div class='modal-body'>
-            <p class='smallgray'>{{ 'Selected people can read this experiment and its attachments, but cannot edit it. Only the Owner can share.'|trans }}</p>
+            <p class='smallgray'>{{ 'Can view collaborators can read the experiment and attachments. Can edit collaborators may edit approved fields, body, spreadsheet and attachments without changing ownership or sharing.'|trans }}</p>
+            <div class='experiment-share-head'><span>{{ 'Shared user'|trans }}</span><span>{{ 'Can view'|trans }}</span><span>{{ 'Can edit'|trans }}</span></div>
             <div class='experiment-share-users'>
               {% for user in usersArr %}
-                {% if user.userid != App.Users.userid %}
-                  <label class='experiment-share-user'>
-                    <input type='checkbox' name='shared_user' value='{{ user.userid }}' {{ Entity.entityData.canread|isInJsonArray('users', user.userid) ? 'checked' }} />
+                {% if user.userid != Entity.entityData.userid %}
+                  {% set readGrant = Entity.entityData.canread|isInJsonArray('users', user.userid) %}
+                  {% set writeGrant = Entity.entityData.canwrite|isInJsonArray('users', user.userid) %}
+                  <div class='experiment-share-row'>
                     <span>{{ user.fullname }}</span>
-                  </label>
+                    <label><input type='radio' name='share_{{ user.userid }}' value='view' {{ readGrant and not writeGrant ? 'checked' }} /> <span class='sr-only'>{{ 'Can view'|trans }}</span></label>
+                    <label><input type='radio' name='share_{{ user.userid }}' value='edit' {{ writeGrant ? 'checked' }} /> <span class='sr-only'>{{ 'Can edit'|trans }}</span></label>
+                  </div>
                 {% endif %}
               {% endfor %}
             </div>
+            <button type='button' class='btn btn-ghost btn-sm mt-2' data-action='clear-experiment-share'>{{ 'Remove all named shares'|trans }}</button>
           </div>
           <div class='modal-footer'>
             <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>

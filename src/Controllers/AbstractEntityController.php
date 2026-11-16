@@ -204,7 +204,6 @@ abstract class AbstractEntityController implements ControllerInterface
         // owner; authorized readers keep the read-only rendering.
         if ($this->Entity->entityType === EntityType::Experiments
             && !$this->Entity->isReadOnly
-            && (int) $this->Entity->entityData['userid'] === $this->App->Users->userid
             && (int) $this->Entity->entityData['state'] === \Elabftw\Enums\State::Normal->value) {
             $this->recordViewActivity();
             return $this->edit();
@@ -227,6 +226,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'templateDocument' => $this->Entity->entityType === EntityType::Templates,
             'documentReadOnly' => $this->Entity->entityType === EntityType::Experiments
                 && (int) $this->Entity->entityData['userid'] !== $this->App->Users->userid,
+            'canShareExperiment' => false,
             'currentProject' => $this->getCurrentProject(),
             'teamsArr' => $this->App->Teams->readAllVisible(),
             'scopedTeamgroupsArr' => $this->scopedTeamgroupsArr,
@@ -298,6 +298,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,
             'templateDocument' => $this->Entity->entityType === EntityType::Templates,
             'documentReadOnly' => false,
+            'canShareExperiment' => (int) $this->Entity->entityData['userid'] === $this->App->Users->userid || $this->App->Users->isAdmin,
             'currentProject' => $this->getCurrentProject(),
             'pageTitle' => $this->getPageTitle(),
             'statusArr' => $this->statusArr,

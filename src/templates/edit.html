@@ -1,26 +1,20 @@
 {% extends 'base.html' %}
 
+{% block title %}
+{% if experimentDocument|default(false) %}
+  <div class='hub-title-row'><h1 id='pageTitle'>{{ 'Lab Notebook'|trans }}</h1><button type='button' data-action='toggle-create-modal' data-type='experiments' class='btn btn-primary hub-primary-action'>+ {{ 'New experiment'|trans }}</button></div>
+{% endif %}
+{% endblock %}
+
 {% block body %}
+{% if experimentDocument|default(false) %}
+  {% include 'experiments-tabs.html' %}
+{% endif %}
 {% if templateDocument|default(false) %}<div id='templateDocument' data-editable='1'></div>{% endif %}
 {% if experimentDocument|default(false) %}<div id='experimentDocument' data-editable='1'></div>{% include 'experiment-document-toolbar.html' %}{% endif %}
 
 {% embed 'view-edit.html' %}
   {% block createnew %}
-  {% include 'catstat-view-edit.html' %}
-    {% if Entity.entityType.value == 'experiments' %}
-      <div class='d-flex align-items-center mt-2'>
-        <label for='experimentProject' class='col-form-label mr-2'>{{ 'Project'|trans }}</label>
-        <select id='experimentProject' class='form-control col-md-4' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='project_id'>
-          <option value=''>{{ 'No project'|trans }}</option>
-          {% for project in App.projectsArr %}
-            <option value='{{ project.id }}' {{ Entity.entityData.project_id == project.id ? 'selected' }}>{{ project.name }}</option>
-          {% endfor %}
-          {% if currentProject and currentProject.state == 2 %}
-            <option value='{{ currentProject.id }}' selected>{{ currentProject.name }} ({{ 'Archived'|trans }})</option>
-          {% endif %}
-        </select>
-      </div>
-    {% endif %}
     <div class='d-flex'>
       <div class='align-self-center flex-grow-1 mr-2'>
         {# CUSTOM ID #}
@@ -34,6 +28,21 @@
         </h1>
       </div>
     </div>
+  {% include 'catstat-view-edit.html' %}
+    {% if Entity.entityType.value == 'experiments' and (Entity.entityData.userid == App.Users.userid or App.Users.isAdmin) %}
+      <div class='d-flex align-items-center mt-2'>
+        <label for='experimentProject' class='col-form-label mr-2'>{{ 'Project'|trans }}</label>
+        <select id='experimentProject' class='form-control col-md-4' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='project_id'>
+          <option value=''>{{ 'No project'|trans }}</option>
+          {% for project in App.projectsArr %}
+            <option value='{{ project.id }}' {{ Entity.entityData.project_id == project.id ? 'selected' }}>{{ project.name }}</option>
+          {% endfor %}
+          {% if currentProject and currentProject.state == 2 %}
+            <option value='{{ currentProject.id }}' selected>{{ currentProject.name }} ({{ 'Archived'|trans }})</option>
+          {% endif %}
+        </select>
+      </div>
+    {% endif %}
     {% if templateDocument|default(false) %}{% include 'template-document-actions.html' %}{% endif %}
   {% endblock %}
   {% block createmodal %}
@@ -127,6 +136,7 @@
 </section>
 
 <hr>
+{% if not experimentDocument|default(false) %}
 {# EXTRA FIELDS #}
 {% include('field-builder-modal.html') %}
 <h3 data-action='toggle-next' data-scroll-btn='fa-rectangle-list' data-scroll-btn-label='{{ 'Custom fields'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Custom fields'|trans }}</h3>
@@ -139,16 +149,25 @@
   </div>
 </div>
 <hr>
+{% endif %}
 
 {% if experimentDocument|default(false) %}
-  <h3 class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>
+  <section class='experiment-doc-section' aria-labelledby='experimentResultsTitle'>
+  <h3 id='experimentResultsTitle' class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>
 {% endif %}
 {% include 'uploads.html' %}
+{% if experimentDocument|default(false) %}</section>{% endif %}
 
-{% include 'steps-edit.html' %}
+{% if not experimentDocument|default(false) %}{% include 'steps-edit.html' %}{% endif %}
 
+{% if experimentDocument|default(false) %}
+  <section class='experiment-doc-section' aria-labelledby='experimentSpreadsheetTitle'>
+  <h3 id='experimentSpreadsheetTitle' class='experiment-doc-section-title'>{{ 'Spreadsheet'|trans }}</h3>
+{% endif %}
 {% include 'spreadsheet-editor.html' %}
+{% if experimentDocument|default(false) %}</section>{% endif %}
 
+{% if not experimentDocument|default(false) %}
 {% include 'links.html' %}
 
 {% include 'storage-view-edit.html' %}
@@ -163,9 +182,11 @@
   {% include 'view-edit-target-permissions.html' %}
 </div>
 <hr>
+{% endif %}
 
 {# DOODLE #}
 {# id for the i is needed by the annotate-image action #}
+{% if not experimentDocument|default(false) %}
 <h3 data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='false' aria-controls='doodleDiv'><i id='doodleDivIcon' class='fas fa-caret-right fa-fw mr-2'></i>{{ 'Draw something'|trans }}</h3>
 <div id='doodleDiv' hidden class='mt-2' data-save-hidden='doodleDiv'>
   <div class='d-flex'>
@@ -208,10 +229,11 @@
 <hr>
 {% include 'json-editor.html' %}
 <hr>
+{% endif %}
 
 {% if experimentDocument|default(false) %}
 <hr>
-<h3 class='experiment-doc-section-title' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' data-toggle-target='commentsDiv' tabindex='0' role='button'>{{ 'Comments'|trans }} (<span id='commentsCount'>{{ Entity.entityData.comments|length }}</span>)</h3>
+<section class='experiment-doc-section experiment-doc-comments' aria-labelledby='experimentCommentsTitle'><h3 id='experimentCommentsTitle' class='experiment-doc-section-title' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' data-toggle-target='commentsDiv' tabindex='0' role='button'>{{ 'Comments'|trans }} (<span id='commentsCount'>{{ Entity.entityData.comments|length }}</span>)</h3>
 <div class='mt-2' id='commentsDiv' data-count-for='commentsCount'>
   {% for comment in Entity.entityData.comments %}
     <div class='box countable'>
@@ -229,6 +251,7 @@
     <div class='input-group-append'><button class='btn btn-primary' aria-label='{{ 'Add a comment'|trans }}' type='button' data-action='create-comment'><i class='fas fa-paper-plane'></i></button></div>
   </div>
 </div>
+</section>
 {% endif %}
 
 <div id='info'

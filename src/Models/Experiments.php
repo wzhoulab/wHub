@@ -22,6 +22,7 @@ use Elabftw\Enums\EntityType;
 use Elabftw\Enums\AccessType;
 use Elabftw\Elabftw\AccessPermissions;
 use Elabftw\Enums\State;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Links\Experiments2ExperimentsLinks;
 use Elabftw\Interfaces\ContentParamsInterface;
@@ -86,6 +87,7 @@ final class Experiments extends AbstractConcreteEntity
         // defaults
         $title = Filter::title($title ?? _('Untitled'));
         $date ??= new DateTimeImmutable();
+        $status ??= $this->getRunningStatusId();
         if ($projectId !== null) {
             (new Projects($this->Users))->assertAssignable($projectId);
         }
@@ -141,6 +143,19 @@ final class Experiments extends AbstractConcreteEntity
         $this->addCreationToChangelog($newId, $createdFromType, $createdFromId);
 
         return $newId;
+    }
+
+    private function getRunningStatusId(): ?int
+    {
+        $req = $this->Db->prepare('SELECT id FROM experiments_status WHERE team = :team AND (LOWER(title) = :running OR LOWER(title) = LOWER(:translated)) ORDER BY ordering, id LIMIT 1');
+        $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
+        $running = 'running';
+        $translated = _('Running');
+        $req->bindParam(':running', $running);
+        $req->bindParam(':translated', $translated);
+        $this->Db->execute($req);
+        $id = $req->fetchColumn();
+        return $id === false ? null : (int) $id;
     }
 
     /**
@@ -228,8 +243,13 @@ final class Experiments extends AbstractConcreteEntity
         if ($params->getTarget() === 'creator_userid') {
             throw new ImproperActionException('Original Creator is immutable.');
         }
-        $this->ensurePersonalBasePermission($params->getTarget(), $params->getContent());
-        if ($params->getTarget() === 'project_id') {
+        $target = $params->getTarget();
+        $isOwnerOrAdmin = (int) $this->entityData['userid'] === $this->Users->getUserid() || $this->Users->isAdmin;
+        if (!$isOwnerOrAdmin && in_array($target, array('project_id', 'canread', 'canwrite', 'userid', 'canread_base', 'canwrite_base', 'state', 'locked', 'lockedby', 'canread_is_immutable', 'canwrite_is_immutable'), true)) {
+            throw new ForbiddenException('Only the Experiment Owner or an Admin can change ownership, Project association or sharing.');
+        }
+        $this->ensurePersonalBasePermission($target, $params->getContent());
+        if ($target === 'project_id') {
             $projectId = $params->getContent();
             $shared = 0;
             if ($projectId !== null && (int) $projectId > 0) {
@@ -247,6 +267,29 @@ final class Experiments extends AbstractConcreteEntity
             return $updated;
         }
         return parent::update($params);
+    }
+
+    #[Override]
+    public function patch(Action $action, array $params): array
+    {
+        $entity = $this->entityData ?: $this->readOne();
+        $isOwnerOrAdmin = (int) $entity['userid'] === $this->Users->getUserid() || $this->Users->isAdmin;
+        $adminOnlyActions = array(
+            Action::Archive,
+            Action::Destroy,
+            Action::ForceLock,
+            Action::ForceUnlock,
+            Action::Lock,
+            Action::Restore,
+            Action::SetCanRead,
+            Action::SetCanWrite,
+            Action::Unarchive,
+            Action::UpdateOwner,
+        );
+        if (!$isOwnerOrAdmin && in_array($action, $adminOnlyActions, true)) {
+            throw new ForbiddenException('Only the Experiment Owner or an Admin can perform this administrative action.');
+        }
+        return parent::patch($action, $params);
     }
 
     /** Redact a private Project association from a shared Experiment. */
@@ -413,8 +456,8 @@ final class Experiments extends AbstractConcreteEntity
             if (!is_array($decoded)) {
                 throw new ImproperActionException('Invalid experiment permissions.');
             }
-            if (!empty($decoded['teams']) || !empty($decoded['teamgroups']) || !empty($decoded['users'])) {
-                throw new ImproperActionException('Experiment write access remains owner-only.');
+            if (!empty($decoded['teams']) || !empty($decoded['teamgroups'])) {
+                throw new ImproperActionException('Experiment write access can only be granted to named people.');
             }
         }
     }

@@ -7477,3 +7477,32 @@ msgstr "实验记录本"
 #: Stage 4I SOP viewer action
 msgid "Open PDF in new tab"
 msgstr "在新标签页打开 PDF"
+
+#: Stage 4J experiment directory
+msgid "Manage types"
+msgstr "管理类型"
+
+msgid "Manage statuses"
+msgstr "管理状态"
+
+#: Stage 4J continuous document
+msgid "Experiment Document"
+msgstr "实验文档"
+
+msgid "Spreadsheet"
+msgstr "电子表格"
+
+msgid "Can view"
+msgstr "可查看"
+
+msgid "Can edit"
+msgstr "可编辑"
+
+msgid "Export PDF"
+msgstr "导出 PDF"
+
+msgid "Remove all named shares"
+msgstr "移除所有指定共享"
+
+msgid "Can view collaborators can read the experiment and attachments. Can edit collaborators may edit approved fields, body, spreadsheet and attachments without changing ownership or sharing."
+msgstr "可查看协作者可以阅读实验及附件；可编辑协作者可以编辑授权字段、正文、电子表格和附件，但不能更改所有权或共享设置。"

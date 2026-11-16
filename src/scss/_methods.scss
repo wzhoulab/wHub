@@ -399,7 +399,6 @@ html.dark-mode body:has(#methodEdit) {
 }
 
 body:has(#methodEdit) .method-lucide-color-outline {
-  fill: none;
   stroke: var(--method-color-outline);
   stroke-width: 3;
 }

@@ -2439,10 +2439,32 @@ function setupExperimentDocument(): void {
     event.preventDefault();
     const form = el.closest('form') as HTMLFormElement;
     if (!form) return;
-    const users = Array.from(form.querySelectorAll<HTMLInputElement>('input[name=shared_user]:checked')).map(input => Number(input.value));
-    const canread = JSON.stringify({ teams: [], teamgroups: [], users });
-    await ApiC.patch(`experiments/${form.dataset.id}`, { canread, notifOnSaved: 0 });
-    document.querySelector<HTMLElement>('#experimentShareModal .close')?.click();
+    const currentRead = JSON.parse(form.dataset.canread || '{}') as { teams?: number[]; teamgroups?: number[] };
+    const readUsers: number[] = [];
+    const writeUsers: number[] = [];
+    form.querySelectorAll<HTMLInputElement>('input[type=radio]:checked').forEach(input => {
+      const userId = Number(input.name.replace('share_', ''));
+      if (input.value === 'view') readUsers.push(userId);
+      if (input.value === 'edit') {
+        readUsers.push(userId);
+        writeUsers.push(userId);
+      }
+    });
+    const canread = JSON.stringify({ teams: currentRead.teams ?? [], teamgroups: currentRead.teamgroups ?? [], users: readUsers });
+    const canwrite = JSON.stringify({ teams: [], teamgroups: [], users: writeUsers });
+    await ApiC.patch(`experiments/${form.dataset.id}`, { canread, canwrite, notifOnSaved: 0 });
+    const modal = document.getElementById('experimentShareModal');
+    if (modal) {
+      modal.classList.remove('show');
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden', 'true');
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+      document.body.classList.remove('modal-open');
+    }
+  });
+
+  on('clear-experiment-share', () => {
+    document.querySelectorAll<HTMLInputElement>('#experimentShareForm input[type=radio]').forEach(input => { input.checked = false; });
   });
 }
 

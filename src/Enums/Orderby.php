@@ -24,6 +24,7 @@ enum Orderby: string
     case Id = 'id';
     case Lastchange = 'lastchange';
     case Ordering = 'ordering';
+    case Project = 'project';
     case Rating = 'rating';
     case Status = 'status';
     case Title = 'title';
@@ -42,6 +43,7 @@ enum Orderby: string
             self::Id => 'entity.id',
             self::Lastchange => 'entity.modified_at',
             self::Ordering => 'entity.ordering',
+            self::Project => 'COALESCE((SELECT sort_project.name FROM projects AS sort_project WHERE sort_project.id = entity.project_id), \'\')',
             self::Rating => 'entity.rating',
             self::Status => 'statust.title',
             self::Title => 'entity.title',

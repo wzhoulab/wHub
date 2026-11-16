@@ -72,13 +72,19 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
         $page = max(1, $query->getInt('page'));
         $archived = $query->getBoolean('archived');
 
-        $orderby = Orderby::Lastchange;
-        if ($query->getString('order') === 'date') {
-            $orderby = Orderby::Date;
-        } elseif ($query->getString('order') === 'created_at') {
-            $orderby = Orderby::CreatedAt;
+        $sortMap = array(
+            'title' => Orderby::Title,
+            'status' => Orderby::Status,
+            'cat' => Orderby::Category,
+            'project' => Orderby::Project,
+            'lastchange' => Orderby::Lastchange,
+        );
+        $orderParam = $query->getAlpha('order');
+        if (!array_key_exists($orderParam, $sortMap)) {
+            $orderParam = Orderby::Lastchange->value;
         }
         $sort = $query->getString('sort') === 'asc' ? Sort::Asc : Sort::Desc;
+        $orderby = $sortMap[$orderParam];
 
         $paramsQuery = $query->all();
         // Force Everything at the DisplayParams level; this workspace applies
@@ -86,6 +92,9 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
         $paramsQuery['scope'] = 3;
         $paramsQuery['limit'] = self::PER_PAGE + 1;
         $paramsQuery['offset'] = ($page - 1) * self::PER_PAGE;
+        $paramsQuery['order'] = $orderParam;
+        $paramsQuery['sort'] = $sort->value;
+        unset($paramsQuery['status'], $paramsQuery['owner'], $paramsQuery['tags'], $paramsQuery['date_from'], $paramsQuery['date_to']);
         $params = new DisplayParams(
             requester: $this->app->Users,
             entityType: EntityType::Experiments,
@@ -105,8 +114,6 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
                 $params->appendFilterSql(FilterableColumn::Owner, $this->app->Users->getUserid());
             }
         }
-        $this->appendDateFilter($params, 'date_from', '>=');
-        $this->appendDateFilter($params, 'date_to', '<=');
 
         $Experiments = new Experiments($this->app->Users);
         $experimentsArr = $Experiments->readShow($params);
@@ -122,6 +129,13 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
         unset($experiment);
 
         $ExperimentsStatus = new ExperimentsStatus($this->app->Teams);
+        $sortLinks = array();
+        foreach ($sortMap as $field => $unused) {
+            $sortLinks[$field] = array(
+                'asc' => $this->urlWith(array('order' => $field, 'sort' => 'asc', 'page' => null)),
+                'desc' => $this->urlWith(array('order' => $field, 'sort' => 'desc', 'page' => null)),
+            );
+        }
         return array(
             'pageTitle' => $this->getPageTitle(),
             'q' => $q,
@@ -136,23 +150,19 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
             'projectsAllArr' => (new Projects($this->app->Users))->readAllStates(),
             'usersArr' => $this->app->Users->readAllActiveFromTeam(),
             'archived' => $archived,
-            'order' => $orderby === Orderby::Date ? 'date' : ($orderby === Orderby::CreatedAt ? 'created_at' : 'lastchange'),
-            'sort' => $sort === Sort::Asc ? 'asc' : 'desc',
-            'dateFrom' => $query->getString('date_from'),
-            'dateTo' => $query->getString('date_to'),
-            'selectedStatus' => $query->getString('status'),
+            'currentOrder' => $orderParam,
+            'currentSort' => $sort->value,
+            'sortLinks' => $sortLinks,
             'selectedCategory' => $query->getString('category'),
             'selectedProject' => $query->getString('project'),
-            'selectedOwner' => $query->getString('owner'),
-            'selectedTags' => $query->all('tags'),
+            'canManageTypes' => $this->app->Users->isAdmin || (bool) ($this->app->Teams->teamArr['users_canwrite_experiments_categories'] ?? false),
+            'canManageStatuses' => $this->app->Users->isAdmin || (bool) ($this->app->Teams->teamArr['users_canwrite_experiments_status'] ?? false),
+            'hideWorkspaceManage' => true,
             'myUrl' => $this->urlWith(array('scope' => 'my', 'page' => null)),
             'sharedUrl' => $this->urlWith(array('scope' => 'shared', 'page' => null)),
             'clearSearchUrl' => $this->urlWith(array('q' => null, 'page' => null)),
             'prevUrl' => $this->urlWith(array('page' => $page - 1)),
             'nextUrl' => $this->urlWith(array('page' => $page + 1)),
-            'lastchangeUrl' => $this->urlWith(array('order' => 'lastchange', 'sort' => 'desc', 'page' => null)),
-            'dateUrl' => $this->urlWith(array('order' => 'date', 'sort' => 'desc', 'page' => null)),
-            'createdUrl' => $this->urlWith(array('order' => 'created_at', 'sort' => 'desc', 'page' => null)),
         );
     }
 

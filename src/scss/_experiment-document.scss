@@ -10,7 +10,11 @@ body:has(#experimentDocument) #entityToolbar {
   }
 
   .real-container {
-    max-width: 1080px;
+    max-width: none;
+  }
+
+  #scrollButtons {
+    display: none !important;
   }
 
   #storageDivContent {
@@ -129,4 +133,107 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-doc-icon {
   height: 20px;
   width: 20px;
+}
+
+/* Stage 4J continuous Experiment page */
+.experiment-document-page .experiment-doc-save-indicator {
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  display: inline-block;
+  height: 10px;
+  margin-right: 0.35rem;
+  width: 10px;
+}
+
+.experiment-document-page #documentSaveState[data-state='saving'] .experiment-doc-save-indicator {
+  animation: experiment-doc-spin 0.8s linear infinite;
+  border-right-color: transparent;
+}
+
+.experiment-document-page #documentSaveState[data-state='saved'] .experiment-doc-save-indicator {
+  background: currentColor;
+}
+
+.experiment-document-page #documentSaveState[data-state='failed'] .experiment-doc-save-indicator {
+  border-radius: 2px;
+}
+
+@keyframes experiment-doc-spin {
+  to { transform: rotate(360deg); }
+}
+
+.experiment-document-page .experiment-doc-section {
+  border-top: 1px solid var(--firstlevel);
+  margin-top: 1.2rem;
+  padding-top: 0.9rem;
+}
+
+.experiment-document-page .experiment-doc-section-title {
+  color: var(--mediumstrong);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.7rem;
+}
+
+.experiment-document-page #main_section h1 {
+  font-size: 1.45rem;
+  line-height: 1.3;
+  margin-bottom: 0.4rem;
+}
+
+.experiment-document-page #main_section > .d-flex:first-of-type {
+  margin-top: 0.4rem;
+}
+
+.experiment-document-page #entityBodyEditorDiv {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 7px;
+}
+
+.experiment-document-page .experiment-doc-comments .box {
+  border: 0;
+  border-top: 1px solid var(--firstlevel);
+}
+
+.experiment-document-page .experiment-doc-comments .comment-header {
+  color: var(--medium);
+  font-size: 0.82rem;
+}
+
+.experiment-document-page .experiment-doc-comments .comment {
+  background: transparent;
+  color: var(--mediumstrong);
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.experiment-share-head,
+.experiment-share-row {
+  align-items: center;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) 90px 90px;
+}
+
+.experiment-share-head {
+  border-bottom: 1px solid var(--firstlevel);
+  color: var(--medium);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.4rem 0;
+}
+
+.experiment-share-row {
+  border-bottom: 1px solid var(--firstlevel);
+  padding: 0.45rem 0;
+}
+
+.experiment-share-row label {
+  margin: 0;
+  text-align: center;
+}
+
+.experiment-share-row input {
+  margin: 0;
 }
