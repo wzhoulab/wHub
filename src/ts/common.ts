@@ -2474,12 +2474,24 @@ if (document.getElementById('experimentDocument')) {
   setupAttachmentPreview();
 }
 
+on('toggle-experiment-upload', () => {
+  const dropzone = document.querySelector<HTMLElement>('#uploadsDiv .dropzone');
+  if (dropzone) dropzone.hidden = !dropzone.hidden;
+});
+
+on('toggle-experiment-ref-form', () => {
+  const form = document.getElementById('experimentLocalRefForm') as HTMLFormElement | null;
+  if (form) form.hidden = !form.hidden;
+});
+
 function setupAttachmentPreview(): void {
   const modal = document.getElementById('experimentAttachmentPreviewModal');
   const image = document.getElementById('experimentPreviewImage') as HTMLImageElement | null;
   const frame = document.getElementById('experimentPreviewFrame') as HTMLIFrameElement | null;
   const uploads = document.getElementById('uploadsDiv');
   if (!modal || !image || !frame || !uploads) return;
+  const initialDropzone = uploads.querySelector<HTMLElement>('.dropzone');
+  if (initialDropzone) initialDropzone.hidden = true;
   uploads.addEventListener('click', (event: Event) => {
     const link = (event.target as HTMLElement | null)?.closest('a[href*="download.php"]') as HTMLAnchorElement | null;
     if (!link) return;
@@ -2562,4 +2574,6 @@ function setupLocalReferences(): void {
     render();
   });
   render();
+  const empty = document.getElementById('experimentAttachmentsEmpty');
+  if (empty) empty.hidden = refs().length > 0 || document.querySelectorAll('#uploadsDiv .countable').length > 0;
 }

@@ -36,11 +36,13 @@
     </div>
   </div>
   {% if experimentDocument|default(false) %}
-    <div class='experiment-property-row'>
-      <span class='btn catstat-btn category-btn lh-normal disabled' style='--bg: #{{ Entity.entityData.category_color|default('bdbdbd') }};'>{{ Entity.entityData.category_title|default('Uncategorized'|trans) }}</span>
-      <span class='btn catstat-btn status-btn lh-normal border-0 disabled'><i class='fas fa-circle fa-fw' style='--bg: #{{ Entity.entityData.status_color|default('bdbdbd') }}'></i> {{ Entity.entityData.status_title|default('No status'|trans) }}</span>
-      {% if currentProject %}<span class='experiment-property-project'><span>{{ 'Project'|trans }}</span><strong>{{ currentProject.name }}</strong></span>{% endif %}
-      <span class='experiment-property-date'><span>{{ 'Started on'|trans }}</span><strong>{{ Entity.entityData.date|date('Y-m-d') }}</strong></span>
+    {% if currentProject %}
+      <div class='experiment-project-row'><span>{{ 'Project'|trans }}</span><strong>{{ currentProject.name }}</strong></div>
+    {% endif %}
+    <div class='experiment-fields-row'>
+      <div class='experiment-field'><span>{{ 'Category'|trans }}</span><strong>{{ Entity.entityData.category_title|default('Uncategorized'|trans) }}</strong></div>
+      <div class='experiment-field'><span>{{ 'Status'|trans }}</span><strong>{{ Entity.entityData.status_title|default('No status'|trans) }}</strong></div>
+      <div class='experiment-field'><span>{{ 'Started on'|trans }}</span><strong>{{ Entity.entityData.date|date('Y-m-d') }}</strong></div>
     </div>
   {% endif %}
   {% endblock %}
@@ -237,12 +239,19 @@
       {% endfor %}
 
       {# CREATE COMMENT INPUT #}
+      {% if experimentDocument|default(false) %}
+        <div class='experiment-comment-compose'>
+          <textarea id='commentsCreateArea' class='form-control' rows='3' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}' aria-label='Comment area'></textarea>
+          <button class='btn btn-primary hub-primary-action' type='button' data-action='create-comment'>{{ 'Post Comment'|trans }}</button>
+        </div>
+      {% else %}
       <div class='input-group my-1 rounded'>
         <textarea id='commentsCreateArea' class='form-control p-2 brr-none' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}' aria-label='Comment area'></textarea>
         <div class='input-group-append'>
           <button class='btn btn-primary hub-primary-action' type='button' data-action='create-comment'>{{ 'Post Comment'|trans }}</button>
         </div>
       </div>
+      {% endif %}
     </div>
   {% if experimentDocument|default(false) %}</section>{% endif %}
 {% endif %}

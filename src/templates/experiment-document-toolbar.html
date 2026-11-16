@@ -9,7 +9,7 @@
   <span class='experiment-doc-id'>#{{ Entity.id }}</span>
   <div class='ml-auto d-flex align-items-center'>
     {% if not Entity.isReadOnly and not documentReadOnly %}
-      <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-state='saved' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Not saved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
+      <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-state='saved' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Unsaved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
       <button type='button' id='documentRetry' class='btn btn-sm btn-danger-ghost' hidden>{{ 'Retry'|trans }}</button>
     {% endif %}
     {% if canShareExperiment %}

@@ -7509,3 +7509,30 @@ msgstr "可查看协作者可以阅读实验及附件；可编辑协作者可以
 
 msgid "Sharing"
 msgstr "共享"
+
+msgid "Unsaved"
+msgstr "未保存"
+
+msgid "Upload files"
+msgstr "上传文件"
+
+msgid "Link local file / folder"
+msgstr "链接本地文件/文件夹"
+
+msgid "No results or attachments yet. Upload a file or link a local reference when needed."
+msgstr "暂无结果或附件。需要时上传文件或添加本地引用。"
+
+msgid "Local file references"
+msgstr "本地文件引用"
+
+msgid "Add reference"
+msgstr "添加引用"
+
+msgid "Copy path"
+msgstr "复制路径"
+
+msgid "Name (optional)"
+msgstr "名称（可选）"
+
+msgid "Local path"
+msgstr "本地路径"

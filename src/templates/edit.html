@@ -30,22 +30,34 @@
       </div>
     </div>
     {% if experimentDocument|default(false) %}
-      <div class='experiment-property-row'>
-        <button data-target='category' type='button' class='btn catstat-btn category-btn malleableCategory lh-normal' id='categoryBtn' style='--bg: #{{ Entity.entityData.category_color|default('bdbdbd') }};' data-id='{{ Entity.entityData.category }}'>{{ Entity.entityData.category_title|default('Add category'|trans) }}</button>
-        <button data-target='status' type='button' class='btn catstat-btn status-btn malleableStatus lh-normal border-0'><i class='fas fa-circle fa-fw' style='--bg: #{{ Entity.entityData.status_color|default('bdbdbd') }}'></i> {{ Entity.entityData.status_title|default('Add status'|trans) }}</button>
+      <div class='experiment-project-row'>
+        <span>{{ 'Project'|trans }}</span>
         {% if Entity.entityData.userid == App.Users.userid or App.Users.isAdmin %}
-          <label class='experiment-property-project' for='experimentProject'>
-            <span>{{ 'Project'|trans }}</span>
-            <select id='experimentProject' class='form-control' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='project_id'>
-              <option value=''>{{ 'No project'|trans }}</option>
-              {% for project in App.projectsArr %}<option value='{{ project.id }}' {{ Entity.entityData.project_id == project.id ? 'selected' }}>{{ project.name }}</option>{% endfor %}
-              {% if currentProject and currentProject.state == 2 %}<option value='{{ currentProject.id }}' selected>{{ currentProject.name }} ({{ 'Archived'|trans }})</option>{% endif %}
-            </select>
-          </label>
-        {% elseif currentProject %}
-          <span class='experiment-property-project'><span>{{ 'Project'|trans }}</span><strong>{{ currentProject.name }}</strong></span>
+          <select id='experimentProject' class='form-control' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='project_id'>
+            <option value=''>{{ 'No project'|trans }}</option>
+            {% for project in App.projectsArr %}<option value='{{ project.id }}' {{ Entity.entityData.project_id == project.id ? 'selected' }}>{{ project.name }}</option>{% endfor %}
+            {% if currentProject and currentProject.state == 2 %}<option value='{{ currentProject.id }}' selected>{{ currentProject.name }} ({{ 'Archived'|trans }})</option>{% endif %}
+          </select>
+        {% else %}
+          <strong>{{ currentProject.name|default('—') }}</strong>
         {% endif %}
-        <label class='experiment-property-date' for='date_input'>
+      </div>
+      <div class='experiment-fields-row'>
+        <label class='experiment-field' for='experimentCategory'>
+          <span>{{ 'Category'|trans }}</span>
+          <select id='experimentCategory' class='form-control' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='category'>
+            <option value=''>{{ 'Uncategorized'|trans }}</option>
+            {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class='experiment-field' for='experimentStatus'>
+          <span>{{ 'Status'|trans }}</span>
+          <select id='experimentStatus' class='form-control' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='status'>
+            <option value=''>{{ 'No status'|trans }}</option>
+            {% for status in statusArr|filter(s => s.is_current_team == 1) %}<option value='{{ status.id }}' {{ Entity.entityData.status == status.id ? 'selected' }}>{{ status.title }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class='experiment-field' for='date_input'>
           <span>{{ 'Started on'|trans }}</span>
           <input id='date_input' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='date' type='date' value='{{ Entity.entityData.date|date('Y-m-d') }}' class='form-control' />
         </label>
@@ -171,7 +183,14 @@
 
 {% if experimentDocument|default(false) %}
   <section class='experiment-doc-section' aria-labelledby='experimentResultsTitle'>
-  <h3 id='experimentResultsTitle' class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>
+  <div class='experiment-results-head'>
+    <h3 id='experimentResultsTitle' class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>
+    <div class='experiment-results-actions'>
+      <button type='button' class='btn btn-ghost btn-sm' data-action='toggle-experiment-upload'>{{ 'Upload files'|trans }}</button>
+      <button type='button' class='btn btn-ghost btn-sm' data-action='toggle-experiment-ref-form'>{{ 'Link local file / folder'|trans }}</button>
+    </div>
+  </div>
+  <p id='experimentAttachmentsEmpty' class='smallgray'>{{ 'No results or attachments yet. Upload a file or link a local reference when needed.'|trans }}</p>
 {% endif %}
 {% include 'uploads.html' %}
   {% set editable = '1' %}
@@ -180,7 +199,7 @@
     <h4>{{ 'Local file references'|trans }}</h4>
     <div id='experimentLocalRefList' class='experiment-local-ref-list'></div>
     {% if editable == '1' %}
-      <form id='experimentLocalRefForm' class='d-flex flex-wrap align-items-end mt-2' data-action='add-local-reference'>
+      <form id='experimentLocalRefForm' class='d-flex flex-wrap align-items-end mt-2' data-action='add-local-reference' hidden>
         <label class='mr-2 mb-0'><span class='sr-only'>{{ 'Reference name'|trans }}</span><input name='ref_name' class='form-control form-control-sm' placeholder='{{ 'Name (optional)'|trans }}' /></label>
         <label class='mr-2 mb-0'><span class='sr-only'>{{ 'Local path'|trans }}</span><input name='ref_path' class='form-control form-control-sm' placeholder='C:\path\to\file' required /></label>
         <label class='mr-2 mb-0'><span class='sr-only'>{{ 'Type'|trans }}</span><select name='ref_kind' class='form-control form-control-sm'><option value='file'>{{ 'File'|trans }}</option><option value='folder'>{{ 'Folder'|trans }}</option></select></label>
@@ -269,10 +288,17 @@
       <p class='comment m-2 p-2 {{ comment.userid == Entity.Users.userData.userid and comment.immutable == 0 ? 'editable hl-hover' }}' data-id='{{ comment.id }}'>{{ comment.comment|nl2br }}</p>
     </div>
   {% endfor %}
+  {% if experimentDocument|default(false) %}
+    <div class='experiment-comment-compose'>
+      <textarea id='commentsCreateArea' class='form-control' rows='3' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}' aria-label='Comment area'></textarea>
+      <button class='btn btn-primary hub-primary-action' type='button' data-action='create-comment'>{{ 'Post Comment'|trans }}</button>
+    </div>
+  {% else %}
   <div class='input-group my-1 rounded'>
     <textarea id='commentsCreateArea' class='form-control p-2 brr-none' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}' aria-label='Comment area'></textarea>
     <div class='input-group-append'><button class='btn btn-primary hub-primary-action' type='button' data-action='create-comment'>{{ 'Post Comment'|trans }}</button></div>
   </div>
+  {% endif %}
 </div>
 </section>
 {% endif %}

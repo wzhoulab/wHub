@@ -291,17 +291,28 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 .experiment-document-page #entityBodyEditorDiv {
-  background: var(--white);
-  border: 1px solid var(--firstlevel);
+  background: transparent;
+  border: 0;
   border-radius: 8px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
-  min-height: 560px;
-  padding: 1.2rem 1.5rem;
+  box-shadow: none;
+  min-height: 0;
+  padding: 0;
 }
 
 .experiment-document-page #entityBodyEditorDiv .tox-tinymce {
-  border: 0;
-  min-height: 520px;
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.experiment-document-page .tox-editor-header {
+  background: var(--superlight);
+  border-bottom: 1px solid var(--firstlevel);
+  padding: 0.15rem 0.3rem;
+  position: static !important;
 }
 
 .experiment-document-page #entityBodyEditorDiv .tox-edit-area {
@@ -481,4 +492,108 @@ body:has(#experimentDocument) #entityToolbar {
 
 .experiment-document-page #body_view {
   margin-top: 0.8rem;
+}
+
+.experiment-document-page .experiment-project-row {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.45rem 0 0.55rem;
+}
+
+.experiment-document-page .experiment-project-row > span {
+  color: var(--medium);
+  font-size: 0.82rem;
+  font-weight: 600;
+  min-width: 58px;
+}
+
+.experiment-document-page .experiment-project-row select {
+  max-width: 280px;
+}
+
+.experiment-document-page .experiment-fields-row {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 1rem;
+}
+
+.experiment-document-page .experiment-field {
+  color: var(--medium);
+  display: flex;
+  flex-direction: column;
+  font-size: 0.78rem;
+  font-weight: 600;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.experiment-document-page .experiment-field .form-control {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  color: var(--mediumstrong);
+  min-height: 36px;
+  width: 100%;
+}
+
+.experiment-document-page .experiment-field .form-control:focus {
+  border-color: var(--hub-sidebar-bg);
+  box-shadow: 0 0 0 2px rgb(61 79 122 / 12%);
+}
+
+@media (max-width: 767.98px) {
+  .experiment-document-page .experiment-fields-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.experiment-results-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.experiment-results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.experiment-document-page #experimentAttachmentsEmpty {
+  margin: 0.35rem 0 0.65rem;
+}
+
+.experiment-comment-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.experiment-comment-compose textarea {
+  border: 1px solid var(--firstlevel);
+  min-height: 92px;
+}
+
+.experiment-comment-compose .btn {
+  align-self: flex-end;
+}
+
+.experiment-local-refs form[hidden],
+#uploadsDiv .dropzone[hidden] {
+  display: none !important;
+}
+
+.experiment-document-page .experiment-field > strong,
+.experiment-document-page .experiment-project-row > strong {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 4px;
+  color: var(--mediumstrong);
+  font-weight: 500;
+  min-height: 36px;
+  padding: 0.42rem 0.6rem;
 }

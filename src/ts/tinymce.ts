@@ -263,9 +263,16 @@ export function getTinymceBaseConfig(page: string): object {
     isToolbarSticky = true;
   }
 
-  // prevent autoresize from collapsing an empty editor while allowing editors with content to shrink
+  // Experiment uses a tall bounded document viewport with its own internal
+  // scroll; Method/Resource editors retain their current autoresize behavior.
+  const isExperimentEditor = document.getElementById('experimentDocument')?.dataset.editable === '1';
+  if (isExperimentEditor) {
+    plugins = plugins.replace(' autoresize', '');
+  }
   const bodyArea = document.getElementById('body_area') as HTMLTextAreaElement | null;
-  const minHeight = page === 'edit' && !bodyArea?.value.trim() ? 500 : 100;
+  const minHeight = isExperimentEditor
+    ? Math.max(680, Math.round(window.innerHeight * 0.78))
+    : (page === 'edit' && !bodyArea?.value.trim() ? 500 : 100);
 
   return {
     selector: '.mceditable',
@@ -280,7 +287,9 @@ export function getTinymceBaseConfig(page: string): object {
     skin: isDark ? 'oxide-dark' : 'oxide',
     content_css: isDark ? ['/assets/tinymce_content_dark.min.css', '/assets/tinymce_content.min.css'] : ['/assets/tinymce_content.min.css'],
     // Prevent inserted images from overflowing the editor. See #5050.
-    content_style: 'img { max-width: 100%; height: auto; }',
+    content_style: isExperimentEditor
+      ? 'html, body { overscroll-behavior: contain; } img { max-width: 100%; height: auto; }'
+      : 'img { max-width: 100%; height: auto; }',
     emoticons_database_url: 'assets/tinymce_emojis.js',
     // remove the "Upgrade" button
     promotion: false,
@@ -357,7 +366,7 @@ export function getTinymceBaseConfig(page: string): object {
       [0x2702, 'black scissors'],
       [0x21BB, 'clockwise open circle arrow'],
     ],
-    height: '500',
+    height: isExperimentEditor ? minHeight : '500',
     mentions: {
       // use # for autocompletion
       delimiter: ['#'],
