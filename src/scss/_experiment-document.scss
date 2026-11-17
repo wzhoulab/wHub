@@ -654,6 +654,7 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 .experiment-doc-title-row .experiment-doc-back {
+  color: var(--medium);
   flex: 0 0 auto;
   height: 29px;
   position: relative;
@@ -666,11 +667,18 @@ body:has(#experimentDocument) #entityToolbar {
     position: absolute;
     width: 34px;
   }
+
+  &:hover,
+  &:focus-visible {
+    background: transparent;
+    color: var(--hub-sidebar-bg);
+  }
 }
 
 .experiment-doc-title {
   align-items: center;
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   font-size: 1.45rem;
   font-weight: 600;
@@ -682,8 +690,32 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 .experiment-doc-title #documentTitle {
+  color: var(--mediumstrong);
+  font-weight: 600;
   overflow-wrap: anywhere;
   padding: 0 !important;
+}
+
+.experiment-doc-title #documentTitle.malleable {
+  padding-right: 1.2rem !important;
+}
+
+/* Malle replaces the title span with a form/input: use a 60% title field. */
+.experiment-doc-title form {
+  flex: 0 1 60%;
+  margin: 0;
+  min-width: 0;
+  width: 60%;
+}
+
+.experiment-doc-title form .form-control {
+  color: var(--mediumstrong);
+  font-size: 1.45rem;
+  font-weight: 600;
+  height: 33px;
+  line-height: 1.25;
+  padding: 0 0.5rem;
+  width: 100%;
 }
 
 .experiment-doc-title .experiment-doc-id {

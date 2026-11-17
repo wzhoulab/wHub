@@ -4,8 +4,9 @@
 {% set canShareExperiment = canShareExperiment|default(canAdminister) %}
 <div id='experimentDocumentToolbar' class='experiment-doc-toolbar'>
   <div class='experiment-doc-title-row'>
-    <a class='experiment-doc-back' href='{{ backUrl|default('experiments.php') }}' aria-label='{{ 'Back to Experiments'|trans }}' title='{{ 'Back to Experiments'|trans }}'>
+    <a class='experiment-doc-back' href='{{ backUrl|default('experiments.php') }}' aria-label='{{ 'Back to Experiments'|trans }}'>
       <i class='fas fa-arrow-left fa-fw'></i>
+      <span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Experiments'|trans }}</span>
     </a>
     {% if showDocumentTitle|default(false) %}
       <!-- [html-validate-disable-block prefer-native-element: suppress error from malle] -->

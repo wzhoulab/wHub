@@ -383,7 +383,9 @@
 }
 
 .hub-project-back:hover .hub-project-back-tooltip,
-.hub-project-back:focus-visible .hub-project-back-tooltip {
+.hub-project-back:focus-visible .hub-project-back-tooltip,
+.experiment-doc-back:hover .hub-project-back-tooltip,
+.experiment-doc-back:focus-visible .hub-project-back-tooltip {
   opacity: 1;
   transform: translateY(0);
   visibility: visible;
