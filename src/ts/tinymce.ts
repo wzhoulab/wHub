@@ -262,6 +262,16 @@ function setupExperimentEditorScroll(editor: Editor): void {
   const scrollEditor = (event: WheelEvent): void => {
     event.preventDefault();
     const scroller = doc.scrollingElement ?? doc.documentElement;
+    const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+    const atTop = scroller.scrollTop <= 0 && event.deltaY < 0;
+    const atBottom = scroller.scrollTop >= maxScroll - 1 && event.deltaY > 0;
+    // Keep the page fixed while the editor still has content to scroll, but
+    // let a wheel at either boundary move the page so the editor's first/last
+    // lines and the sections below remain reachable without leaving edit mode.
+    if (atTop || atBottom) {
+      window.scrollBy(0, event.deltaY);
+      return;
+    }
     scroller.scrollTop += event.deltaY;
   };
 
