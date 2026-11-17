@@ -576,7 +576,7 @@ export function getTinymceBaseConfig(page: string): object {
         });
         editor.on('init', () => {
           const bindColorGlyph = (label: string, swatchClass: string): void => {
-            const splitButton = [...document.querySelectorAll<HTMLElement>('.tox-split-button')]
+            const splitButton = Array.from(document.querySelectorAll<HTMLElement>('.tox-split-button'))
               .find(button => button.getAttribute('aria-label')?.startsWith(label));
             const swatch = splitButton?.querySelector<SVGPathElement>(`.${swatchClass}`);
             const glyph = splitButton?.querySelector<SVGGElement>('.method-lucide-color-glyph');
