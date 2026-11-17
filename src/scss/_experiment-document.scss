@@ -732,19 +732,21 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 .experiment-doc-meta-row {
-  align-items: flex-end;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.7rem;
+  align-items: end;
+  display: grid;
+  gap: 0.5rem 1rem;
+  grid-template-columns: 3fr 2fr 2fr 2fr;
   margin-top: 0.55rem;
   padding-left: 0;
 }
 
 .experiment-doc-filter {
   align-items: center;
-  display: flex;
+  display: grid;
   gap: 0.35rem;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
   margin: 0;
+  min-width: 0;
 }
 
 .experiment-doc-filter label {
@@ -763,8 +765,9 @@ body:has(#experimentDocument) #entityToolbar {
   color: var(--mediumstrong);
   font-size: 0.85rem;
   height: 32px;
-  max-width: 190px;
+  min-width: 0;
   padding: 0.25rem 0.45rem;
+  width: 100%;
 }
 
 .experiment-doc-filter select:focus,
@@ -823,6 +826,10 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 @media (max-width: 991.98px) {
+  .experiment-doc-meta-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .experiment-doc-title-row {
     align-items: flex-start;
   }
@@ -850,11 +857,13 @@ body:has(#experimentDocument) #entityToolbar {
     min-height: 29px;
   }
 
-  .experiment-doc-meta-row {
-    padding-left: 0;
-  }
-
   .experiment-doc-actions {
     margin-left: 0;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .experiment-doc-meta-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
