@@ -14,6 +14,43 @@
     {% else %}
       <span class='experiment-doc-id'>#{{ Entity.id }}</span>
     {% endif %}
+    <div class='experiment-doc-actions'>
+      {% if not Entity.isReadOnly and not documentReadOnly %}
+        <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-state='saved' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Unsaved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
+        <button type='button' id='documentRetry' class='btn btn-sm btn-danger-ghost' hidden>{{ 'Retry'|trans }}</button>
+      {% endif %}
+      {% if canShareExperiment %}
+        <button type='button' class='btn btn-ghost hub-project-archive-action hub-project-manage-sharing' data-action='toggle-modal' data-target='experimentShareModal'>
+          <svg class='hub-project-share-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg><span>{{ 'Sharing'|trans }}</span>
+        </button>
+      {% endif %}
+      <div class='dropdown'>
+        <button type='button' class='experiment-doc-more' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'More options'|trans }}'>
+          <svg class='experiment-doc-more-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis'></use></svg>
+        </button>
+        <div class='dropdown-menu dropdown-menu-right'>
+          <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentPdfExportModal'><i class='fas fa-file-pdf fa-fw'></i> {{ 'Export PDF'|trans }}</button>
+          <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentDetailsModal'><i class='fas fa-circle-info fa-fw'></i> {{ 'Details'|trans }}</button>
+          <a class='dropdown-item' href='revisions.php?type=experiments&amp;item_id={{ Entity.id }}'><i class='fas fa-history fa-fw'></i> {{ 'See revisions'|trans }}</a>
+          <a class='dropdown-item' href='?id={{ Entity.id }}&amp;mode=changelog'><i class='fas fa-list fa-fw'></i> {{ 'See changelog'|trans }}</a>
+          {% if App.Users.isAdmin and Entity.entityData.state == 1 %}
+            <div class='dropdown-divider'></div>
+            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='ownerModal'><i class='fas fa-people-arrows fa-fw'></i> {{ 'Transfer ownership'|trans }}</button>
+          {% endif %}
+          {% if canAdminister %}
+            <div class='dropdown-divider'></div>
+            <button type='button' class='dropdown-item' data-action='do-requestable-action' data-target='lock'><i class='fas fa-lock fa-fw'></i> {{ Entity.entityData.locked ? 'Unlock'|trans : 'Lock'|trans }}</button>
+            {% if Entity.entityData.state == enum('Elabftw\\Enums\\State').Normal.value %}
+              <button type='button' class='dropdown-item hover-warning' data-action='do-requestable-action' data-target='archive'><i class='fas fa-box-archive fa-fw'></i> {{ 'Archive'|trans }}</button>
+            {% elseif Entity.entityData.state == enum('Elabftw\\Enums\\State').Archived.value %}
+              <button type='button' class='dropdown-item hover-warning' data-action='do-requestable-action' data-target='unarchive'><i class='fas fa-box-archive fa-fw'></i> {{ 'Unarchive'|trans }}</button>
+            {% endif %}
+            <div class='dropdown-divider'></div>
+            <button type='button' class='dropdown-item hover-danger' data-action='toggle-modal' data-target='deleteSelectedEntitiesModal'><i class='fas fa-trash-alt fa-fw'></i> {{ 'Delete'|trans }}</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
   </div>
   <div class='experiment-doc-meta-row'>
     {% if showDocumentTitle|default(false) %}
@@ -48,43 +85,6 @@
         <input id='date_input' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='date' type='date' value='{{ Entity.entityData.date|date('Y-m-d') }}' />
       </div>
     {% endif %}
-    <div class='experiment-doc-actions'>
-      {% if not Entity.isReadOnly and not documentReadOnly %}
-        <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-state='saved' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Unsaved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
-        <button type='button' id='documentRetry' class='btn btn-sm btn-danger-ghost' hidden>{{ 'Retry'|trans }}</button>
-      {% endif %}
-      {% if canShareExperiment %}
-        <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='toggle-modal' data-target='experimentShareModal'>
-          <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg><span>{{ 'Sharing'|trans }}</span>
-        </button>
-      {% endif %}
-      <div class='dropdown'>
-        <button type='button' class='btn btn-transparent' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'>
-          <svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis'></use></svg>
-        </button>
-        <div class='dropdown-menu dropdown-menu-right'>
-          <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentPdfExportModal'><i class='fas fa-file-pdf fa-fw'></i> {{ 'Export PDF'|trans }}</button>
-          <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentDetailsModal'><i class='fas fa-circle-info fa-fw'></i> {{ 'Details'|trans }}</button>
-          <a class='dropdown-item' href='revisions.php?type=experiments&amp;item_id={{ Entity.id }}'><i class='fas fa-history fa-fw'></i> {{ 'See revisions'|trans }}</a>
-          <a class='dropdown-item' href='?id={{ Entity.id }}&amp;mode=changelog'><i class='fas fa-list fa-fw'></i> {{ 'See changelog'|trans }}</a>
-          {% if App.Users.isAdmin and Entity.entityData.state == 1 %}
-            <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='ownerModal'><i class='fas fa-people-arrows fa-fw'></i> {{ 'Transfer ownership'|trans }}</button>
-          {% endif %}
-          {% if canAdminister %}
-            <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item' data-action='do-requestable-action' data-target='lock'><i class='fas fa-lock fa-fw'></i> {{ Entity.entityData.locked ? 'Unlock'|trans : 'Lock'|trans }}</button>
-            {% if Entity.entityData.state == enum('Elabftw\\Enums\\State').Normal.value %}
-              <button type='button' class='dropdown-item hover-warning' data-action='do-requestable-action' data-target='archive'><i class='fas fa-box-archive fa-fw'></i> {{ 'Archive'|trans }}</button>
-            {% elseif Entity.entityData.state == enum('Elabftw\\Enums\\State').Archived.value %}
-              <button type='button' class='dropdown-item hover-warning' data-action='do-requestable-action' data-target='unarchive'><i class='fas fa-box-archive fa-fw'></i> {{ 'Unarchive'|trans }}</button>
-            {% endif %}
-            <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item hover-danger' data-action='toggle-modal' data-target='deleteSelectedEntitiesModal'><i class='fas fa-trash-alt fa-fw'></i> {{ 'Delete'|trans }}</button>
-          {% endif %}
-        </div>
-      </div>
-    </div>
   </div>
 </div>
 

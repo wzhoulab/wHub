@@ -649,15 +649,20 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-doc-title-row {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   min-width: 0;
+  position: relative;
 }
 
 .experiment-doc-title-row .experiment-doc-back {
+  border-radius: 0;
   color: var(--medium);
   flex: 0 0 auto;
+  font-size: 0.85rem;
   height: 29px;
   position: relative;
+  text-decoration: none !important;
   width: 17px;
 
   /* Keep a 34px hit target without overlapping the title. */
@@ -692,6 +697,7 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-doc-title #documentTitle {
   color: var(--mediumstrong);
   font-weight: 600;
+  max-width: calc(100% - 190px);
   overflow-wrap: anywhere;
   padding: 0 !important;
 }
@@ -773,6 +779,47 @@ body:has(#experimentDocument) #entityToolbar {
   display: flex;
   gap: 0.35rem;
   margin-left: auto;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.experiment-doc-actions .hub-project-manage-sharing {
+  margin-left: 0;
+}
+
+/* More actions: only three vertical dots, no button chrome. */
+.experiment-doc-more {
+  align-items: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--medium);
+  display: inline-flex;
+  height: 29px;
+  justify-content: center;
+  padding: 0;
+  width: 24px;
+
+  &:hover {
+    background: none;
+    color: var(--hub-sidebar-bg);
+  }
+
+  &:focus-visible {
+    background: none;
+    color: var(--hub-sidebar-bg);
+    outline: 2px solid var(--hub-sidebar-bg);
+    outline-offset: 2px;
+  }
+}
+
+.experiment-doc-more-icon {
+  height: 20px;
+  transform: rotate(90deg);
+  width: 20px;
 }
 
 @media (max-width: 991.98px) {
@@ -780,11 +827,25 @@ body:has(#experimentDocument) #entityToolbar {
     align-items: flex-start;
   }
 
+  .experiment-doc-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+    margin-top: 0.35rem;
+    position: static;
+    transform: none;
+  }
+
+  .experiment-doc-title #documentTitle {
+    max-width: none;
+  }
+
   .experiment-doc-title-row .experiment-doc-back {
     margin-top: 0.15rem;
   }
 
   .experiment-doc-title {
+    flex: 1 1 0;
     height: auto;
     min-height: 29px;
   }
