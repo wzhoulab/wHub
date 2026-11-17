@@ -329,7 +329,7 @@ export function getTinymceBaseConfig(page: string): object {
   }
   const bodyArea = document.getElementById('body_area') as HTMLTextAreaElement | null;
   const minHeight = isExperimentEditor
-    ? Math.max(680, Math.round(window.innerHeight * 0.78))
+    ? Math.max(820, Math.round(window.innerHeight * 0.95))
     : (page === 'edit' && !bodyArea?.value.trim() ? 500 : 100);
 
   return {
