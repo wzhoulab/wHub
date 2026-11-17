@@ -638,12 +638,13 @@ body:has(#experimentDocument) #entityToolbar {
 
 /* Stage 4J: two-row Experiment record header. */
 .experiment-document-page #experimentDocumentToolbar {
-  border-bottom: 1px solid var(--firstlevel);
+  border-bottom: 0;
   display: block;
   margin-bottom: 1.2rem;
   min-height: 0;
   padding: 0 0 0.55rem;
-  position: static !important;
+  position: relative !important;
+  z-index: 100;
 }
 
 .experiment-doc-title-row {
@@ -743,8 +744,8 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-doc-filter {
   align-items: center;
   display: grid;
-  gap: 0.35rem;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.25rem;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
   margin: 0;
   min-width: 0;
 }
@@ -753,7 +754,9 @@ body:has(#experimentDocument) #entityToolbar {
   color: var(--medium);
   font-size: 0.85rem;
   font-weight: 600;
+  justify-self: end;
   margin: 0;
+  text-align: right;
   white-space: nowrap;
 }
 
@@ -786,7 +789,11 @@ body:has(#experimentDocument) #entityToolbar {
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 1;
+  z-index: 110;
+}
+
+.experiment-doc-actions .dropdown-menu {
+  z-index: 1050;
 }
 
 .experiment-doc-actions .hub-project-manage-sharing {
@@ -811,11 +818,11 @@ body:has(#experimentDocument) #entityToolbar {
     color: var(--hub-sidebar-bg);
   }
 
+  &:focus,
   &:focus-visible {
     background: none;
     color: var(--hub-sidebar-bg);
-    outline: 2px solid var(--hub-sidebar-bg);
-    outline-offset: 2px;
+    outline: 0;
   }
 }
 
