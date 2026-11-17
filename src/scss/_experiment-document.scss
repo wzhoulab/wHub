@@ -308,11 +308,25 @@ body:has(#experimentDocument) #entityToolbar {
   overflow: hidden;
 }
 
+.experiment-document-page .tox-editor-container,
+.experiment-document-page .tox-editor-header {
+  border-radius: 7px 7px 0 0;
+}
+
 .experiment-document-page .tox-editor-header {
   background: var(--superlight);
   border-bottom: 1px solid var(--firstlevel);
   padding: 0.15rem 0.3rem;
   position: static !important;
+}
+
+.experiment-document-page .tox-edit-area {
+  border-radius: 0 0 7px 7px;
+  overflow: hidden;
+}
+
+.experiment-document-page .tox-edit-area iframe {
+  border-radius: inherit;
 }
 
 /* While the caret is in the editor, lock the page and keep the toolbar
