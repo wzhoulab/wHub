@@ -155,13 +155,7 @@
     <h3 id='experimentResultsTitle' class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>
     <div class='experiment-results-actions'>
       <button type='button' class='btn btn-ghost btn-sm' data-action='toggle-experiment-upload'>{{ 'Upload files'|trans }}</button>
-      <div class='dropdown'>
-        <button type='button' class='btn btn-ghost btn-sm' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Link local'|trans }}</button>
-        <div class='dropdown-menu dropdown-menu-right'>
-          <button type='button' class='dropdown-item' data-action='link-local-file'><i class='fas fa-file fa-fw mr-1'></i>{{ 'Link file'|trans }}</button>
-          <button type='button' class='dropdown-item' data-action='link-local-folder'><i class='fas fa-folder fa-fw mr-1'></i>{{ 'Link folder'|trans }}</button>
-        </div>
-      </div>
+      <button type='button' class='btn btn-ghost btn-sm' data-action='link-local-folder'><i class='fas fa-folder fa-fw mr-1'></i>{{ 'Link folder'|trans }}</button>
     </div>
   </div>
   <p id='experimentAttachmentsEmpty' class='smallgray'>{{ 'No results or attachments yet. Upload a file or link a local reference when needed.'|trans }}</p>

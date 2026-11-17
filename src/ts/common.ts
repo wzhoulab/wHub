@@ -2797,7 +2797,6 @@ function setupLocalReferences(): void {
   };
 
   if (root.dataset.editable === '1') {
-    on('link-local-file', () => { void createLink('file'); });
     on('link-local-folder', () => { void createLink('folder'); });
   }
 

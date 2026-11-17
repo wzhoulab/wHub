@@ -659,8 +659,26 @@ body:has(#experimentDocument) #entityToolbar {
 
 .experiment-local-ref-actions .btn,
 .experiment-upload-card > .dropdown .btn {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   color: var(--medium);
-  padding: 0.2rem 0.35rem;
+  display: inline-flex;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  width: 24px;
+
+  &:hover,
+  &:focus,
+  &:focus-visible {
+    background: none;
+    box-shadow: none;
+    color: var(--hub-sidebar-bg);
+    outline: 0;
+  }
 }
 
 .experiment-results-head {
