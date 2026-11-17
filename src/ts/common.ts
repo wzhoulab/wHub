@@ -2483,11 +2483,6 @@ function setupExperimentDocument(): void {
   });
 }
 
-if (document.getElementById('experimentDocument')) {
-  setupExperimentDocument();
-  setupLocalReferences();
-  setupAttachmentPreview();
-}
 
 
 // Stage 4J-02D: Upload files opens the native picker immediately; drag/drop
@@ -2688,9 +2683,22 @@ function setupLocalReferences(): void {
   };
   const refKey = (ref: LocalRef): string => ref.handleKey || `${entity.id}:${ref.id ?? ''}`;
   const findRef = (index: number): LocalRef | undefined => refs()[index];
+  let pickerActive = false;
+  const pickOnce = async (kind: 'file' | 'folder'): Promise<LocalHandle | null> => {
+    // A second click while the native picker is open makes the browser reject
+    // the second showDirectoryPicker() call; ignore it instead of showing an
+    // error while the first picker is still visible.
+    if (pickerActive) return null;
+    pickerActive = true;
+    try {
+      return await pickLocalHandle(kind);
+    } finally {
+      pickerActive = false;
+    }
+  };
   const createLink = async (kind: 'file' | 'folder'): Promise<void> => {
     try {
-      const handle = await pickLocalHandle(kind);
+      const handle = await pickOnce(kind);
       if (!handle) return;
       const id = (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
       const key = `${entity.id}:${id}`;
@@ -2828,7 +2836,7 @@ function setupLocalReferences(): void {
     const ref = findRef(index);
     if (!ref) return;
     try {
-      const handle = await pickLocalHandle(ref.kind === 'folder' ? 'folder' : 'file');
+      const handle = await pickOnce(ref.kind === 'folder' ? 'folder' : 'file');
       if (!handle) return;
       const key = ref.handleKey || `${entity.id}:${ref.id ?? Date.now()}`;
       await putLocalHandle(key, handle);
