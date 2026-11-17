@@ -597,3 +597,31 @@ body:has(#experimentDocument) #entityToolbar {
   min-height: 36px;
   padding: 0.42rem 0.6rem;
 }
+
+/* Stage 4J: match the accepted Method Edit rich-text editor surface. */
+.experiment-document-page #main_section {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+
+.experiment-document-page #mainTextDiv {
+  max-width: none;
+}
+
+.experiment-document-page #entityBodyEditorDiv .tox-tinymce {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.experiment-document-page .tox-editor-header {
+  background: var(--white);
+  border-bottom: 1px solid var(--firstlevel);
+  padding: 0;
+}
+
+.experiment-document-page #entityBodyEditorDiv .tox-edit-area {
+  padding: 0;
+}

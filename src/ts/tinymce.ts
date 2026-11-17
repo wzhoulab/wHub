@@ -288,7 +288,7 @@ export function getTinymceBaseConfig(page: string): object {
     content_css: isDark ? ['/assets/tinymce_content_dark.min.css', '/assets/tinymce_content.min.css'] : ['/assets/tinymce_content.min.css'],
     // Prevent inserted images from overflowing the editor. See #5050.
     content_style: isExperimentEditor
-      ? 'html, body { overscroll-behavior: contain; } img { max-width: 100%; height: auto; }'
+      ? 'html, body { overscroll-behavior: contain; } body { padding: 2rem 2.5rem !important; } @media (max-width: 767.98px) { body { padding: 1rem !important; } } img { max-width: 100%; height: auto; }'
       : 'img { max-width: 100%; height: auto; }',
     emoticons_database_url: 'assets/tinymce_emojis.js',
     // remove the "Upgrade" button
