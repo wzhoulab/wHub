@@ -745,7 +745,7 @@ body:has(#experimentDocument) #entityToolbar {
   align-items: center;
   display: grid;
   gap: 0.25rem;
-  grid-template-columns: 4.25rem minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   margin: 0;
   min-width: 0;
 }
@@ -754,9 +754,9 @@ body:has(#experimentDocument) #entityToolbar {
   color: var(--medium);
   font-size: 0.85rem;
   font-weight: 600;
-  justify-self: end;
+  justify-self: start;
   margin: 0;
-  text-align: right;
+  text-align: left;
   white-space: nowrap;
 }
 
