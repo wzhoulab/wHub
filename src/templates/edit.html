@@ -11,11 +11,12 @@
   {% include 'experiments-tabs.html' %}
 {% endif %}
 {% if templateDocument|default(false) %}<div id='templateDocument' data-editable='1'></div>{% endif %}
-{% if experimentDocument|default(false) %}<div id='experimentDocument' data-editable='1'></div>{% include 'experiment-document-toolbar.html' %}{% endif %}
+{% if experimentDocument|default(false) %}<div id='experimentDocument' data-editable='1'></div>{% include 'experiment-document-toolbar.html' with {'showDocumentTitle': true} %}{% endif %}
 
 {% embed 'view-edit.html' %}
   {% block createnew %}
     {% if not experimentDocument|default(false) %}{% include 'catstat-view-edit.html' %}{% endif %}
+    {% if not experimentDocument|default(false) %}
     <div class='d-flex'>
       <div class='align-self-center flex-grow-1 mr-2'>
         {# CUSTOM ID #}
@@ -29,39 +30,6 @@
         </h1>
       </div>
     </div>
-    {% if experimentDocument|default(false) %}
-      <div class='experiment-project-row'>
-        <span>{{ 'Project'|trans }}</span>
-        {% if Entity.entityData.userid == App.Users.userid or App.Users.isAdmin %}
-          <select id='experimentProject' class='form-control' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='project_id'>
-            <option value=''>{{ 'No project'|trans }}</option>
-            {% for project in App.projectsArr %}<option value='{{ project.id }}' {{ Entity.entityData.project_id == project.id ? 'selected' }}>{{ project.name }}</option>{% endfor %}
-            {% if currentProject and currentProject.state == 2 %}<option value='{{ currentProject.id }}' selected>{{ currentProject.name }} ({{ 'Archived'|trans }})</option>{% endif %}
-          </select>
-        {% else %}
-          <strong>{{ currentProject.name|default('—') }}</strong>
-        {% endif %}
-      </div>
-      <div class='experiment-fields-row'>
-        <label class='experiment-field' for='experimentCategory'>
-          <span>{{ 'Category'|trans }}</span>
-          <select id='experimentCategory' class='form-control' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='category'>
-            <option value=''>{{ 'Uncategorized'|trans }}</option>
-            {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
-          </select>
-        </label>
-        <label class='experiment-field' for='experimentStatus'>
-          <span>{{ 'Status'|trans }}</span>
-          <select id='experimentStatus' class='form-control' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='status'>
-            <option value=''>{{ 'No status'|trans }}</option>
-            {% for status in statusArr|filter(s => s.is_current_team == 1) %}<option value='{{ status.id }}' {{ Entity.entityData.status == status.id ? 'selected' }}>{{ status.title }}</option>{% endfor %}
-          </select>
-        </label>
-        <label class='experiment-field' for='date_input'>
-          <span>{{ 'Started on'|trans }}</span>
-          <input id='date_input' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='date' type='date' value='{{ Entity.entityData.date|date('Y-m-d') }}' class='form-control' />
-        </label>
-      </div>
     {% endif %}
     {% if templateDocument|default(false) %}{% include 'template-document-actions.html' %}{% endif %}
   {% endblock %}
