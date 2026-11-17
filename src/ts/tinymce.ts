@@ -265,14 +265,25 @@ function setupExperimentEditorScroll(editor: Editor): void {
     const maxScroll = scroller.scrollHeight - scroller.clientHeight;
     const atTop = scroller.scrollTop <= 0 && event.deltaY < 0;
     const atBottom = scroller.scrollTop >= maxScroll - 1 && event.deltaY > 0;
-    // Keep the page fixed while the editor still has content to scroll, but
-    // let a wheel at either boundary move the page so the editor's first/last
-    // lines and the sections below remain reachable without leaving edit mode.
-    if (atTop || atBottom) {
+    // Upward overflow at the top reveals the editor's first lines without
+    // leaving edit mode. Downward overflow at the bottom may move the page
+    // only far enough to show the next section's border/title, never its
+    // table/toolbar.
+    if (atTop) {
       window.scrollBy(0, event.deltaY);
       return;
     }
-    scroller.scrollTop += event.deltaY;
+    if (atBottom) {
+      const editorRect = editorRoot.getBoundingClientRect();
+      const editorBottom = window.scrollY + editorRect.bottom;
+      const maxPageY = Math.max(0, Math.round(editorBottom - (window.innerHeight - 110)));
+      const remaining = maxPageY - window.scrollY;
+      if (remaining > 0) {
+        window.scrollBy(0, Math.min(event.deltaY, remaining));
+      }
+      return;
+    }
+    scroller.scrollTop = Math.max(0, scroller.scrollTop + event.deltaY);
   };
 
   // A click/tap inside the editor starts editing; hovering alone does not.
