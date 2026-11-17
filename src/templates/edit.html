@@ -125,7 +125,7 @@
   {% endif %}
 </section>
 
-<hr>
+{% if not experimentDocument|default(false) %}<hr>{% endif %}
 {% if not experimentDocument|default(false) %}
 {# EXTRA FIELDS #}
 {% include('field-builder-modal.html') %}

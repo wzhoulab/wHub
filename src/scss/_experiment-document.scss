@@ -356,15 +356,6 @@ body:has(#experimentDocument) #entityToolbar {
   padding: 1rem 1.1rem;
 }
 
-/* Spreadsheet is an open functional area: no divider/card between it and the
-   document editor, and its title/actions share one row. */
-.experiment-document-page .experiment-doc-section--spreadsheet {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  margin-top: 0.75rem;
-  padding: 0;
-}
 
 .experiment-doc-section-head {
   align-items: center;
