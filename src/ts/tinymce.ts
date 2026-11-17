@@ -291,12 +291,21 @@ function setupExperimentEditorScroll(editor: Editor): void {
   doc.addEventListener('mousedown', () => setEditing(true), true);
   doc.addEventListener('keydown', () => setEditing(true), true);
 
+  // TinyMCE renders menus/dialogs/tooltips in body-level portals. They are
+  // editor UI even though they are outside editorRoot.
+  const isEditorUi = (target: EventTarget | null): boolean => {
+    if (!(target instanceof Node)) return false;
+    if (editorRoot.contains(target)) return true;
+    const element = target instanceof Element ? target : target.parentElement;
+    return element?.closest('.tox-tinymce-aux, .tox-menu, .tox-collection, .tox-dialog, .tox-pop, .tox-silver-sink') !== null;
+  };
+
   // Clicking/focusing outside the editor leaves editing mode.
   document.addEventListener('mousedown', (event) => {
-    if (!editorRoot.contains(event.target as Node)) setEditing(false);
+    if (!isEditorUi(event.target)) setEditing(false);
   }, true);
   document.addEventListener('focusin', (event) => {
-    if (!editorRoot.contains(event.target as Node)) setEditing(false);
+    if (!isEditorUi(event.target)) setEditing(false);
   }, true);
 
   // Wheel inside the iframe doesn't bubble to the parent document.
