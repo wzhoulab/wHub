@@ -142,7 +142,7 @@
 {% endif %}
 
 {% if experimentDocument|default(false) %}
-  <section class='experiment-doc-section' aria-labelledby='experimentSpreadsheetTitle'>
+  <section class='experiment-doc-section experiment-doc-section--spreadsheet' aria-labelledby='experimentSpreadsheetTitle'>
 {% endif %}
 {% include 'spreadsheet-editor.html' %}
 {% if experimentDocument|default(false) %}</section>{% endif %}
