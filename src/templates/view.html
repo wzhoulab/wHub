@@ -172,22 +172,10 @@
 {% endif %}
 </section>
 
-{% if experimentDocument|default(false) %}<section class='experiment-doc-section' aria-labelledby='experimentResultsTitle'><h3 id='experimentResultsTitle' class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>{% endif %}
+{% if experimentDocument|default(false) %}<section id='experimentResultsSection' class='experiment-doc-section' aria-labelledby='experimentResultsTitle'><h3 id='experimentResultsTitle' class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>{% endif %}
 {% include 'uploads.html' %}
-  {% set editable = '0' %}
   {% include 'experiment-preview-modal.html' %}
-  <div id='experimentLocalRefs' class='experiment-local-refs' data-metadata='{{ Entity.entityData.metadata|default('')|e('html_attr') }}' data-editable='0'>
-    <h4>{{ 'Local file references'|trans }}</h4>
-    <div id='experimentLocalRefList' class='experiment-local-ref-list'></div>
-    {% if editable == '1' %}
-      <form id='experimentLocalRefForm' class='d-flex flex-wrap align-items-end mt-2' data-action='add-local-reference'>
-        <label class='mr-2 mb-0'><span class='sr-only'>{{ 'Reference name'|trans }}</span><input name='ref_name' class='form-control form-control-sm' placeholder='{{ 'Name (optional)'|trans }}' /></label>
-        <label class='mr-2 mb-0'><span class='sr-only'>{{ 'Local path'|trans }}</span><input name='ref_path' class='form-control form-control-sm' placeholder='C:\path\to\file' required /></label>
-        <label class='mr-2 mb-0'><span class='sr-only'>{{ 'Type'|trans }}</span><select name='ref_kind' class='form-control form-control-sm'><option value='file'>{{ 'File'|trans }}</option><option value='folder'>{{ 'Folder'|trans }}</option></select></label>
-        <button type='submit' class='btn btn-ghost btn-sm'>{{ 'Add reference'|trans }}</button>
-      </form>
-    {% endif %}
-  </div>
+  <div id='experimentLocalRefs' class='experiment-local-refs d-none' data-metadata='{{ Entity.entityData.metadata|default('')|e('html_attr') }}' data-editable='0'></div>
 {% if experimentDocument|default(false) %}</section>{% endif %}
 
 {% if not experimentDocument|default(false) %}{% include 'steps-view.html' %}{% endif %}

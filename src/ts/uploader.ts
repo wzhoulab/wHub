@@ -32,7 +32,9 @@ export class Uploader
         // once all files are uploaded
         this.on('queuecomplete', function() {
           if (this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0) {
-            reloadElements(['uploadsDiv']);
+            void reloadElements(['uploadsDiv']).then(() => {
+              document.dispatchEvent(new Event('experiment-attachments-changed'));
+            });
           }
         });
       },

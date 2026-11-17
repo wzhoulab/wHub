@@ -2489,25 +2489,152 @@ if (document.getElementById('experimentDocument')) {
   setupAttachmentPreview();
 }
 
+
+// Stage 4J-02D: Upload files opens the native picker immediately; drag/drop
+// uses the existing Dropzone on the whole Results section. Local file/folder
+// links keep only a browser handle + display metadata, never file bytes.
+type LocalHandle = {
+  kind: 'file' | 'directory';
+  name: string;
+  getFile?: () => Promise<File>;
+  queryPermission?: (descriptor: { mode: 'read' }) => Promise<PermissionState>;
+  requestPermission?: (descriptor: { mode: 'read' }) => Promise<PermissionState>;
+};
+
+type LocalFsWindow = Window & {
+  showOpenFilePicker?: (options?: { multiple?: boolean }) => Promise<LocalHandle[]>;
+  showDirectoryPicker?: () => Promise<LocalHandle>;
+};
+
+type LocalRef = {
+  id?: string;
+  name?: string;
+  path?: string;
+  kind?: 'file' | 'folder';
+  handleKey?: string;
+};
+
+const localRefDbName = 'wzhoulab-local-refs';
+const localRefStore = 'handles';
+
+function openLocalRefDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(localRefDbName, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(localRefStore)) {
+        request.result.createObjectStore(localRefStore);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function putLocalHandle(key: string, handle: LocalHandle): Promise<void> {
+  const db = await openLocalRefDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(localRefStore, 'readwrite');
+    tx.objectStore(localRefStore).put(handle, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}
+
+async function getLocalHandle(key: string): Promise<LocalHandle | null> {
+  try {
+    const db = await openLocalRefDb();
+    const handle = await new Promise<LocalHandle | null>((resolve, reject) => {
+      const tx = db.transaction(localRefStore, 'readonly');
+      const req = tx.objectStore(localRefStore).get(key);
+      req.onsuccess = () => resolve((req.result as LocalHandle | undefined) ?? null);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return handle;
+  } catch {
+    return null;
+  }
+}
+
+async function deleteLocalHandle(key: string): Promise<void> {
+  try {
+    const db = await openLocalRefDb();
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(localRefStore, 'readwrite');
+      tx.objectStore(localRefStore).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+    db.close();
+  } catch {
+    // Metadata removal still proceeds if IndexedDB is unavailable.
+  }
+}
+
+async function pickLocalHandle(kind: 'file' | 'folder'): Promise<LocalHandle | null> {
+  const fsWindow = window as LocalFsWindow;
+  if (kind === 'file') {
+    if (!fsWindow.showOpenFilePicker) throw new Error('unsupported');
+    const [handle] = await fsWindow.showOpenFilePicker({ multiple: false });
+    return handle ?? null;
+  }
+  if (!fsWindow.showDirectoryPicker) throw new Error('unsupported');
+  return fsWindow.showDirectoryPicker();
+}
+
 on('toggle-experiment-upload', () => {
-  const dropzone = document.querySelector<HTMLElement>('#uploadsDiv .dropzone');
-  if (dropzone) dropzone.hidden = !dropzone.hidden;
+  const dropzoneEl = document.getElementById('elabftw-dropzone') as (HTMLElement & { dropzone?: { hiddenFileInput?: HTMLInputElement } }) | null;
+  const input = dropzoneEl?.dropzone?.hiddenFileInput ?? dropzoneEl?.querySelector<HTMLInputElement>('input[type=file]');
+  input?.click();
 });
 
-on('toggle-experiment-ref-form', () => {
-  const form = document.getElementById('experimentLocalRefForm') as HTMLFormElement | null;
-  if (form) form.hidden = !form.hidden;
-});
+function setupExperimentUploadSurface(): void {
+  const section = document.getElementById('experimentResultsSection');
+  if (!section || document.getElementById('experimentLocalRefs')?.dataset.editable !== '1') return;
+  const initialDropzone = section.querySelector<HTMLElement>('#uploadsDiv .dropzone');
+  if (initialDropzone) {
+    initialDropzone.hidden = true;
+    const dropzoneCol = initialDropzone.closest<HTMLElement>('.col-md-4, .col-sm-6');
+    if (dropzoneCol) dropzoneCol.hidden = true;
+  }
+  const getDropzone = (): (HTMLElement & { dropzone?: { addFile?: (file: File) => void; processQueue?: () => void } }) | null =>
+    document.getElementById('elabftw-dropzone') as (HTMLElement & { dropzone?: { addFile?: (file: File) => void; processQueue?: () => void } }) | null;
+  const hasFiles = (event: DragEvent): boolean => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+  section.addEventListener('dragenter', (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    section.classList.add('is-drop-target');
+  });
+  section.addEventListener('dragover', (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    section.classList.add('is-drop-target');
+  });
+  section.addEventListener('dragleave', (event) => {
+    const related = event.relatedTarget;
+    if (related instanceof Node && section.contains(related)) return;
+    section.classList.remove('is-drop-target');
+  });
+  section.addEventListener('drop', (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    section.classList.remove('is-drop-target');
+    const dropzone = getDropzone()?.dropzone;
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    if (!dropzone?.addFile || files.length === 0) return;
+    files.forEach(file => dropzone.addFile?.(file));
+    dropzone.processQueue?.();
+  });
+}
 
 function setupAttachmentPreview(): void {
   const modal = document.getElementById('experimentAttachmentPreviewModal');
   const image = document.getElementById('experimentPreviewImage') as HTMLImageElement | null;
   const frame = document.getElementById('experimentPreviewFrame') as HTMLIFrameElement | null;
-  const uploads = document.getElementById('uploadsDiv');
-  if (!modal || !image || !frame || !uploads) return;
-  const initialDropzone = uploads.querySelector<HTMLElement>('.dropzone');
-  if (initialDropzone) initialDropzone.hidden = true;
-  uploads.addEventListener('click', (event: Event) => {
+  const section = document.getElementById('experimentResultsSection');
+  if (!modal || !image || !frame || !section) return;
+  section.addEventListener('click', (event: Event) => {
     const link = (event.target as HTMLElement | null)?.closest('a[href*="download.php"]') as HTMLAnchorElement | null;
     if (!link) return;
     const name = new URL(link.href, window.location.href).searchParams.get('name') || '';
@@ -2535,60 +2662,244 @@ function setupAttachmentPreview(): void {
 
 function setupLocalReferences(): void {
   const root = document.getElementById('experimentLocalRefs');
-  const list = document.getElementById('experimentLocalRefList');
-  if (!root || !list) return;
+  const section = document.getElementById('experimentResultsSection');
+  if (!root || !section) return;
+  const modal = document.getElementById('experimentLocalRefModal');
+  const selection = document.getElementById('experimentLocalRefSelection');
+  const error = document.getElementById('experimentLocalRefError');
+  const linkButton = document.getElementById('experimentLocalRefLink') as HTMLButtonElement | null;
+  let pending: { handle: LocalHandle; kind: 'file' | 'folder' } | null = null;
+
   const metadata = (): Record<string, unknown> => {
     try { return JSON.parse(root.dataset.metadata || '{}') as Record<string, unknown>; } catch { return {}; }
   };
-  const refs = (): Array<{ name: string; path: string; kind: string }> => {
+  const refs = (): LocalRef[] => {
     const value = metadata().wzhoulab_local_refs;
-    return Array.isArray(value) ? value as Array<{ name: string; path: string; kind: string }> : [];
+    return Array.isArray(value) ? value as LocalRef[] : [];
   };
-  const render = (): void => {
-    list.replaceChildren();
-    refs().forEach(ref => {
-      const card = document.createElement('div');
-      card.className = 'experiment-local-ref';
-      const title = document.createElement('strong');
-      title.textContent = ref.name || ref.path.split(/[\\/]/).pop() || ref.path;
-      const kind = document.createElement('span');
-      kind.className = 'smallgray';
-      kind.textContent = ref.kind === 'folder' ? i18next.t('Folder') : i18next.t('File');
-      const path = document.createElement('code');
-      path.textContent = ref.path;
-      const copy = document.createElement('button');
-      copy.type = 'button';
-      copy.className = 'btn btn-ghost btn-sm mt-1';
-      copy.textContent = i18next.t('Copy path');
-      copy.addEventListener('click', () => {
-        if (navigator.clipboard) {
-          void navigator.clipboard.writeText(ref.path).then(() => notify.success());
-        } else {
-          notify.error('Clipboard unavailable');
-        }
-      });
-      card.append(title, kind, path, copy);
-      list.append(card);
-    });
+  const setError = (message: string): void => {
+    if (!error) return;
+    error.hidden = message === '';
+    error.textContent = message;
   };
-  on('add-local-reference', async (el: HTMLElement, event: Event): Promise<void> => {
-    event.preventDefault();
-    if (root.dataset.editable !== '1') return;
-    const form = el.closest('form') as HTMLFormElement | null;
-    if (!form) return;
-    const data = new FormData(form);
-    const path = String(data.get('ref_path') || '').trim();
-    if (!path) return;
+  const resetModal = (): void => {
+    pending = null;
+    if (selection) selection.textContent = 'No file or folder selected.';
+    if (linkButton) linkButton.disabled = true;
+    setError('');
+  };
+  const updateEmpty = (): void => {
+    const empty = document.getElementById('experimentAttachmentsEmpty');
+    if (!empty) return;
+    const hasUploads = document.querySelectorAll('#uploadsDiv .countable').length > 0;
+    empty.hidden = hasUploads || refs().length > 0;
+  };
+  const saveRefs = async (next: LocalRef[]): Promise<void> => {
     const meta = metadata();
-    const current = refs();
-    current.push({ name: String(data.get('ref_name') || '').trim(), path, kind: String(data.get('ref_kind') || 'file') });
-    meta.wzhoulab_local_refs = current;
+    meta.wzhoulab_local_refs = next;
     await ApiC.patch(`${entity.type}/${entity.id}`, { metadata: JSON.stringify(meta), notifOnSaved: 0 });
     root.dataset.metadata = JSON.stringify(meta);
-    form.reset();
+  };
+  const refKey = (ref: LocalRef): string => ref.handleKey || `${entity.id}:${ref.id ?? ''}`;
+  const findRef = (index: number): LocalRef | undefined => refs()[index];
+  const pick = async (kind: 'file' | 'folder'): Promise<void> => {
+    setError('');
+    try {
+      const handle = await pickLocalHandle(kind);
+      if (!handle) return;
+      pending = { handle, kind };
+      if (selection) selection.textContent = `${handle.name} · ${kind === 'folder' ? 'Folder' : 'File'}`;
+      if (linkButton) linkButton.disabled = false;
+    } catch (err) {
+      if ((err as { name?: string }).name === 'AbortError') return;
+      setError((err as Error).message === 'unsupported'
+        ? 'Linking local files requires a Chromium/Edge browser with File System Access support.'
+        : 'Could not open the local picker.');
+    }
+  };
+
+  const render = (): void => {
+    const uploads = document.getElementById('uploadsDiv');
+    if (!uploads) return;
+    uploads.querySelectorAll('.experiment-local-ref-item').forEach((node) => node.remove());
+    refs().forEach((ref, index) => {
+      const item = document.createElement('div');
+      item.className = 'col-md-4 col-sm-6 experiment-local-ref-item';
+      const card = document.createElement('div');
+      card.className = 'thumbnail box experiment-local-ref-card';
+      const icon = document.createElement('i');
+      icon.className = `fas ${ref.kind === 'folder' ? 'fa-folder' : 'fa-file'} fa-fw experiment-local-ref-icon`;
+      const body = document.createElement('div');
+      body.className = 'experiment-local-ref-body';
+      const name = document.createElement('strong');
+      name.textContent = ref.name || (ref.path || '').split(/[\\/]/).pop() || 'Local reference';
+      name.title = name.textContent;
+      const status = document.createElement('span');
+      status.className = 'experiment-local-ref-status';
+      status.textContent = ref.path && !ref.handleKey ? 'Legacy local reference' : 'Checking availability…';
+      body.append(name, status);
+      card.append(icon, body);
+
+      if (root.dataset.editable === '1') {
+        const actions = document.createElement('div');
+        actions.className = 'dropdown experiment-local-ref-actions';
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'btn btn-ghost btn-sm';
+        toggle.dataset.toggle = 'dropdown';
+        toggle.setAttribute('aria-haspopup', 'true');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Actions');
+        toggle.innerHTML = '<i class="fas fa-ellipsis-v fa-fw"></i>';
+        const menu = document.createElement('div');
+        menu.className = 'dropdown-menu dropdown-menu-right';
+        const addAction = (label: string, action: string): void => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'dropdown-item';
+          button.dataset.action = action;
+          button.dataset.refIndex = String(index);
+          button.textContent = label;
+          menu.append(button);
+        };
+        if (ref.kind === 'file' && ref.handleKey) addAction('Open', 'open-local-ref');
+        if (ref.handleKey) addAction('Reconnect', 'reconnect-local-ref');
+        addAction('Remove link', 'remove-local-ref');
+        actions.append(toggle, menu);
+        card.append(actions);
+      }
+      item.append(card);
+      uploads.append(item);
+
+      const suffix = ref.kind === 'folder' ? 'folder' : 'file';
+      if (ref.path && !ref.handleKey) {
+        status.textContent = 'Legacy local reference';
+        return;
+      }
+      if (!ref.handleKey) {
+        status.textContent = `Local ${suffix} · Unavailable on this device`;
+        return;
+      }
+      void getLocalHandle(refKey(ref)).then(async (handle) => {
+        if (!handle) {
+          status.textContent = `Local ${suffix} · Unavailable on this device`;
+          return;
+        }
+        let permission: PermissionState;
+        try {
+          permission = handle.queryPermission ? await handle.queryPermission({ mode: 'read' }) : 'granted';
+        } catch {
+          permission = 'denied';
+        }
+        if (permission === 'granted') {
+          status.textContent = `Local ${suffix} · Linked on this device`;
+        } else if (permission === 'prompt') {
+          status.textContent = `Local ${suffix} · Permission needed`;
+        } else {
+          status.textContent = `Local ${suffix} · Unavailable · Reconnect`;
+        }
+      });
+    });
+    updateEmpty();
+  };
+
+  if (root.dataset.editable === '1') {
+    on('open-experiment-local-ref', () => {
+      resetModal();
+      showModal('#experimentLocalRefModal');
+    });
+    on('browse-local-ref-file', () => { void pick('file'); });
+    on('browse-local-ref-folder', () => { void pick('folder'); });
+    on('link-local-reference', async (el: HTMLElement, event: Event) => {
+      event.preventDefault();
+      if (!pending) return;
+      const id = (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const key = `${entity.id}:${id}`;
+      try {
+        await putLocalHandle(key, pending.handle);
+        await saveRefs([...refs(), { id, name: pending.handle.name, kind: pending.kind, handleKey: key }]);
+        if (modal) ($('#experimentLocalRefModal') as JQuery).modal('hide');
+        render();
+      } catch {
+        await deleteLocalHandle(key);
+        setError('Could not save the local link on this device.');
+      }
+    });
+    if (modal) {
+      $(modal).on('hidden.bs.modal', resetModal);
+    }
+  }
+
+  on('open-local-ref', async (el: HTMLElement) => {
+    const ref = findRef(Number(el.dataset.refIndex));
+    if (!ref || ref.kind === 'folder' || !ref.handleKey) return;
+    const handle = await getLocalHandle(refKey(ref));
+    if (!handle?.getFile) {
+      notify.error('This local file is unavailable. Reconnect it from this device.');
+      return;
+    }
+    try {
+      const permission = handle.requestPermission ? await handle.requestPermission({ mode: 'read' }) : 'granted';
+      if (permission !== 'granted') {
+        notify.error('Permission to open this local file was not granted.');
+        return;
+      }
+      const file = await handle.getFile();
+      const url = URL.createObjectURL(file);
+      window.open(url, '_blank', 'noopener');
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      notify.error('Could not open this local file.');
+    }
+  });
+
+  on('reconnect-local-ref', async (el: HTMLElement) => {
+    const index = Number(el.dataset.refIndex);
+    const ref = findRef(index);
+    if (!ref) return;
+    try {
+      const handle = await pickLocalHandle(ref.kind === 'folder' ? 'folder' : 'file');
+      if (!handle) return;
+      const key = ref.handleKey || `${entity.id}:${ref.id ?? Date.now()}`;
+      await putLocalHandle(key, handle);
+      const next = refs();
+      next[index] = { ...ref, name: handle.name, handleKey: key, kind: ref.kind === 'folder' ? 'folder' : 'file' };
+      await saveRefs(next);
+      render();
+    } catch (err) {
+      if ((err as { name?: string }).name !== 'AbortError') {
+        notify.error((err as Error).message === 'unsupported'
+          ? 'Linking local files requires a Chromium/Edge browser with File System Access support.'
+          : 'Could not reconnect this local reference.');
+      }
+    }
+  });
+
+  on('remove-local-ref', async (el: HTMLElement) => {
+    const index = Number(el.dataset.refIndex);
+    const ref = findRef(index);
+    if (!ref || !window.confirm(i18next.t('generic-delete-warning'))) return;
+    if (ref.handleKey) await deleteLocalHandle(ref.handleKey);
+    const next = refs();
+    next.splice(index, 1);
+    await saveRefs(next);
     render();
   });
+
+  document.addEventListener('experiment-attachments-changed', () => { render(); });
+  const uploads = document.getElementById('uploadsDiv');
+  if (uploads) {
+    new MutationObserver(() => {
+      if (uploads.querySelectorAll('.experiment-local-ref-item').length !== refs().length) render();
+      else updateEmpty();
+    }).observe(uploads, { childList: true });
+  }
   render();
-  const empty = document.getElementById('experimentAttachmentsEmpty');
-  if (empty) empty.hidden = refs().length > 0 || document.querySelectorAll('#uploadsDiv .countable').length > 0;
+}
+
+if (document.getElementById('experimentDocument')) {
+  setupExperimentDocument();
+  setupLocalReferences();
+  setupAttachmentPreview();
+  setupExperimentUploadSurface();
 }

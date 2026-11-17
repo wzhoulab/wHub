@@ -7332,3 +7332,27 @@ msgstr "實驗記錄本"
 #: Stage 4I SOP viewer action
 msgid "Open PDF in new tab"
 msgstr "在新分頁開啟 PDF"
+
+#: src/templates/experiment-local-ref-modal.html
+msgid "Link a file or folder already on this device. No file contents are uploaded, and other devices cannot open this link."
+msgstr "連結此裝置上已有的檔案或資料夾。不會上傳檔案內容，其他裝置也無法開啟此連結。"
+
+#: src/templates/experiment-local-ref-modal.html
+msgid "Browse file"
+msgstr "瀏覽檔案"
+
+#: src/templates/experiment-local-ref-modal.html
+msgid "Browse folder"
+msgstr "瀏覽資料夾"
+
+#: src/templates/experiment-local-ref-modal.html
+msgid "No file or folder selected."
+msgstr "尚未選擇檔案或資料夾。"
+
+#: src/templates/experiment-local-ref-modal.html
+msgid "Link"
+msgstr "連結"
+
+#: src/templates/experiment-local-ref-modal.html
+msgid "Link local file / folder"
+msgstr "連結本機檔案 / 資料夾"

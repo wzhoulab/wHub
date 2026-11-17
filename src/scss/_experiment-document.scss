@@ -432,44 +432,6 @@ body:has(#experimentDocument) #entityToolbar {
   border-radius: 6px;
 }
 
-.experiment-local-refs {
-  border-top: 1px solid var(--firstlevel);
-  margin-top: 0.9rem;
-  padding-top: 0.8rem;
-}
-
-.experiment-local-refs h4 {
-  color: var(--mediumstrong);
-  font-size: 0.95rem;
-  margin-bottom: 0.4rem;
-}
-
-.experiment-local-ref-list {
-  display: grid;
-  gap: 0.45rem;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-}
-
-.experiment-local-ref {
-  background: var(--superlight);
-  border: 1px solid var(--firstlevel);
-  border-radius: 6px;
-  padding: 0.45rem 0.55rem;
-}
-
-.experiment-local-ref strong {
-  color: var(--mediumstrong);
-  display: block;
-  font-size: 0.85rem;
-}
-
-.experiment-local-ref code {
-  color: var(--medium);
-  display: block;
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 575.98px) {
   .experiment-document-page #main_section {
     padding: 0.75rem;
@@ -506,10 +468,6 @@ body:has(#experimentDocument) #entityToolbar {
   max-width: 940px;
   min-height: 320px;
   padding: 2rem;
-}
-
-.experiment-local-refs .form-control {
-  min-width: 180px;
 }
 
 .experiment-document-page #spreadsheetEditorDiv {
@@ -596,6 +554,76 @@ body:has(#experimentDocument) #entityToolbar {
   .experiment-document-page .experiment-fields-row {
     grid-template-columns: 1fr;
   }
+}
+
+.experiment-document-page #experimentResultsSection.is-drop-target {
+  background: var(--hub-scope-active-bg);
+  outline: 2px dashed var(--hub-sidebar-bg);
+  outline-offset: 4px;
+}
+
+.experiment-document-page #uploadsDiv > .experiment-local-ref-item {
+  max-width: none;
+  padding: 0;
+  width: auto;
+}
+
+.experiment-local-ref-card {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.6rem;
+  min-height: 92px;
+  position: relative;
+}
+
+.experiment-local-ref-icon {
+  color: var(--hub-sidebar-bg);
+  flex: 0 0 auto;
+  font-size: 1.6rem;
+  margin-top: 0.1rem;
+}
+
+.experiment-local-ref-body {
+  min-width: 0;
+  padding-right: 1.6rem;
+}
+
+.experiment-local-ref-body strong {
+  color: var(--mediumstrong);
+  display: block;
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.experiment-local-ref-status {
+  color: var(--medium);
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.experiment-local-ref-actions {
+  position: absolute;
+  right: 0.35rem;
+  top: 0.35rem;
+}
+
+.experiment-local-ref-actions .btn {
+  color: var(--medium);
+  padding: 0.2rem 0.35rem;
+}
+
+.experiment-local-ref-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.experiment-local-ref-selection {
+  color: var(--mediumstrong);
 }
 
 .experiment-results-head {
