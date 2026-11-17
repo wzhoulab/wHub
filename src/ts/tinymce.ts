@@ -237,6 +237,64 @@ const imagesUploadHandler = (blobInfo: TinyMCEBlobInfo) => new Promise((resolve,
   }
 });
 
+
+/**
+ * Stage 4J experiment editor scrolling:
+ * - hover (not editing): wheel scrolls the page;
+ * - caret in the editor: page stays fixed and the editor scrolls internally;
+ * - editing state also enables the sticky toolbar CSS.
+ */
+function setupExperimentEditorScroll(editor: Editor): void {
+  const editorRoot = editor.getContainer();
+  const doc = editor.getDoc();
+  let editing = false;
+
+  const setEditing = (value: boolean): void => {
+    editing = value;
+    document.body.classList.toggle('experiment-editor-editing', value);
+  };
+
+  const scrollPage = (event: WheelEvent): void => {
+    event.preventDefault();
+    window.scrollBy(event.deltaX, event.deltaY);
+  };
+
+  const scrollEditor = (event: WheelEvent): void => {
+    event.preventDefault();
+    const scroller = doc.scrollingElement ?? doc.documentElement;
+    scroller.scrollTop += event.deltaY;
+  };
+
+  // A click/tap inside the editor starts editing; hovering alone does not.
+  editorRoot.addEventListener('mousedown', () => setEditing(true), true);
+  doc.addEventListener('mousedown', () => setEditing(true), true);
+  doc.addEventListener('keydown', () => setEditing(true), true);
+
+  // Clicking/focusing outside the editor leaves editing mode.
+  document.addEventListener('mousedown', (event) => {
+    if (!editorRoot.contains(event.target as Node)) setEditing(false);
+  }, true);
+  document.addEventListener('focusin', (event) => {
+    if (!editorRoot.contains(event.target as Node)) setEditing(false);
+  }, true);
+
+  // Wheel inside the iframe doesn't bubble to the parent document.
+  doc.addEventListener('wheel', (event) => {
+    if (editing) scrollEditor(event);
+    else scrollPage(event);
+  }, { passive: false });
+
+  // Wheel over the toolbar/chrome of the editor.
+  editorRoot.addEventListener('wheel', (event) => {
+    if (event.target instanceof Node && doc.contains(event.target)) return;
+    if (editing) scrollEditor(event);
+    else scrollPage(event);
+  }, { passive: false });
+
+  // The body class is only needed while this editor is active.
+  window.addEventListener('pagehide', () => setEditing(false));
+}
+
 // options for tinymce to pass to tinymce.init()
 export function getTinymceBaseConfig(page: string): object {
   let plugins = 'accordion advlist anchor autolink autoresize table searchreplace code fullscreen insertdatetime charmap lists save image media link pagebreak codesample template mention visualblocks visualchars emoticons preview';
@@ -288,7 +346,7 @@ export function getTinymceBaseConfig(page: string): object {
     content_css: isDark ? ['/assets/tinymce_content_dark.min.css', '/assets/tinymce_content.min.css'] : ['/assets/tinymce_content.min.css'],
     // Prevent inserted images from overflowing the editor. See #5050.
     content_style: isExperimentEditor
-      ? 'html, body { overscroll-behavior: contain; } body { padding: 2rem 2.5rem !important; } @media (max-width: 767.98px) { body { padding: 1rem !important; } } img { max-width: 100%; height: auto; }'
+      ? 'body { padding: 2rem 2.5rem !important; } @media (max-width: 767.98px) { body { padding: 1rem !important; } } img { max-width: 100%; height: auto; }'
       : 'img { max-width: 100%; height: auto; }',
     emoticons_database_url: 'assets/tinymce_emojis.js',
     // remove the "Upgrade" button
@@ -428,6 +486,9 @@ export function getTinymceBaseConfig(page: string): object {
         // recalculate after the initial layout to avoid an oversized editor. See #7301.
         if (page === 'edit' && editor.plugins.autoresize) {
           window.requestAnimationFrame(() => editor.execCommand('mceAutoResize'));
+        }
+        if (isExperimentEditor) {
+          setupExperimentEditorScroll(editor);
         }
       });
       // Hook into the blur event - Finalize potential changes to images if user clicks outside of editor
@@ -612,7 +673,9 @@ export function getTinymceBaseConfig(page: string): object {
         },
       },
     ],
-    toolbar_sticky: isToolbarSticky,
+    // Experiment uses the Stage 4J editing-only sticky CSS instead of the
+    // native fixed toolbar clone, which conflicts with the in-flow layout.
+    toolbar_sticky: isToolbarSticky && !isExperimentEditor,
     toolbar_sticky_offset: isToolbarSticky ? ((document.querySelector<HTMLElement>('.sticky-navbar')?.offsetHeight ?? 0) + (entityToolbar?.offsetHeight ?? 0)) : 0,
     // render MathJax for TinyMCE preview
     init_instance_callback: (editor) => {
