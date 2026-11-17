@@ -626,11 +626,21 @@ body:has(#experimentDocument) #entityToolbar {
   padding: 0;
 }
 
+/* Stage 4J: match the Method first-level title row height. */
+.experiment-document-page .hub-title-row .hub-primary-action {
+  align-items: center;
+  display: inline-flex;
+  height: 31px;
+  line-height: 1.2;
+  padding-bottom: 0;
+  padding-top: 0;
+}
+
 /* Stage 4J: two-row Experiment record header. */
 .experiment-document-page #experimentDocumentToolbar {
   border-bottom: 1px solid var(--firstlevel);
   display: block;
-  margin-bottom: 1rem;
+  margin-bottom: 1.2rem;
   min-height: 0;
   padding: 0 0 0.55rem;
   position: static !important;
@@ -645,22 +655,35 @@ body:has(#experimentDocument) #entityToolbar {
 
 .experiment-doc-title-row .experiment-doc-back {
   flex: 0 0 auto;
+  height: 29px;
+  position: relative;
+  width: 17px;
+
+  /* Keep a 34px hit target without overlapping the title. */
+  &::before {
+    content: '';
+    inset: 0 auto 0 -17px;
+    position: absolute;
+    width: 34px;
+  }
 }
 
 .experiment-doc-title {
-  align-items: baseline;
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   font-size: 1.45rem;
   font-weight: 600;
   gap: 0.5rem;
-  line-height: 1.3;
+  height: 29px;
+  line-height: 1.25;
   margin: 0;
   min-width: 0;
 }
 
 .experiment-doc-title #documentTitle {
   overflow-wrap: anywhere;
+  padding: 0 !important;
 }
 
 .experiment-doc-title .experiment-doc-id {
@@ -674,9 +697,9 @@ body:has(#experimentDocument) #entityToolbar {
   align-items: flex-end;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem 0.7rem;
-  margin-top: 0.5rem;
-  padding-left: 2.15rem;
+  gap: 0.4rem 0.7rem;
+  margin-top: 0.55rem;
+  padding-left: 0;
 }
 
 .experiment-doc-filter {
@@ -688,7 +711,7 @@ body:has(#experimentDocument) #entityToolbar {
 
 .experiment-doc-filter label {
   color: var(--medium);
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   font-weight: 600;
   margin: 0;
   white-space: nowrap;
@@ -700,7 +723,7 @@ body:has(#experimentDocument) #entityToolbar {
   border: 1px solid var(--firstlevel);
   border-radius: 4px;
   color: var(--mediumstrong);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   height: 32px;
   max-width: 190px;
   padding: 0.25rem 0.45rem;
@@ -721,6 +744,19 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 @media (max-width: 991.98px) {
+  .experiment-doc-title-row {
+    align-items: flex-start;
+  }
+
+  .experiment-doc-title-row .experiment-doc-back {
+    margin-top: 0.15rem;
+  }
+
+  .experiment-doc-title {
+    height: auto;
+    min-height: 29px;
+  }
+
   .experiment-doc-meta-row {
     padding-left: 0;
   }
