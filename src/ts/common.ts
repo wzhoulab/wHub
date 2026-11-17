@@ -2589,15 +2589,18 @@ on('toggle-experiment-upload', () => {
   input?.click();
 });
 
+function hideExperimentDropzone(): void {
+  const dropzone = document.querySelector<HTMLElement>('#uploadsDiv .dropzone');
+  if (!dropzone) return;
+  dropzone.hidden = true;
+  const column = dropzone.closest<HTMLElement>('.col-md-4, .col-sm-6');
+  if (column) column.hidden = true;
+}
+
 function setupExperimentUploadSurface(): void {
   const section = document.getElementById('experimentResultsSection');
   if (!section || document.getElementById('experimentLocalRefs')?.dataset.editable !== '1') return;
-  const initialDropzone = section.querySelector<HTMLElement>('#uploadsDiv .dropzone');
-  if (initialDropzone) {
-    initialDropzone.hidden = true;
-    const dropzoneCol = initialDropzone.closest<HTMLElement>('.col-md-4, .col-sm-6');
-    if (dropzoneCol) dropzoneCol.hidden = true;
-  }
+  hideExperimentDropzone();
   const getDropzone = (): (HTMLElement & { dropzone?: { addFile?: (file: File) => void; processQueue?: () => void } }) | null =>
     document.getElementById('elabftw-dropzone') as (HTMLElement & { dropzone?: { addFile?: (file: File) => void; processQueue?: () => void } }) | null;
   const hasFiles = (event: DragEvent): boolean => Array.from(event.dataTransfer?.types ?? []).includes('Files');
@@ -2664,29 +2667,12 @@ function setupLocalReferences(): void {
   const root = document.getElementById('experimentLocalRefs');
   const section = document.getElementById('experimentResultsSection');
   if (!root || !section) return;
-  const modal = document.getElementById('experimentLocalRefModal');
-  const selection = document.getElementById('experimentLocalRefSelection');
-  const error = document.getElementById('experimentLocalRefError');
-  const linkButton = document.getElementById('experimentLocalRefLink') as HTMLButtonElement | null;
-  let pending: { handle: LocalHandle; kind: 'file' | 'folder' } | null = null;
-
   const metadata = (): Record<string, unknown> => {
     try { return JSON.parse(root.dataset.metadata || '{}') as Record<string, unknown>; } catch { return {}; }
   };
   const refs = (): LocalRef[] => {
     const value = metadata().wzhoulab_local_refs;
     return Array.isArray(value) ? value as LocalRef[] : [];
-  };
-  const setError = (message: string): void => {
-    if (!error) return;
-    error.hidden = message === '';
-    error.textContent = message;
-  };
-  const resetModal = (): void => {
-    pending = null;
-    if (selection) selection.textContent = 'No file or folder selected.';
-    if (linkButton) linkButton.disabled = true;
-    setError('');
   };
   const updateEmpty = (): void => {
     const empty = document.getElementById('experimentAttachmentsEmpty');
@@ -2702,17 +2688,23 @@ function setupLocalReferences(): void {
   };
   const refKey = (ref: LocalRef): string => ref.handleKey || `${entity.id}:${ref.id ?? ''}`;
   const findRef = (index: number): LocalRef | undefined => refs()[index];
-  const pick = async (kind: 'file' | 'folder'): Promise<void> => {
-    setError('');
+  const createLink = async (kind: 'file' | 'folder'): Promise<void> => {
     try {
       const handle = await pickLocalHandle(kind);
       if (!handle) return;
-      pending = { handle, kind };
-      if (selection) selection.textContent = `${handle.name} · ${kind === 'folder' ? 'Folder' : 'File'}`;
-      if (linkButton) linkButton.disabled = false;
+      const id = (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const key = `${entity.id}:${id}`;
+      try {
+        await putLocalHandle(key, handle);
+        await saveRefs([...refs(), { id, name: handle.name, kind, handleKey: key }]);
+        render();
+      } catch {
+        await deleteLocalHandle(key);
+        notify.error('Could not save the local link on this device.');
+      }
     } catch (err) {
       if ((err as { name?: string }).name === 'AbortError') return;
-      setError((err as Error).message === 'unsupported'
+      notify.error((err as Error).message === 'unsupported'
         ? 'Linking local files requires a Chromium/Edge browser with File System Access support.'
         : 'Could not open the local picker.');
     }
@@ -2721,6 +2713,7 @@ function setupLocalReferences(): void {
   const render = (): void => {
     const uploads = document.getElementById('uploadsDiv');
     if (!uploads) return;
+    hideExperimentDropzone();
     uploads.querySelectorAll('.experiment-local-ref-item').forEach((node) => node.remove());
     refs().forEach((ref, index) => {
       const item = document.createElement('div');
@@ -2804,30 +2797,8 @@ function setupLocalReferences(): void {
   };
 
   if (root.dataset.editable === '1') {
-    on('open-experiment-local-ref', () => {
-      resetModal();
-      showModal('#experimentLocalRefModal');
-    });
-    on('browse-local-ref-file', () => { void pick('file'); });
-    on('browse-local-ref-folder', () => { void pick('folder'); });
-    on('link-local-reference', async (el: HTMLElement, event: Event) => {
-      event.preventDefault();
-      if (!pending) return;
-      const id = (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-      const key = `${entity.id}:${id}`;
-      try {
-        await putLocalHandle(key, pending.handle);
-        await saveRefs([...refs(), { id, name: pending.handle.name, kind: pending.kind, handleKey: key }]);
-        if (modal) ($('#experimentLocalRefModal') as JQuery).modal('hide');
-        render();
-      } catch {
-        await deleteLocalHandle(key);
-        setError('Could not save the local link on this device.');
-      }
-    });
-    if (modal) {
-      $(modal).on('hidden.bs.modal', resetModal);
-    }
+    on('link-local-file', () => { void createLink('file'); });
+    on('link-local-folder', () => { void createLink('folder'); });
   }
 
   on('open-local-ref', async (el: HTMLElement) => {
@@ -2886,7 +2857,10 @@ function setupLocalReferences(): void {
     render();
   });
 
-  document.addEventListener('experiment-attachments-changed', () => { render(); });
+  document.addEventListener('experiment-attachments-changed', () => {
+    hideExperimentDropzone();
+    render();
+  });
   const uploads = document.getElementById('uploadsDiv');
   if (uploads) {
     new MutationObserver(() => {

@@ -7356,3 +7356,15 @@ msgstr "連結"
 #: src/templates/experiment-local-ref-modal.html
 msgid "Link local file / folder"
 msgstr "連結本機檔案 / 資料夾"
+
+#: src/templates/edit.html
+msgid "Link local"
+msgstr "連結本機"
+
+#: src/templates/edit.html
+msgid "Link file"
+msgstr "連結檔案"
+
+#: src/templates/edit.html
+msgid "Link folder"
+msgstr "連結資料夾"

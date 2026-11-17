@@ -568,24 +568,69 @@ body:has(#experimentDocument) #entityToolbar {
   width: auto;
 }
 
+.experiment-upload-card,
 .experiment-local-ref-card {
-  align-items: flex-start;
   display: flex;
-  gap: 0.6rem;
-  min-height: 92px;
+  flex-direction: column;
+  min-height: 190px;
+  padding: 0.75rem;
   position: relative;
 }
 
+.experiment-upload-card > .text-center {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+  min-height: 100px;
+  overflow: hidden;
+}
+
+.experiment-upload-card .thumb {
+  height: auto;
+  margin: 0 auto;
+  max-height: 110px;
+  max-width: 100%;
+  object-fit: contain;
+  width: auto;
+}
+
+.experiment-upload-card > .dropdown {
+  position: absolute;
+  right: 0.35rem;
+  top: 0.35rem;
+  z-index: 2;
+}
+
+.experiment-upload-card .caption {
+  margin-top: auto;
+  min-width: 0;
+}
+
+.experiment-upload-caption .experiment-upload-name {
+  color: var(--mediumstrong);
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow: hidden;
+  padding-right: 1.4rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .experiment-local-ref-icon {
+  align-self: center;
   color: var(--hub-sidebar-bg);
-  flex: 0 0 auto;
-  font-size: 1.6rem;
-  margin-top: 0.1rem;
+  font-size: 2.6rem;
+  margin: auto 0;
 }
 
 .experiment-local-ref-body {
+  margin-top: auto;
   min-width: 0;
-  padding-right: 1.6rem;
+  padding-right: 1.4rem;
+  width: 100%;
 }
 
 .experiment-local-ref-body strong {
@@ -609,21 +654,13 @@ body:has(#experimentDocument) #entityToolbar {
   position: absolute;
   right: 0.35rem;
   top: 0.35rem;
+  z-index: 2;
 }
 
-.experiment-local-ref-actions .btn {
+.experiment-local-ref-actions .btn,
+.experiment-upload-card > .dropdown .btn {
   color: var(--medium);
   padding: 0.2rem 0.35rem;
-}
-
-.experiment-local-ref-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.experiment-local-ref-selection {
-  color: var(--mediumstrong);
 }
 
 .experiment-results-head {

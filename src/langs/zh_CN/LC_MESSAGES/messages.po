@@ -7556,3 +7556,15 @@ msgstr "尚未选择文件或文件夹。"
 #: src/templates/experiment-local-ref-modal.html
 msgid "Link"
 msgstr "链接"
+
+#: src/templates/edit.html
+msgid "Link local"
+msgstr "链接本地"
+
+#: src/templates/edit.html
+msgid "Link file"
+msgstr "链接文件"
+
+#: src/templates/edit.html
+msgid "Link folder"
+msgstr "链接文件夹"
