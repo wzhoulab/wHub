@@ -51,12 +51,21 @@ function SpreadsheetEditor() {
       // controls (size/alignment/borders) and need a different chrome.
       const pickers = [...document.querySelectorAll('.jss_toolbar .jpicker')];
       pickers[0]?.classList.add('wzh-font-picker');
-      pickers.slice(1).forEach(picker => picker.classList.add('wzh-icon-picker'));
+      const iconPickers = pickers.slice(1).filter(picker => picker.querySelector('.jpicker-header'));
+      const iconClasses = ['fa-font', 'fa-align-left', 'fa-table-cells'];
+      iconPickers.forEach((picker, index) => {
+        picker.classList.add('wzh-icon-picker');
+        const icon = picker.querySelector('.jpicker-header i');
+        if (icon && (!icon.classList.contains('fas') || icon.classList.contains('material-icons'))) {
+          icon.className = `fas ${iconClasses[index] ?? 'fa-sliders'}`;
+          icon.textContent = '';
+        }
+      });
     };
     apply();
     const toolbar = document.querySelector('.jss_toolbar');
     const observer = toolbar ? new MutationObserver(apply) : null;
-    observer?.observe(toolbar, { childList: true, subtree: true });
+    observer?.observe(toolbar, { attributes: true, childList: true, subtree: true });
     const interval = window.setInterval(apply, 100);
     window.setTimeout(() => window.clearInterval(interval), 2000);
     return () => {
@@ -72,6 +81,11 @@ function SpreadsheetEditor() {
     window.addEventListener('resize', updateMinColumns);
     return () => window.removeEventListener('resize', updateMinColumns);
   }, []);
+
+  const renameWorksheet = (index, name) => {
+    setWorkbook(previous => previous.map((worksheet, i) => i === index ? { ...worksheet, name } : worksheet));
+    markUnsaved();
+  };
 
   // on changes in the spreadsheet, notify that there's unsaved changes
   const setUnsavedWarning = (visible) => {
@@ -220,6 +234,7 @@ function SpreadsheetEditor() {
         workbookReaderRef={workbookReaderRef}
         buildToolbar={buildToolbar}
         onSpreadsheetChange={markUnsaved}
+        onRenameWorksheet={renameWorksheet}
         minColumns={minColumns}
       />
     </>
@@ -229,7 +244,7 @@ const isWorkbook = (value) => Array.isArray(value)
   && value.length > 0
   && value.every(worksheet => typeof worksheet?.name === 'string' && Array.isArray(worksheet.data));
 
-function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreadsheetChange, minColumns }) {
+function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreadsheetChange, onRenameWorksheet, minColumns }) {
   const spreadsheetRef = useRef(null);
   useEffect(() => {
     workbookReaderRef.current = () => {
@@ -245,6 +260,89 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       workbookReaderRef.current = null;
     };
   }, [workbook, workbookReaderRef]);
+  // Single-click an already-selected tab (second click) or right-click it to
+  // rename, like renaming a file in Explorer. This is click-twice, not dblclick.
+  useEffect(() => {
+    const headers = [...document.querySelectorAll('.jtabs-headers')];
+    let armed = null;
+    const startRename = (tab) => {
+      if (tab.querySelector('input')) return;
+      const current = (tab.textContent || '').trim();
+      const sheets = spreadsheetRef.current;
+      const index = Array.isArray(sheets)
+        ? sheets.findIndex(worksheet => worksheet.options?.worksheetName === current)
+        : -1;
+      if (index < 0) return;
+      const input = document.createElement('input');
+      input.className = 'experiment-sheet-rename';
+      input.value = current;
+      input.setAttribute('aria-label', 'Worksheet name');
+      tab.textContent = '';
+      tab.classList.add('is-renaming');
+      tab.append(input);
+      input.focus();
+      input.select();
+      let finished = false;
+      const finish = (save) => {
+        if (finished) return;
+        finished = true;
+        const next = input.value.trim();
+        tab.classList.remove('is-renaming');
+        if (!save || !next || next === current || next.length > 31) {
+          tab.textContent = current;
+          return;
+        }
+        const duplicate = sheets.some((worksheet, i) => i !== index && worksheet.options?.worksheetName?.toLowerCase() === next.toLowerCase());
+        if (duplicate) {
+          notify.error('Worksheet names must be unique.');
+          tab.textContent = current;
+          return;
+        }
+        tab.textContent = next;
+        tab.title = next;
+        if (sheets[index]) {
+          sheets[index].options.worksheetName = next;
+          if (typeof sheets[index].setOptions === 'function') sheets[index].setOptions({ worksheetName: next });
+        }
+        onRenameWorksheet(index, next);
+      };
+      input.addEventListener('click', event => event.stopPropagation());
+      input.addEventListener('dblclick', event => event.stopPropagation());
+      input.addEventListener('keydown', event => {
+        event.stopPropagation();
+        if (event.key === 'Enter') finish(true);
+        if (event.key === 'Escape') finish(false);
+      });
+      input.addEventListener('blur', () => finish(true));
+    };
+    const listeners = headers.map((header) => {
+      const click = (event) => {
+        const tab = event.target.closest?.('.jtabs-selected');
+        if (!tab) { armed = null; return; }
+        if (armed === tab) {
+          armed = null;
+          startRename(tab);
+        } else {
+          armed = tab;
+        }
+      };
+      const context = (event) => {
+        const tab = event.target.closest?.('.jtabs-selected');
+        if (!tab) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        startRename(tab);
+      };
+      header.addEventListener('click', click);
+      header.addEventListener('contextmenu', context, true);
+      return () => {
+        header.removeEventListener('click', click);
+        header.removeEventListener('contextmenu', context, true);
+      };
+    });
+    return () => listeners.forEach(remove => remove());
+  }, [onRenameWorksheet]);
+
   return (
     <Spreadsheet
       ref={spreadsheetRef}

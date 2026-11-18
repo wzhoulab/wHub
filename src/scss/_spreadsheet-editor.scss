@@ -60,6 +60,7 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar {
   border-bottom: 1px solid #d4d4d4;
   border-top: 0;
   box-shadow: 0 3px 5px -3px rgba(0, 0, 0, 0.22);
+  margin-bottom: 0;
   overflow: visible;
   position: relative;
   z-index: 2;
@@ -136,6 +137,22 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker
 /* One boundary line only: the toolbar shadow replaces the table's top rule. */
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet thead td {
   border-top: 0 !important;
+}
+
+/* Click-twice / right-click worksheet renaming. */
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-selected.is-renaming {
+  min-width: 120px;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .experiment-sheet-rename {
+  background: #fff;
+  border: 1px solid #4a90e2;
+  border-radius: 2px;
+  color: var(--mediumstrong);
+  font: inherit;
+  height: 24px;
+  padding: 0 4px;
+  width: 120px;
 }
 /* stylelint-enable selector-class-pattern, selector-max-compound-selectors */
 
