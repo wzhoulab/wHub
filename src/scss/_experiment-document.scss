@@ -635,6 +635,7 @@ body:has(#experimentDocument) #entityToolbar {
   height: 92px;
   margin: auto;
   position: relative;
+  top: 6px;
   width: 150px;
 
   &::before {
