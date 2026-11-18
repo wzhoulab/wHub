@@ -483,14 +483,23 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
             || (option === 'border_outer' && x === maxX)
             || (option === 'border_inner' || option === 'border_vertical') && x < maxX
             || option === 'border_right' && x === maxX;
-          styles[`${columnName(x)}${y + 1}`] = option === 'border_clear'
-            ? 'border: 1px solid #ccc'
-            : [
+          const name = `${columnName(x)}${y + 1}`;
+          if (option === 'border_clear') {
+            const element = worksheet.records?.[y]?.[x]?.element;
+            if (element) {
+              ['border', 'border-top', 'border-right', 'border-bottom', 'border-left',
+                'border-width', 'border-style', 'border-color'].forEach(property => {
+                element.style.removeProperty(property);
+              });
+            }
+          } else {
+            styles[name] = [
               `border-top: ${top ? stroke : '0'}`,
               `border-right: ${right ? stroke : '0'}`,
               `border-bottom: ${bottom ? stroke : '0'}`,
               `border-left: ${left ? stroke : '0'}`,
             ].join(';');
+          }
         }
       }
       worksheet.setStyle(styles);
