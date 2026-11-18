@@ -506,16 +506,26 @@ body:has(#experimentDocument) #entityToolbar {
   padding: 2rem;
 }
 
+.experiment-document-page .experiment-doc-section--spreadsheet {
+  overflow: hidden;
+  padding: 0;
+}
+
+.experiment-document-page .experiment-doc-section--spreadsheet .experiment-doc-section-head {
+  padding: 1rem 1.1rem 0;
+}
+
 .experiment-document-page #spreadsheetEditorDiv {
-  border-radius: 6px;
+  border-radius: 0 0 7px 7px;
   height: clamp(560px, 74vh, 760px);
   margin: 0 !important;
   overflow: hidden;
 }
 
 .experiment-document-page #spreadsheetIframe {
-  border: 1px solid var(--firstlevel);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--firstlevel);
   display: block;
   height: 100%;
   min-height: 0;

@@ -30,10 +30,43 @@ body.experiment-working-spreadsheet {
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot {
+  background: #fff;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+}
+
+/* Keep the editor chrome and unused canvas white; borders define regions. */
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-headers,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-selected,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot [class~='jss_toolbar'],
+body.experiment-working-spreadsheet #spreadsheetEditorRoot [class~='jss_spreadsheet'],
+body.experiment-working-spreadsheet #spreadsheetEditorRoot [class~='jss_worksheet'] {
+  background: #fff;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content {
+  max-width: 100%;
+  overflow: auto !important;
+  scrollbar-color: #8e8e8e #fff;
+  scrollbar-width: thin;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content::-webkit-scrollbar {
+  height: 12px;
+  width: 12px;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content::-webkit-scrollbar-thumb {
+  background: #8e8e8e;
+  border: 2px solid #fff;
+  border-radius: 6px;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content::-webkit-scrollbar-track {
+  background: #fff;
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot [class~='jss_spreadsheet'] {
@@ -46,8 +79,8 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot [class~='jss_spreadsh
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content {
   flex: 0 0 auto;
-  height: calc(100% - 78px) !important;
-  max-height: calc(100% - 78px);
+  height: calc(100% - 81px) !important;
+  max-height: calc(100% - 81px);
   min-height: 0;
   overflow: auto;
 }
