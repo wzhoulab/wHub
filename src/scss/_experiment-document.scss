@@ -507,14 +507,18 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 .experiment-document-page #spreadsheetEditorDiv {
+  border-radius: 6px;
+  height: clamp(560px, 74vh, 760px);
   margin: 0 !important;
+  overflow: hidden;
 }
 
 .experiment-document-page #spreadsheetIframe {
   border: 1px solid var(--firstlevel);
   border-radius: 6px;
   display: block;
-  min-height: 520px;
+  height: 100%;
+  min-height: 0;
   width: 100% !important;
 }
 
