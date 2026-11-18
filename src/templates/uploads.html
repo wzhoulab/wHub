@@ -287,5 +287,5 @@
       {% endfor %}
     {% endif %}
   </div>
-  <hr>
+  {% if not experimentDocument|default(false) %}<hr>{% endif %}
 </div>{# #filesDiv #}

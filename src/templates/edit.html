@@ -154,8 +154,8 @@
   <div class='experiment-results-head'>
     <h3 id='experimentResultsTitle' class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>
     <div class='experiment-results-actions'>
-      <button type='button' class='btn btn-ghost btn-sm' data-action='toggle-experiment-upload'>{{ 'Upload files'|trans }}</button>
-      <button type='button' class='btn btn-ghost btn-sm' data-action='link-local-folder'><i class='fas fa-folder fa-fw mr-1'></i>{{ 'Link folder'|trans }}</button>
+      <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='toggle-experiment-upload'><svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-upload'></use></svg>{{ 'Upload files'|trans }}</button>
+      <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='link-local-folder'><svg class='experiment-doc-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-open'></use></svg>{{ 'Link folder'|trans }}</button>
     </div>
   </div>
   <p id='experimentAttachmentsEmpty' class='smallgray'>{{ 'No results or attachments yet. Upload a file or link a local reference when needed.'|trans }}</p>
@@ -231,7 +231,6 @@
 {% endif %}
 
 {% if experimentDocument|default(false) %}
-<hr>
 {% include 'experiment-comments.html' %}
 {% endif %}
 

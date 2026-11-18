@@ -1384,3 +1384,9 @@ body:has(#experimentDocument) #entityToolbar {
   font-weight: 400;
   margin-top: 0.1rem;
 }
+
+.experiment-results-actions .btn {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.35rem;
+}
