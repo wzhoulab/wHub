@@ -91,12 +91,15 @@ function SpreadsheetEditor() {
         }
         if (!name) return;
         item.dataset.lucideIcon = name;
-        const target = item.classList.contains('wzh-icon-picker')
-          ? item.querySelector('.jpicker-header i')
-          : item.querySelector('i');
+        const header = item.classList.contains('wzh-icon-picker')
+          ? [...item.children].find(child => child.classList.contains('jpicker-header'))
+          : null;
+        const target = header ? header.querySelector('i') : item.querySelector(':scope > i');
         if (target) {
           target.replaceWith(makeIcon(name));
-        } else if (!item.querySelector('svg[data-lucide-toolbar]') && !item.querySelector('svg')) {
+        } else if (header && !header.querySelector('svg[data-lucide-toolbar]')) {
+          header.append(makeIcon(name));
+        } else if (!header && !item.querySelector(':scope > svg[data-lucide-toolbar]')) {
           item.append(makeIcon(name));
         }
       });
@@ -105,8 +108,8 @@ function SpreadsheetEditor() {
     const toolbar = document.querySelector('.jss_toolbar');
     const observer = toolbar ? new MutationObserver(apply) : null;
     observer?.observe(toolbar, { attributes: true, childList: true, subtree: true });
-    const interval = window.setInterval(apply, 100);
-    window.setTimeout(() => window.clearInterval(interval), 2000);
+    // Keep repairing icons if jspreadsheet rebuilds a toolbar header later.
+    const interval = window.setInterval(apply, 500);
     return () => {
       observer?.disconnect();
       window.clearInterval(interval);

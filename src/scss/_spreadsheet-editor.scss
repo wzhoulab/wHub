@@ -107,7 +107,7 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-fon
   border-radius: 4px;
 }
 
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker .jpicker-header i {
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker .jpicker-header:has(svg[data-lucide-toolbar]) i {
   display: none !important;
 }
 
