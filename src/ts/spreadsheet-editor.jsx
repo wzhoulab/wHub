@@ -38,6 +38,27 @@ function SpreadsheetEditor() {
   const workbookRef = useRef(workbook);
   const workbookReaderRef = useRef(null);
 
+  // Replace the native toolbar save glyph with the wHub Lucide floppy icon.
+  useEffect(() => {
+    if (!workingPersistence) return;
+    const svg = '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>';
+    const apply = () => {
+      const saveItem = [...document.querySelectorAll('.jss_toolbar .jtoolbar-item')]
+        .find(item => item.textContent.trim() === 'save' && item.title);
+      if (saveItem && !saveItem.querySelector('svg')) saveItem.innerHTML = svg;
+    };
+    apply();
+    const toolbar = document.querySelector('.jss_toolbar');
+    const observer = toolbar ? new MutationObserver(apply) : null;
+    observer?.observe(toolbar, { childList: true, subtree: true });
+    const interval = window.setInterval(apply, 100);
+    window.setTimeout(() => window.clearInterval(interval), 2000);
+    return () => {
+      observer?.disconnect();
+      window.clearInterval(interval);
+    };
+  }, [workingPersistence]);
+
   // on changes in the spreadsheet, notify that there's unsaved changes
   const setUnsavedWarning = (visible) => {
     isDirtyRef.current = visible;
