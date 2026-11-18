@@ -7376,3 +7376,7 @@ msgstr "更新附件"
 #: src/templates/spreadsheet-editor.html
 msgid "Spreadsheet documentation"
 msgstr "電子表格文件"
+
+#: src/templates/spreadsheet-editor.html
+msgid "XLSX export keeps values, formulas and merges; cell styles remain in the working copy."
+msgstr "XLSX 匯出保留值、公式和合併；儲存格樣式保留在工作副本中。"

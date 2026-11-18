@@ -1,8 +1,8 @@
 {% macro spreadsheetActions() %}
-  <button type='button' id='spreadsheetSaveAsAttachment' class='btn btn-primary hub-primary-action experiment-sheet-save'>
+  <button type='button' id='spreadsheetSaveAsAttachment' class='btn btn-primary hub-primary-action experiment-sheet-save' title='{{ 'XLSX export keeps values, formulas and merges; cell styles remain in the working copy.'|trans }}'>
     <svg class='experiment-sheet-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-paperclip'></use></svg>{{ 'Save as attachment'|trans }}
   </button>
-  <button type='button' id='spreadsheetReplaceAttachment' class='btn btn-ghost hub-project-archive-action experiment-sheet-update' title='{{ 'Update attachment'|trans }}' aria-label='{{ 'Update attachment'|trans }}' disabled>
+  <button type='button' id='spreadsheetReplaceAttachment' class='btn btn-ghost hub-project-archive-action experiment-sheet-update' title='{{ 'Update attachment'|trans }}. {{ 'XLSX export keeps values, formulas and merges; cell styles remain in the working copy.'|trans }}' aria-label='{{ 'Update attachment'|trans }}' disabled>
     <svg class='experiment-sheet-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-refresh-cw'></use></svg>{{ 'Update attachment'|trans }}
   </button>
 {% endmacro %}

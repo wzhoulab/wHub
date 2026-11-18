@@ -23,14 +23,21 @@ export async function updateExperimentMetadata(
     .catch(() => undefined)
     .then(async () => {
       const current = await ApiC.getJson(`${entityType}/${entityId}`) as { metadata?: string | null };
-      let metadata: ExperimentMetadata = {};
-      try {
-        const parsed = JSON.parse(current.metadata || '{}') as unknown;
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          metadata = parsed as ExperimentMetadata;
+      const raw = current.metadata ?? '';
+      let metadata: ExperimentMetadata;
+      if (raw.trim() === '') {
+        metadata = {};
+      } else {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(raw) as unknown;
+        } catch {
+          throw new Error('Experiment metadata is not valid JSON; refusing to overwrite it.');
         }
-      } catch {
-        // Keep an empty object rather than overwriting malformed metadata.
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('Experiment metadata is not a JSON object; refusing to overwrite it.');
+        }
+        metadata = parsed as ExperimentMetadata;
       }
       mutate(metadata);
       await ApiC.patch(`${entityType}/${entityId}`, {
