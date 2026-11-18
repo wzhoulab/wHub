@@ -1,0 +1,45 @@
+{% if experimentDocument|default(false) %}
+<section class='experiment-doc-section experiment-doc-section--spreadsheet-view' aria-labelledby='experimentSpreadsheetViewTitle'>
+  <h3 id='experimentSpreadsheetViewTitle' class='experiment-doc-section-title'>{{ 'Spreadsheet'|trans }}</h3>
+  {% if readOnlySpreadsheet.state == 'ready' %}
+    <p class='smallgray'>{{ 'Read-only view of the saved working spreadsheet.'|trans }}</p>
+    <div class='experiment-spreadsheet-view'>
+      {% for sheet in readOnlySpreadsheet.sheets %}
+        <details class='experiment-spreadsheet-sheet'{% if loop.first %} open{% endif %}>
+          <summary>{{ sheet.name }} <span class='smallgray'>({{ sheet.rows|length }} {{ 'rows'|trans }})</span></summary>
+          {% if sheet.rows|length > 0 %}
+            <div class='experiment-spreadsheet-scroll'>
+              <table class='experiment-spreadsheet-table'>
+                <thead>
+                  <tr>
+                    <th scope='col' class='experiment-spreadsheet-corner' aria-label='{{ 'Row and column'|trans }}'>#</th>
+                    {% for column in sheet.columns %}
+                      <th scope='col'>{{ column }}</th>
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in sheet.rows %}
+                    <tr>
+                      <th scope='row'>{{ loop.index }}</th>
+                      {% for cell in row %}
+                        <td>{{ cell }}</td>
+                      {% endfor %}
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class='smallgray'>{{ 'This sheet is empty.'|trans }}</p>
+          {% endif %}
+        </details>
+      {% endfor %}
+    </div>
+  {% elseif readOnlySpreadsheet.state == 'invalid' %}
+    <p class='smallgray'>{{ 'The saved spreadsheet data is unavailable.'|trans }}</p>
+  {% else %}
+    <p class='smallgray'>{{ 'No saved spreadsheet.'|trans }}</p>
+  {% endif %}
+</section>
+{% endif %}

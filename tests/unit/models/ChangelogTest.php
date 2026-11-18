@@ -30,6 +30,35 @@ class ChangelogTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($Changelog->create($params));
     }
 
+    public function testWorkingSpreadsheetMetadataUsesCompactChangelog(): void
+    {
+        $Experiments = new Experiments(new Users(1, 1));
+        $id = $Experiments->create();
+        $Experiments->setId($id);
+        $workbook = array(
+            array('name' => 'Samples', 'data' => array(array('0094', 'A>G'))),
+        );
+        $metadata = json_encode(array(
+            'wzhoulab_working_spreadsheet' => $workbook,
+            'unrelated_key' => 'keep-me',
+        ));
+        $Experiments->patch(Action::Update, array('metadata' => $metadata));
+
+        $changes = (new Changelog($Experiments))->readAll();
+        $entry = null;
+        foreach ($changes as $change) {
+            if ($change['target'] === 'metadata') {
+                $entry = $change;
+                break;
+            }
+        }
+        $this->assertNotNull($entry);
+        $this->assertStringContainsString('working spreadsheet', $entry['content']);
+        $this->assertStringContainsString('unrelated_key', $entry['content']);
+        $this->assertLessThan(1000, strlen($entry['content']));
+        $this->assertStringNotContainsString('0094', $entry['content']);
+    }
+
     public function testReadAllWithAbsoluteUrls(): void
     {
         $Experiments = new Experiments(new Users(1, 1));

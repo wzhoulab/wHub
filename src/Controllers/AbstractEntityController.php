@@ -192,6 +192,92 @@ abstract class AbstractEntityController implements ControllerInterface
     }
 
     /**
+     * Read-only representation of the persisted working spreadsheet for view.html.
+     * Returns state=none when no workbook exists, invalid for unreadable data,
+     * and ready with trimmed sheets/rows/cells otherwise.
+     */
+    private function getReadOnlySpreadsheet(): array
+    {
+        $raw = $this->Entity->entityData['metadata'] ?? null;
+        if (!is_string($raw) || trim($raw) === '') {
+            return array('state' => 'none');
+        }
+        $decodedObject = json_decode($raw);
+        if (!is_object($decodedObject)) {
+            return array('state' => 'invalid');
+        }
+        $metadata = json_decode($raw, true);
+        if (!is_array($metadata)) {
+            return array('state' => 'invalid');
+        }
+        if (!array_key_exists('wzhoulab_working_spreadsheet', $metadata)) {
+            return array('state' => 'none');
+        }
+        $workbook = $metadata['wzhoulab_working_spreadsheet'];
+        if (!is_array($workbook)) {
+            return array('state' => 'invalid');
+        }
+        $sheets = array();
+        $totalCells = 0;
+        foreach ($workbook as $worksheet) {
+            if (!is_array($worksheet)
+                || !is_string($worksheet['name'] ?? null)
+                || !is_array($worksheet['data'] ?? null)) {
+                return array('state' => 'invalid');
+            }
+            $rows = array();
+            $maxWidth = 0;
+            $lastNonEmptyRow = -1;
+            foreach ($worksheet['data'] as $row) {
+                if (!is_array($row)) {
+                    return array('state' => 'invalid');
+                }
+                $hasValue = false;
+                $cells = array();
+                foreach ($row as $cell) {
+                    if (!is_scalar($cell) && $cell !== null) {
+                        return array('state' => 'invalid');
+                    }
+                    $cells[] = $cell;
+                    if ($cell !== null && $cell !== '') {
+                        $hasValue = true;
+                    }
+                }
+                if ($hasValue) {
+                    $lastNonEmptyRow = count($rows);
+                }
+                $maxWidth = max($maxWidth, count($cells));
+                $rows[] = $cells;
+                $totalCells += count($cells);
+                if ($totalCells > 1_000_000) {
+                    return array('state' => 'invalid');
+                }
+            }
+            $rows = array_slice($rows, 0, $lastNonEmptyRow + 1);
+            $columns = array();
+            for ($index = 0; $index < $maxWidth; $index += 1) {
+                $value = $index + 1;
+                $name = '';
+                while ($value > 0) {
+                    $remainder = ($value - 1) % 26;
+                    $name = chr(65 + $remainder) . $name;
+                    $value = intdiv($value - 1, 26);
+                }
+                $columns[] = $name;
+            }
+            $sheets[] = array(
+                'name' => $worksheet['name'],
+                'rows' => $rows,
+                'columns' => $columns,
+            );
+            if (count($sheets) > 100) {
+                return array('state' => 'invalid');
+            }
+        }
+        return array('state' => 'ready', 'sheets' => $sheets);
+    }
+
+    /**
      * View mode (one item displayed)
      */
     protected function view(): Response
@@ -223,6 +309,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'hideTitle' => true,
             'backUrl' => WorkspaceReturnPath::sanitize($this->App->Request->query->getString('return')),
             'experimentDocument' => $this->Entity->entityType === EntityType::Experiments,
+            'readOnlySpreadsheet' => $this->getReadOnlySpreadsheet(),
             'templateDocument' => $this->Entity->entityType === EntityType::Templates,
             'documentReadOnly' => $this->Entity->entityType === EntityType::Experiments
                 && (int) $this->Entity->entityData['userid'] !== $this->App->Users->userid,

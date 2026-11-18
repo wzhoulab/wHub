@@ -16,14 +16,14 @@ instance.
 ## 2. First start
 
 ```bash
-cd /home/yangeforever/Lab_Software_Development/wHub
+cd /home/yangeforever/HUB_Devlopment
 ./wzhoulab/dev/init.sh
 ```
 
 The script creates `.dev/`, generates a certificate, builds the dev images,
 starts the containers, installs Yarn/Composer dependencies, builds assets,
-creates a **fake-data** database with `bin/init db:populate`, and installs the
-wzhoulab header logo.
+creates a **Dev-only representative dataset** with `bin/init db:populate`
+(the seed may be replaced independently), and installs the wzhoulab header logo.
 
 Then open:
 
@@ -70,7 +70,7 @@ wrapper scripts or the `-p wzhoulab-hub-dev` form above.
 | Web port | `127.0.0.1:8443` | `127.0.0.1:3148` |
 | Site URL | `https://localhost:8443` | `https://elab.localhost:3148` |
 | Data | `/home/yangeforever/elabftw/data` | `.dev/` (gitignored) |
-| Database | real lab data | fake `db:populate` data only |
+| Database | real lab data | Dev-only representative data, disposable |
 | DB password | live secret, not in repo | dev-only `secr3t` from upstream dev compose |
 
 The dev override also names the network explicitly, so Compose cannot attach
@@ -118,8 +118,8 @@ rm -rf .dev
 ```
 
 This is intentionally manual and destructive only inside `.dev/`. There is no
-`clean.sh` wrapper in Stage 0, to avoid a broad destructive helper in a
-repository that also sits next to real data.
+broad `clean.sh` wrapper, to avoid a dangerous helper in a repository that also
+sits next to real data.
 
 ## 7. Updating from upstream
 
@@ -131,8 +131,15 @@ git merge 6.x.y
 
 Then resolve conflicts around the final `meta.load-css('wzhoulab')` import,
 rebuild assets, re-run the branding script and repeat the smoke checks in
-[`04-stage0-report.md`](04-stage0-report.md). Do not deploy a new upstream
-version to the live instance as part of Stage 0.
+[`04-stage0-report.md`](04-stage0-report.md).
+
+**Before applying any upstream migration**, run
+[`../dev/check-upstream-migration.sh`](../dev/check-upstream-migration.sh).
+It intentionally stops because upstream schema 225–228 collide with wHub's
+Projects/activity/plans/members migrations. Never assume upstream 225–228 were
+applied from the wHub schema number. See
+[05-upstream-migrations.md](05-upstream-migrations.md). Do not deploy an
+upstream version to the live instance as part of this repository's development.
 
 ## 8. Known limitations
 

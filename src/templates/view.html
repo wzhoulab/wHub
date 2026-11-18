@@ -179,6 +179,8 @@
   <div id='experimentLocalRefs' class='experiment-local-refs d-none' data-metadata='{{ Entity.entityData.metadata|default('')|e('html_attr') }}' data-editable='0'></div>
 {% if experimentDocument|default(false) %}</section>{% endif %}
 
+{% if experimentDocument|default(false) %}{% include 'spreadsheet-view.html' %}{% endif %}
+
 {% if not experimentDocument|default(false) %}{% include 'steps-view.html' %}{% endif %}
 
 {# we only show this section in view mode if there are at least one link #}

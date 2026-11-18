@@ -1478,3 +1478,69 @@ body:has(#experimentDocument) #entityToolbar {
   content: '!';
   font-weight: 700;
 }
+
+/* Read-only saved Spreadsheet on the Experiment reader page. */
+.experiment-document-page .experiment-doc-section--spreadsheet-view {
+  overflow: hidden;
+}
+
+.experiment-spreadsheet-view {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.experiment-spreadsheet-sheet {
+  border: 1px solid var(--firstlevel);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.experiment-spreadsheet-sheet > summary {
+  background: var(--lightest);
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.55rem 0.75rem;
+}
+
+.experiment-spreadsheet-scroll {
+  max-height: 420px;
+  overflow: auto;
+}
+
+.experiment-spreadsheet-table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  min-width: 100%;
+  white-space: nowrap;
+}
+
+.experiment-spreadsheet-table th,
+.experiment-spreadsheet-table td {
+  border: 1px solid var(--firstlevel);
+  min-width: 4.5rem;
+  padding: 0.28rem 0.45rem;
+  text-align: left;
+}
+
+.experiment-spreadsheet-table thead th,
+.experiment-spreadsheet-table tbody th {
+  background: var(--lightest);
+  color: var(--mediumstrong);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.experiment-spreadsheet-table tbody th {
+  left: 0;
+  text-align: right;
+  top: auto;
+  width: 2.5rem;
+  z-index: 2;
+}
+
+.experiment-spreadsheet-corner {
+  left: 0;
+  z-index: 3 !important;
+}

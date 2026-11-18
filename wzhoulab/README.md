@@ -1,30 +1,30 @@
 # wHub
 
-This repository is the versioned source baseline for **wHub**, built
-from the official [eLabFTW](https://github.com/elabftw/elabftw) 6.0.9 source
-(AGPL-3.0-only). Stage 0 deliberately keeps the upstream backend and feature
-set; the goal is a reproducible development baseline, not a rewrite.
+This repository is the versioned source for **wHub**, built from the official
+[eLabFTW](https://github.com/elabftw/elabftw) 6.0.9 source (AGPL-3.0-only).
+The accepted Lab Notebook work covers **Stage 4A–4J** (Issues #22–#31); current
+stabilization is **Post Stage 4** (Issue #32). There is no release or Live
+deployment derived from this repository.
 
 ## Status
 
-- Upstream baseline: tag `6.0.9`, commit `ee270cacf8b745ad2783168cad11dcb55f2e80a6`.
-- Local branch: `wzhoulab/stage0`.
+- Upstream source baseline: eLabFTW tag `6.0.9`
+  (`ee270cacf8b745ad2783168cad11dcb55f2e80a6`).
+- Accepted Lab Notebook stages: **4A–4J**, Issues #22–#31.
+- Current work: **Post Stage 4**, Issue #32.
 - Remote: `origin` → <https://github.com/wzhoulab/wHub> (private);
   `upstream` → <https://github.com/elabftw/elabftw>.
-- Accepted Stage 0 baseline: `f5127670f`; the naming update follows it on
-  `origin/main` without rewriting history.
-- Live instance: Docker Compose in `/home/yangeforever/elabftw`, untouched.
-- Dev instance: isolated Compose project `wzhoulab-hub-dev` on
-  `https://elab.localhost:3148`.
+- Dev: isolated Compose project `wzhoulab-hub-dev`, schema **230**,
+  <https://elab.localhost:3148>.
+- The Live instance at `/home/yangeforever/elabftw` is separate and untouched.
+- No tag, release or Live deployment is produced from this fork.
 - Branding: recovered header logo plus the recovered 705-byte colour/font CSS,
-  now tracked as source.
-
-Future independent-frontend and wzhoulab CRAFT work is **not** part of Stage 0.
+  tracked as source.
 
 ## Quick start (development)
 
 ```bash
-cd /home/yangeforever/Lab_Software_Development/wHub
+cd /home/yangeforever/HUB_Devlopment
 ./wzhoulab/dev/init.sh     # first time only
 ./wzhoulab/dev/up.sh       # later starts
 ./wzhoulab/dev/down.sh     # stop, keep data
@@ -44,7 +44,7 @@ development command.
 | `src/scss/main.scss` | Upstream entry point plus the final wzhoulab import |
 | `wzhoulab/branding/` | Exact header logo extracted from the live database |
 | `wzhoulab/dev/` | Isolated dev compose override and lifecycle scripts |
-| `wzhoulab/docs/` | Baseline, backup, development and Stage 0 verification records |
+| `wzhoulab/docs/` | Baseline, backup, development, migration gate and Post Stage 4 records |
 | `.backups/` | Local-only verified backup (gitignored, contains real data/secrets) |
 | `.dev/` | Local-only development volumes (gitignored) |
 
@@ -54,6 +54,8 @@ development command.
 2. [Backup and restore record](docs/02-backup.md)
 3. [Development environment](docs/03-development.md)
 4. [Stage 0 report and limitations](docs/04-stage0-report.md)
+5. [Upstream migration collision and gate](docs/05-upstream-migrations.md)
+6. [Post Stage 4 status](docs/06-post-stage4-status.md)
 
 ## Upstream licence and attribution
 

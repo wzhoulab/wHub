@@ -17,11 +17,18 @@ use Elabftw\Elabftw\Env;
 use Elabftw\Interfaces\ContentParamsInterface;
 use PDO;
 
+use function array_key_exists;
+use function array_keys;
+use function count;
+use function date;
+use function is_array;
 use function is_string;
+use function json_decode;
+use function json_encode;
 use function rtrim;
 use function sprintf;
+use function strlen;
 use function strtr;
-use function date;
 
 /**
  * All about changelog tables
@@ -43,6 +50,24 @@ final class Changelog
         }
         // we don't store the full body, let the revisions system handle that
         $content = $params->getUnfilteredContent();
+        if ($params->getTarget() === 'metadata') {
+            // Working spreadsheets make metadata large (> TEXT capacity) and
+            // would otherwise copy the whole workbook into every changelog row.
+            // Record a compact, explicit audit summary instead.
+            $decoded = json_decode($content, true);
+            if (is_array($decoded) && array_key_exists('wzhoulab_working_spreadsheet', $decoded)) {
+                $workbook = $decoded['wzhoulab_working_spreadsheet'];
+                $sheets = is_array($workbook) ? count($workbook) : 0;
+                $bytes = strlen(json_encode($workbook, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '');
+                $keys = implode(', ', array_keys($decoded));
+                $content = sprintf(
+                    'Metadata updated: working spreadsheet (%d sheet(s), %d bytes) omitted from changelog; metadata keys: %s.',
+                    $sheets,
+                    $bytes,
+                    $keys,
+                );
+            }
+        }
         if ($params->getTarget() === 'body' || $params->getTarget() === 'bodyappend') {
             // skip creation if the new body is the same as old body
             if ($this->entity->entityData['body'] === $content) {
@@ -50,6 +75,9 @@ final class Changelog
             }
             /** @psalm-suppress PossiblyNullArgument */
             $content = sprintf('Depending on your instance configuration, the change in the body is possibly recorded in the revisions. <a href="revisions.php?type=%s&amp;item_id=%d">See revisions page.</a>', $this->entity->entityType->value, $this->entity->id);
+        }
+        if (strlen($content) > 60000) {
+            $content = sprintf('%s update (%d bytes) omitted: changelog content limit.', $params->getTarget(), strlen($content));
         }
         $sql = 'INSERT INTO ' . $this->entity->entityType->value . '_changelog (entity_id, users_id, target, content) VALUES (:entity_id, :users_id, :target, :content)';
         $req = $this->Db->prepare($sql);

@@ -1,0 +1,29 @@
+name: wHub syntax checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          persist-credentials: false
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax (changed reliability paths)
+        run: |
+          php -l src/Models/Changelog.php
+          php -l src/Controllers/AbstractEntityController.php
+      - name: Shell syntax (migration gate)
+        run: bash -n wzhoulab/dev/check-upstream-migration.sh

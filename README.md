@@ -2,11 +2,13 @@
   <img src='https://i.imgur.com/hq6SAZf.png' alt='elabftw logo' />
 </p>
 
-> **wHub — Stage 0 baseline.** This repository is a fork of eLabFTW
-> 6.0.9 (AGPL-3.0-only) for the wzhoulab lab. The backend and feature set are
-> still upstream; only recovered branding and project tooling have been added.
-> Start with [`wzhoulab/README.md`](wzhoulab/README.md). The original upstream
-> README follows unchanged for reference.
+> **wHub — Post Stage 4 development source.** This repository is an
+> eLabFTW 6.0.9 (AGPL-3.0-only) derivative for the wzhoulab lab. Accepted
+> Lab Notebook work covers Stages 4A–4J (Issues #22–#31); current stabilization
+> is Post Stage 4 (Issue #32). Dev only: schema 230 at
+> <https://elab.localhost:3148>. No tag, release or Live deployment is derived
+> from this source. Start with [`wzhoulab/README.md`](wzhoulab/README.md).
+> The original upstream README follows below for reference.
 
 <p align='center'>
   <strong>A free, modern, versatile, secure electronic lab notebook for researchers</strong>

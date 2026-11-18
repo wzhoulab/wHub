@@ -1,8 +1,9 @@
-name: Build nightly elabimg
+name: Upstream elabimg build (disabled in wHub)
 
+# wHub does not publish upstream elabftw/elabimg images. The inherited
+# schedule is removed; only an explicit upstream-repository dispatch can run.
 on:
-  schedule:
-    - cron: "42 01 * * *"
+  workflow_dispatch:
 
 ## GITHUB_TOKEN authentication
 permissions:
@@ -13,6 +14,7 @@ permissions:
 
 jobs:
   buildandpush:
+    if: ${{ github.repository == 'elabftw/elabftw' }}
     strategy:
       fail-fast: false
       matrix:
@@ -104,6 +106,7 @@ jobs:
           retention-days: 1
 
   finalize:
+    if: ${{ github.repository == 'elabftw/elabftw' }}
     runs-on: ubuntu-22.04
     needs: buildandpush
     steps:
