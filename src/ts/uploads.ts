@@ -40,6 +40,19 @@ let spreadsheetSaving = false;
 const spreadsheetIframe = document.getElementById('spreadsheetIframe') as HTMLIFrameElement;
 const replaceSpreadsheetButton = document.getElementById('spreadsheetReplaceAttachment') as HTMLButtonElement;
 const saveSpreadsheetButton = document.getElementById('spreadsheetSaveAsAttachment') as HTMLButtonElement;
+const spreadsheetSaveState = document.getElementById('spreadsheetSaveState');
+const isExperimentSpreadsheet = spreadsheetSaveState !== null;
+
+const setSpreadsheetSaveState = (state: 'saved' | 'saving' | 'unsaved'): void => {
+  if (!spreadsheetSaveState) return;
+  spreadsheetSaveState.dataset.state = state;
+  const label = spreadsheetSaveState.querySelector<HTMLElement>('.experiment-doc-save-label');
+  if (label) {
+    label.textContent = state === 'saving'
+      ? spreadsheetSaveState.dataset.saving
+      : state === 'saved' ? spreadsheetSaveState.dataset.saved : spreadsheetSaveState.dataset.unsaved;
+  }
+};
 
 function processNewFilename(event, original: HTMLElement, parent: HTMLElement): void {
   if (event.key === 'Enter' || event.type === 'blur') {
@@ -281,8 +294,14 @@ malleableFilecomment.listen();
 const markSpreadsheetSaved = (revision: number): void => {
   reloadElements(['uploadsDiv']);
   if (revision !== spreadsheetRevision) return;
+  if (isExperimentSpreadsheet) {
+    // Attachment export is a snapshot, not the working spreadsheet store.
+    // Keep the sheet dirty/Unsaved until the explicit working Save succeeds.
+    return;
+  }
   spreadsheetDirty = false;
-  document.getElementById('spreadsheetEditorUnsavedChanges').hidden = true;
+  const banner = document.getElementById('spreadsheetEditorUnsavedChanges');
+  if (banner) banner.hidden = true;
   void sendSpreadsheetMessage({ type: 'jss-saved' });
 };
 
@@ -303,6 +322,69 @@ const withSpreadsheetData = async (callback: (
     await callback(workbook, revision, documentRevision);
   } catch (error) {
     notify.error(error instanceof Error ? error.message : 'Unexpected spreadsheet error.');
+  } finally {
+    spreadsheetSaving = false;
+    saveSpreadsheetButton.disabled = false;
+    replaceSpreadsheetButton.disabled = !spreadsheetUpload;
+  }
+};
+
+const isWorkbookLike = (value: unknown): value is SpreadsheetWorkbook => Array.isArray(value)
+  && value.length > 0
+  && value.every(worksheet => Boolean(worksheet)
+    && typeof (worksheet as { name?: unknown }).name === 'string'
+    && Array.isArray((worksheet as { data?: unknown }).data));
+
+const loadWorkingSpreadsheet = async (): Promise<void> => {
+  if (!isExperimentSpreadsheet) return;
+  try {
+    const current = await ApiC.getJson(`${entity.type}/${entity.id}`) as { metadata?: string | null };
+    const metadata = JSON.parse(current.metadata || '{}') as { wzhoulab_working_spreadsheet?: unknown };
+    if (!isWorkbookLike(metadata.wzhoulab_working_spreadsheet)) return;
+    await sendSpreadsheetMessage({
+      type: 'jss-load-workbook',
+      detail: { workbook: metadata.wzhoulab_working_spreadsheet, name: 'Spreadsheet' },
+    });
+    spreadsheetDirty = false;
+    setSpreadsheetSaveState('saved');
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : 'Could not restore the saved spreadsheet.');
+  }
+};
+
+const saveWorkingSpreadsheet = async (): Promise<void> => {
+  if (!isExperimentSpreadsheet || spreadsheetSaving) return;
+  spreadsheetSaving = true;
+  saveSpreadsheetButton.disabled = true;
+  replaceSpreadsheetButton.disabled = true;
+  setSpreadsheetSaveState('saving');
+  const revision = spreadsheetRevision;
+  try {
+    const workbook = await requestSpreadsheetWorkbook();
+    if (revision !== spreadsheetRevision) {
+      setSpreadsheetSaveState('unsaved');
+      return;
+    }
+    const current = await ApiC.getJson(`${entity.type}/${entity.id}`) as { metadata?: string | null };
+    const metadata = JSON.parse(current.metadata || '{}') as Record<string, unknown>;
+    metadata.wzhoulab_working_spreadsheet = workbook;
+    const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+    const response = await fetch(`api/v2/${entity.type}/${entity.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      body: JSON.stringify({ metadata: JSON.stringify(metadata) }),
+    });
+    if (!response.ok) throw new Error(`Spreadsheet save failed (${response.status}).`);
+    if (revision !== spreadsheetRevision) {
+      setSpreadsheetSaveState('unsaved');
+      return;
+    }
+    spreadsheetDirty = false;
+    setSpreadsheetSaveState('saved');
+    await sendSpreadsheetMessage({ type: 'jss-saved' });
+  } catch (error) {
+    setSpreadsheetSaveState('unsaved');
+    notify.error(error instanceof Error ? error.message : 'Could not save the spreadsheet.');
   } finally {
     spreadsheetSaving = false;
     saveSpreadsheetButton.disabled = false;
@@ -342,14 +424,19 @@ if (spreadsheetIframe) {
     if (event.data?.type === 'jss-dirty' && typeof event.data.dirty === 'boolean') {
       if (event.data.dirty) spreadsheetRevision += 1;
       spreadsheetDirty = event.data.dirty;
-      document.getElementById('spreadsheetEditorUnsavedChanges').hidden = !spreadsheetDirty;
+      const banner = document.getElementById('spreadsheetEditorUnsavedChanges');
+      if (banner) banner.hidden = !spreadsheetDirty;
+      if (isExperimentSpreadsheet) setSpreadsheetSaveState(spreadsheetDirty ? 'unsaved' : 'saved');
     } else if (event.data?.type === 'jss-new-document') {
       spreadsheetRevision += 1;
       spreadsheetDocumentRevision += 1;
       spreadsheetUpload = null;
       replaceSpreadsheetButton.disabled = true;
+      if (isExperimentSpreadsheet) setSpreadsheetSaveState('unsaved');
+    } else if (event.data?.type === 'jss-save-request') {
+      void saveWorkingSpreadsheet();
     }
-  }).catch(error => notify.error(error instanceof Error ? error.message : 'Spreadsheet editor is not available.'));
+  }).then(() => loadWorkingSpreadsheet()).catch(error => notify.error(error instanceof Error ? error.message : 'Spreadsheet editor is not available.'));
 }
 
 window.addEventListener('beforeunload', event => {

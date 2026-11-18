@@ -25,6 +25,11 @@ import { notify } from './notify';
 function SpreadsheetEditor() {
   // disable keyboard shortcuts completely
   assignKey.filter = () => false;
+  const workingPersistence = new URLSearchParams(window.location.search).get('working') === '1';
+  if (workingPersistence) {
+    document.documentElement.classList.add('experiment-working-spreadsheet');
+    document.body.classList.add('experiment-working-spreadsheet');
+  }
 
   const [workbook, setWorkbook] = useState([{ name: 'Sheet1', data: [[]] }]);
   const [spreadsheetRevision, setSpreadsheetRevision] = useState(0);
@@ -151,6 +156,16 @@ function SpreadsheetEditor() {
     if (saveBtn) {
         saveBtn.content = 'file_download';
         saveBtn.tooltip = i18next.t('export');
+    }
+    if (workingPersistence) {
+      const workingSaveBtn = {
+        type: 'icon',
+        content: 'save',
+        tooltip: i18next.t('save'),
+        onclick: () => portRef.current?.postMessage({ type: 'jss-save-request' }),
+      };
+      const redoIndex = tb.items.findIndex(item => item.content === 'redo');
+      if (redoIndex >= 0) tb.items.splice(redoIndex + 1, 0, workingSaveBtn);
     }
     // we render the spreadsheet in an iframe, so we'll also use a custom fullscreen button
     const fullscreenBtn = { type: 'icon', class: 'mx-2 fas fa-expand', tooltip: i18next.t('fullscreen'), onclick: () => toggleFullscreen()};

@@ -1399,3 +1399,28 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-doc-comments .method-comment + .method-comment {
   padding-top: 0.9rem;
 }
+
+/* Spreadsheet working-state toolbar/status */
+
+.experiment-doc-section-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+#spreadsheetSaveState .experiment-doc-save-indicator::before {
+  color: var(--orange);
+  content: '●';
+}
+
+#spreadsheetSaveState[data-state='saved'] .experiment-doc-save-indicator::before {
+  color: var(--green);
+  content: '✓';
+}
+
+#spreadsheetSaveState[data-state='unsaved'] .experiment-doc-save-indicator::before {
+  color: var(--dangerred);
+  content: '!';
+  font-weight: 700;
+}

@@ -20,3 +20,38 @@
     width: 100%;
   }
 }
+
+/* Experiment working spreadsheet: one scrollable cell viewport, fixed chrome. */
+html.experiment-working-spreadsheet,
+body.experiment-working-spreadsheet {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot [class~='jss_spreadsheet'] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content {
+  flex: 0 0 auto;
+  height: calc(100% - 78px) !important;
+  max-height: calc(100% - 78px);
+  min-height: 0;
+  overflow: auto;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot [class~='jss_worksheet'] {
+  overflow: visible;
+}

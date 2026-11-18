@@ -8,11 +8,14 @@
   <a class='btn btn-ghost external-link' href='https://doc.elabftw.net/docs/usage/user-guide/experiments#spreadsheet-editor' target='_blank' rel='noopener' title='{{ 'Documentation'|trans }}' aria-label='{{ 'Documentation'|trans }}'><i class='fas fa-circle-question fa-fw'></i></a>
 {% endmacro %}
 <section id='spreadsheetEditor' aria-label='{{ 'Spreadsheet Editor'|trans }}'>
-  <span hidden id='spreadsheetEditorUnsavedChanges'>{{ 'You have unsaved changes'|trans|msg('warning', false) }}</span>
+  {% if not experimentDocument|default(false) %}<span hidden id='spreadsheetEditorUnsavedChanges'>{{ 'You have unsaved changes'|trans|msg('warning', false) }}</span>{% endif %}
   {% if experimentDocument|default(false) %}
     <div class='experiment-doc-section-head'>
       <h3 id='experimentSpreadsheetTitle' class='experiment-doc-section-title'>{{ 'Spreadsheet'|trans }}</h3>
-      <div class='experiment-doc-section-actions'>{{ _self.spreadsheetActions() }}</div>
+      <div class='experiment-doc-section-actions'>
+        {{ _self.spreadsheetActions() }}
+        <span id='spreadsheetSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-state='saved' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-unsaved='{{ 'Unsaved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
+      </div>
     </div>
   {% else %}
     <h3 data-action='toggle-next' data-scroll-btn='fa-file-excel' data-scroll-btn-label='{{ 'Spreadsheet editor'|trans }}' data-toggle-target='spreadsheetEditorDiv' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title mt-2' tabindex='0' role='button' aria-expanded='false' aria-controls='spreadsheetEditorDiv'>
@@ -30,7 +33,7 @@
     {%- endif %}
     {# allow-modals is needed for prompts asking the filename
        allow-downloads is to be able to download files duh #}
-    <iframe id='spreadsheetIframe' title='{{ 'Spreadsheet Editor'|trans }}' src='/spreadsheet.html' sandbox='allow-scripts allow-downloads allow-modals'></iframe>
+    <iframe id='spreadsheetIframe' title='{{ 'Spreadsheet Editor'|trans }}' src='/spreadsheet.html{% if experimentDocument|default(false) %}?working=1{% endif %}' sandbox='allow-scripts allow-downloads allow-modals'></iframe>
   </div>
 </section>
 <hr>
