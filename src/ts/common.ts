@@ -2739,6 +2739,7 @@ function setupLocalReferences(): void {
   };
   const folderModal = document.getElementById('experimentLocalFolderModal');
   const folderTitle = document.getElementById('experimentLocalFolderTitle');
+  const folderMeta = document.getElementById('experimentLocalFolderMeta');
   const folderBack = document.getElementById('experimentFolderBack') as HTMLButtonElement | null;
   const folderBreadcrumb = document.getElementById('experimentFolderBreadcrumb');
   const folderList = document.getElementById('experimentFolderList');
@@ -2914,6 +2915,20 @@ function setupLocalReferences(): void {
       return;
     }
     if (folderTitle) folderTitle.textContent = handle.name || i18next.t('Local folder');
+    if (folderMeta) {
+      folderMeta.textContent = i18next.t('Calculating…');
+      const cacheKey = refKey(ref);
+      const known = folderStatsCache.get(cacheKey);
+      const statsPromise = known ? Promise.resolve(known) : folderStats(handle);
+      void statsPromise.then((stats) => {
+        folderStatsCache.set(cacheKey, stats);
+        if (folderMeta) {
+          folderMeta.textContent = `${stats.files} ${stats.files === 1 ? i18next.t('file') : i18next.t('files')} · ${formatLocalBytes(stats.size)}`;
+        }
+      }).catch(() => {
+        if (folderMeta) folderMeta.textContent = i18next.t('Folder size unavailable');
+      });
+    }
     folderStack = [{ name: handle.name, handle }];
     clearFolderPreview();
     ($('#experimentLocalFolderModal') as JQuery).modal('show');

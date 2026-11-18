@@ -1235,3 +1235,103 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-folder-layout {
   grid-template-columns: minmax(260px, 36%) minmax(0, 1fr);
 }
+
+/* 4J-02D: one fixed preview size for folder and attachment modals. */
+#experimentLocalFolderModal .modal-dialog,
+#experimentAttachmentPreviewModal .modal-dialog {
+  height: min(72vh, 820px);
+  max-width: 1254px;
+  width: calc(100% - 2rem);
+}
+
+#experimentLocalFolderModal .modal-content,
+#experimentAttachmentPreviewModal .modal-content {
+  height: 100%;
+}
+
+#experimentLocalFolderModal .modal-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#experimentLocalFolderModal .modal-body > .experiment-folder-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.experiment-folder-heading-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.experiment-folder-meta {
+  color: var(--medium);
+  font-size: 0.8rem;
+  font-weight: 400;
+  margin-top: 0.1rem;
+}
+
+.experiment-folder-layout {
+  grid-template-columns: minmax(240px, 31%) minmax(0, 1fr);
+}
+
+#experimentFolderList {
+  max-height: none;
+  min-height: 0;
+}
+
+#experimentFolderPreview {
+  min-height: 0;
+}
+
+#experimentFolderPreviewImage {
+  max-height: 100%;
+}
+
+#experimentFolderPreviewFrame {
+  height: 100%;
+  min-height: 0;
+}
+
+#experimentAttachmentPreviewModal .modal-body {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#experimentAttachmentPreviewModal .modal-body img {
+  max-height: 100%;
+  max-width: 100%;
+}
+
+#experimentAttachmentPreviewModal .modal-body iframe {
+  height: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 767.98px) {
+  #experimentLocalFolderModal .modal-dialog,
+  #experimentAttachmentPreviewModal .modal-dialog {
+    height: 88vh;
+  }
+}
+
+#experimentLocalFolderModal.show,
+#experimentAttachmentPreviewModal.show {
+  align-items: center;
+  display: flex !important;
+  justify-content: center;
+}
+
+#experimentLocalFolderModal .modal-dialog,
+#experimentAttachmentPreviewModal .modal-dialog {
+  margin: 0 auto;
+  min-height: 0;
+}
