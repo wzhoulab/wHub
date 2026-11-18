@@ -162,6 +162,7 @@
 {% endif %}
 {% include 'uploads.html' %}
   {% include 'experiment-preview-modal.html' %}
+  {% include 'experiment-local-folder-modal.html' %}
   <div id='experimentLocalRefs' class='experiment-local-refs d-none' data-metadata='{{ Entity.entityData.metadata|default('')|e('html_attr') }}' data-editable='1'></div>
 {% if experimentDocument|default(false) %}</section>{% endif %}
 

@@ -2737,9 +2737,163 @@ function setupLocalReferences(): void {
       pickerActive = false;
     }
   };
+  const folderModal = document.getElementById('experimentLocalFolderModal');
+  const folderTitle = document.getElementById('experimentLocalFolderTitle');
+  const folderBack = document.getElementById('experimentFolderBack') as HTMLButtonElement | null;
+  const folderBreadcrumb = document.getElementById('experimentFolderBreadcrumb');
+  const folderList = document.getElementById('experimentFolderList');
+  const previewEmpty = document.getElementById('experimentFolderPreviewEmpty');
+  const previewImage = document.getElementById('experimentFolderPreviewImage') as HTMLImageElement | null;
+  const previewFrame = document.getElementById('experimentFolderPreviewFrame') as HTMLIFrameElement | null;
+  const previewUnsupported = document.getElementById('experimentFolderPreviewUnsupported');
+  let folderStack: Array<{ name: string; handle: LocalHandle }> = [];
+  let previewUrl: string | null = null;
+
+  const clearFolderPreview = (): void => {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
+    previewImage?.classList.add('d-none');
+    if (previewImage) previewImage.src = '';
+    previewFrame?.classList.add('d-none');
+    if (previewFrame) previewFrame.src = 'about:blank';
+    previewUnsupported?.classList.add('d-none');
+    previewEmpty?.classList.remove('d-none');
+  };
+
+  const previewFile = async (entry: LocalHandle): Promise<void> => {
+    clearFolderPreview();
+    if (!entry.getFile) {
+      previewEmpty?.classList.add('d-none');
+      previewUnsupported?.classList.remove('d-none');
+      return;
+    }
+    const file = await entry.getFile();
+    const ext = (entry.name || file.name).split('.').pop()?.toLowerCase() ?? '';
+    const isImage = /^(png|jpe?g|webp|gif)$/.test(ext);
+    const isPdf = ext === 'pdf';
+    if (!isImage && !isPdf) {
+      previewEmpty?.classList.add('d-none');
+      previewUnsupported?.classList.remove('d-none');
+      return;
+    }
+    previewUrl = URL.createObjectURL(file);
+    previewEmpty?.classList.add('d-none');
+    if (isImage && previewImage) {
+      previewImage.src = previewUrl;
+      previewImage.classList.remove('d-none');
+    } else if (isPdf && previewFrame) {
+      previewFrame.src = previewUrl;
+      previewFrame.classList.remove('d-none');
+    }
+  };
+
+  const renderFolder = async (): Promise<void> => {
+    if (!folderList || !folderBreadcrumb || folderStack.length === 0) return;
+    const current = folderStack[folderStack.length - 1];
+    if (folderTitle) folderTitle.textContent = current.name || i18next.t('Local folder');
+    if (folderBack) folderBack.hidden = folderStack.length <= 1;
+    folderBreadcrumb.replaceChildren();
+    folderStack.forEach((level, index) => {
+      if (index > 0) {
+        const separator = document.createElement('span');
+        separator.className = 'experiment-folder-separator';
+        separator.textContent = '/';
+        folderBreadcrumb.append(separator);
+      }
+      const crumb = document.createElement('button');
+      crumb.type = 'button';
+      crumb.className = 'experiment-folder-crumb';
+      crumb.textContent = level.name || i18next.t('Local folder');
+      crumb.disabled = index === folderStack.length - 1;
+      crumb.addEventListener('click', () => {
+        folderStack = folderStack.slice(0, index + 1);
+        clearFolderPreview();
+        void renderFolder();
+      });
+      folderBreadcrumb.append(crumb);
+    });
+
+    folderList.replaceChildren();
+    const loading = document.createElement('p');
+    loading.className = 'smallgray';
+    loading.textContent = i18next.t('Loading…');
+    folderList.append(loading);
+    try {
+      if (!current.handle.values) throw new Error('unsupported');
+      const iterator = typeof current.handle.values === 'function' ? current.handle.values() : current.handle.values;
+      const entries: LocalHandle[] = [];
+      for await (const entry of iterator) entries.push(entry);
+      entries.sort((a, b) => {
+        if (a.kind !== b.kind) return a.kind === 'directory' ? -1 : 1;
+        return (a.name || '').localeCompare(b.name || '');
+      });
+      folderList.replaceChildren();
+      if (entries.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'smallgray';
+        empty.textContent = i18next.t('This folder is empty.');
+        folderList.append(empty);
+        return;
+      }
+      for (const entry of entries) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'experiment-folder-entry';
+        const icon = document.createElement('span');
+        icon.className = 'experiment-folder-entry-icon';
+        icon.innerHTML = entry.kind === 'directory'
+          ? '<svg aria-hidden="true" focusable="false"><use href="#hub-icon-folder-open"></use></svg>'
+          : '<svg aria-hidden="true" focusable="false"><use href="#hub-icon-file"></use></svg>';
+        const text = document.createElement('span');
+        text.className = 'experiment-folder-entry-text';
+        const name = document.createElement('strong');
+        name.textContent = entry.name;
+        const meta = document.createElement('span');
+        meta.className = 'experiment-folder-entry-meta';
+        text.append(name, meta);
+        row.append(icon, text);
+        if (entry.kind === 'directory') {
+          meta.textContent = i18next.t('Folder');
+          row.addEventListener('click', () => {
+            folderStack.push({ name: entry.name, handle: entry });
+            clearFolderPreview();
+            void renderFolder();
+          });
+        } else {
+          const ext = (entry.name.split('.').pop() ?? '').toUpperCase();
+          meta.textContent = ext || i18next.t('File');
+          try {
+            const file = entry.getFile ? await entry.getFile() : null;
+            if (file) meta.textContent = `${ext || i18next.t('File')} · ${formatLocalBytes(file.size)}`;
+          } catch {
+            // Keep the type label if metadata cannot be read.
+          }
+          row.addEventListener('click', () => {
+            folderList.querySelectorAll('.is-selected').forEach(node => node.classList.remove('is-selected'));
+            row.classList.add('is-selected');
+            void previewFile(entry).catch(() => {
+              clearFolderPreview();
+              previewEmpty?.classList.add('d-none');
+              previewUnsupported?.classList.remove('d-none');
+            });
+          });
+        }
+        folderList.append(row);
+      }
+    } catch {
+      folderList.replaceChildren();
+      const error = document.createElement('p');
+      error.className = 'smallgray';
+      error.textContent = i18next.t('This folder is unavailable. Use Reconnect to choose it again.');
+      folderList.append(error);
+    }
+  };
+
   const browseFolder = async (ref: LocalRef): Promise<void> => {
     if (ref.kind !== 'folder' || !ref.handleKey) return;
-    if (pickerActive) return;
+    if (!folderModal || !folderList) return;
     const handle = await getLocalHandle(refKey(ref));
     if (!handle) {
       notify.error('This folder is unavailable on this device. Use Reconnect to choose it again.');
@@ -2758,24 +2912,23 @@ function setupLocalReferences(): void {
       notify.error('Folder access needs permission. Use Reconnect to choose this folder again.');
       return;
     }
-    const picker = (window as LocalFsWindow).showOpenFilePicker;
-    if (!picker) {
-      notify.error('Browsing linked folders requires a Chromium/Edge browser with File System Access support.');
-      return;
-    }
-    pickerActive = true;
-    try {
-      // Picking a file is intentionally ignored: this trial only opens the
-      // native chooser at the linked directory; it never uploads or relinks.
-      await picker({ multiple: false, startIn: handle });
-    } catch (err) {
-      if ((err as { name?: string }).name !== 'AbortError') {
-        notify.error('Could not browse this folder. Use Reconnect if the link needs renewal.');
-      }
-    } finally {
-      pickerActive = false;
-    }
+    folderStack = [{ name: handle.name, handle }];
+    clearFolderPreview();
+    ($('#experimentLocalFolderModal') as JQuery).modal('show');
+    void renderFolder();
   };
+
+  folderBack?.addEventListener('click', () => {
+    if (folderStack.length <= 1) return;
+    folderStack.pop();
+    clearFolderPreview();
+    void renderFolder();
+  });
+
+  folderModal?.addEventListener('hidden.bs.modal', () => {
+    clearFolderPreview();
+    folderStack = [];
+  });
 
   const createLink = async (kind: 'file' | 'folder'): Promise<void> => {
     try {

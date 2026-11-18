@@ -1,0 +1,25 @@
+<div class='modal fade' id='experimentLocalFolderModal' tabindex='-1' role='dialog' aria-labelledby='experimentLocalFolderTitle'>
+  <div class='modal-dialog modal-xl modal-dialog-centered' role='document'>
+    <div class='modal-content experiment-folder-modal'>
+      <div class='modal-header'>
+        <div class='experiment-folder-heading'>
+          <button type='button' id='experimentFolderBack' class='btn btn-ghost btn-sm' aria-label='{{ 'Back'|trans }}' hidden><i class='fas fa-arrow-left fa-fw'></i></button>
+          <h5 class='modal-title' id='experimentLocalFolderTitle'>{{ 'Local folder'|trans }}</h5>
+        </div>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+      </div>
+      <div class='modal-body'>
+        <nav id='experimentFolderBreadcrumb' class='experiment-folder-breadcrumb' aria-label='{{ 'Folder path'|trans }}'></nav>
+        <div class='experiment-folder-layout'>
+          <div id='experimentFolderList' class='experiment-folder-list' role='list' aria-live='polite'></div>
+          <div id='experimentFolderPreview' class='experiment-folder-preview' aria-live='polite'>
+            <p id='experimentFolderPreviewEmpty' class='smallgray'>{{ 'Select a PNG, JPEG, WebP, GIF or PDF file to preview.'|trans }}</p>
+            <img id='experimentFolderPreviewImage' class='img-fluid d-none' alt='' />
+            <iframe id='experimentFolderPreviewFrame' class='d-none w-100' title='{{ 'Preview'|trans }}'></iframe>
+            <p id='experimentFolderPreviewUnsupported' class='smallgray d-none'>{{ 'Preview not available for this file type.'|trans }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

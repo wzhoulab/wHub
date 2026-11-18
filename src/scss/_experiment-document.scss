@@ -1075,3 +1075,140 @@ body:has(#experimentDocument) #entityToolbar {
   outline: 2px solid var(--hub-sidebar-bg);
   outline-offset: 2px;
 }
+
+/* 4J-02D read-only local folder viewer */
+.experiment-folder-heading {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.experiment-folder-heading .modal-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.experiment-folder-breadcrumb {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.experiment-folder-crumb {
+  background: none;
+  border: 0;
+  color: var(--hub-sidebar-bg);
+  font-size: 0.82rem;
+  padding: 0.15rem 0.2rem;
+}
+
+.experiment-folder-crumb:disabled {
+  color: var(--mediumstrong);
+  cursor: default;
+  font-weight: 600;
+}
+
+.experiment-folder-separator {
+  color: var(--medium);
+  font-size: 0.8rem;
+}
+
+.experiment-folder-layout {
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: minmax(260px, 42%) minmax(0, 1fr);
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.experiment-folder-list {
+  border-right: 1px solid var(--firstlevel);
+  max-height: 66vh;
+  overflow-y: auto;
+  padding: 0.35rem;
+}
+
+.experiment-folder-entry {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  color: var(--mediumstrong);
+  display: flex;
+  gap: 0.55rem;
+  padding: 0.5rem;
+  text-align: left;
+  width: 100%;
+}
+
+.experiment-folder-entry:hover,
+.experiment-folder-entry:focus-visible,
+.experiment-folder-entry.is-selected {
+  background: var(--superlight);
+}
+
+.experiment-folder-entry:focus-visible {
+  outline: 2px solid var(--hub-sidebar-bg);
+  outline-offset: -2px;
+}
+
+.experiment-folder-entry-icon svg {
+  display: block;
+  height: 20px;
+  stroke: currentColor;
+  width: 20px;
+}
+
+.experiment-folder-entry-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.experiment-folder-entry-text strong {
+  font-size: 0.86rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.experiment-folder-entry-meta {
+  color: var(--medium);
+  font-size: 0.74rem;
+}
+
+.experiment-folder-preview {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 420px;
+  overflow: auto;
+  padding: 1rem;
+}
+
+#experimentFolderPreviewFrame {
+  height: 60vh;
+  min-height: 380px;
+}
+
+@media (max-width: 767.98px) {
+  .experiment-folder-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .experiment-folder-list {
+    border-bottom: 1px solid var(--firstlevel);
+    border-right: 0;
+    max-height: 36vh;
+  }
+
+  .experiment-folder-preview {
+    min-height: 280px;
+  }
+}
