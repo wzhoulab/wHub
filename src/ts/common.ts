@@ -2499,7 +2499,7 @@ type LocalHandle = {
 };
 
 type LocalFsWindow = Window & {
-  showOpenFilePicker?: (options?: { multiple?: boolean }) => Promise<LocalHandle[]>;
+  showOpenFilePicker?: (options?: { multiple?: boolean; startIn?: LocalHandle }) => Promise<LocalHandle[]>;
   showDirectoryPicker?: () => Promise<LocalHandle>;
 };
 
@@ -2737,6 +2737,46 @@ function setupLocalReferences(): void {
       pickerActive = false;
     }
   };
+  const browseFolder = async (ref: LocalRef): Promise<void> => {
+    if (ref.kind !== 'folder' || !ref.handleKey) return;
+    if (pickerActive) return;
+    const handle = await getLocalHandle(refKey(ref));
+    if (!handle) {
+      notify.error('This folder is unavailable on this device. Use Reconnect to choose it again.');
+      return;
+    }
+    let permission: PermissionState;
+    try {
+      permission = handle.queryPermission ? await handle.queryPermission({ mode: 'read' }) : 'granted';
+      if (permission === 'prompt' && handle.requestPermission) {
+        permission = await handle.requestPermission({ mode: 'read' });
+      }
+    } catch {
+      permission = 'denied';
+    }
+    if (permission !== 'granted') {
+      notify.error('Folder access needs permission. Use Reconnect to choose this folder again.');
+      return;
+    }
+    const picker = (window as LocalFsWindow).showOpenFilePicker;
+    if (!picker) {
+      notify.error('Browsing linked folders requires a Chromium/Edge browser with File System Access support.');
+      return;
+    }
+    pickerActive = true;
+    try {
+      // Picking a file is intentionally ignored: this trial only opens the
+      // native chooser at the linked directory; it never uploads or relinks.
+      await picker({ multiple: false, startIn: handle });
+    } catch (err) {
+      if ((err as { name?: string }).name !== 'AbortError') {
+        notify.error('Could not browse this folder. Use Reconnect if the link needs renewal.');
+      }
+    } finally {
+      pickerActive = false;
+    }
+  };
+
   const createLink = async (kind: 'file' | 'folder'): Promise<void> => {
     try {
       const handle = await pickOnce(kind);
@@ -2822,6 +2862,25 @@ function setupLocalReferences(): void {
       }
       item.append(card);
       uploads.append(item);
+      if (ref.kind === 'folder') {
+        card.classList.add('is-local-folder');
+        icon.setAttribute('role', 'button');
+        icon.setAttribute('tabindex', '0');
+        icon.setAttribute('aria-label', i18next.t('Browse folder'));
+        icon.title = i18next.t('Browse folder');
+        const browse = (event: Event): void => {
+          if ((event.target as HTMLElement | null)?.closest('.experiment-local-ref-actions, .dropdown-menu')) return;
+          event.preventDefault();
+          void browseFolder(ref);
+        };
+        card.addEventListener('click', browse);
+        icon.addEventListener('keydown', (event: KeyboardEvent) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            void browseFolder(ref);
+          }
+        });
+      }
       if (ref.kind === 'folder') {
         window.requestAnimationFrame(() => fitFolderLabel(folderLabel));
         if ('ResizeObserver' in window) {

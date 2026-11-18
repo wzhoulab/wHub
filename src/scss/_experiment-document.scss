@@ -1066,3 +1066,12 @@ body:has(#experimentDocument) #entityToolbar {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.experiment-local-ref-card.is-local-folder .experiment-local-folder-thumb {
+  cursor: pointer;
+}
+
+.experiment-local-ref-card.is-local-folder .experiment-local-folder-thumb:focus-visible {
+  outline: 2px solid var(--hub-sidebar-bg);
+  outline-offset: 2px;
+}
