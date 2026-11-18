@@ -54,6 +54,65 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content {
   scrollbar-width: thin;
 }
 
+/* stylelint-disable selector-class-pattern, selector-max-compound-selectors -- jspreadsheet toolbar class names */
+/* Toolbar: no vertical rules; spacing and TinyMCE-like hover states. */
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar {
+  border-bottom: 1px solid #d4d4d4;
+  border-top: 1px solid #d4d4d4;
+  box-shadow: 0 3px 5px -3px rgba(0, 0, 0, 0.22);
+  position: relative;
+  z-index: 2;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar > div {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jtoolbar-divisor {
+  background: none !important;
+  border: 0 !important;
+  margin: 0 !important;
+  width: 12px !important;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jtoolbar-item:not(.jtoolbar-divisor) {
+  border-radius: 4px;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jtoolbar-item:not(.jtoolbar-divisor):hover,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jtoolbar-item:not(.jtoolbar-divisor):focus-visible {
+  background: #cce2fa !important;
+  outline: 0;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker {
+  border-bottom: 1px solid #b8b8b8;
+  border-radius: 4px 4px 0 0;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker-header {
+  background: #f7f7f7;
+  border-radius: 4px 4px 0 0;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker:hover .jpicker-header,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker:focus-within .jpicker-header,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker[aria-expanded='true'] .jpicker-header {
+  background: #cce2fa;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker-content .jpicker-item:hover {
+  background: #cce2fa;
+}
+
+/* One boundary line only: the toolbar shadow replaces the table's top rule. */
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet thead td {
+  border-top: 0 !important;
+}
+/* stylelint-enable selector-class-pattern, selector-max-compound-selectors */
+
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content::-webkit-scrollbar {
   height: 12px;
   width: 12px;
