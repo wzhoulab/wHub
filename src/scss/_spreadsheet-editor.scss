@@ -140,7 +140,8 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet thead 
 }
 
 /* Click-twice / right-click worksheet renaming. */
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-selected {
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-selected,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-headers > div:not(.jtabs-selected):not(.jtabs-border) {
   min-width: 160px;
 }
 
@@ -161,6 +162,41 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .experiment-sheet-ren
   height: 24px;
   padding: 0 4px;
   width: 120px;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-headers > div:not(.jtabs-border) {
+  position: relative;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .experiment-sheet-close {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  color: var(--medium);
+  display: inline-flex;
+  font-size: 14px;
+  height: 18px;
+  justify-content: center;
+  line-height: 1;
+  opacity: 0;
+  padding: 0;
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  transition: opacity 0.12s ease;
+  width: 18px;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-headers > div:hover .experiment-sheet-close,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-headers > div:focus-within .experiment-sheet-close,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .experiment-sheet-close:focus-visible {
+  opacity: 1;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .experiment-sheet-close:hover {
+  background: var(--firstlevel);
+  color: var(--dangerred);
 }
 /* stylelint-enable selector-class-pattern, selector-max-compound-selectors */
 

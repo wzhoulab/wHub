@@ -87,6 +87,14 @@ function SpreadsheetEditor() {
     markUnsaved();
   };
 
+  const closeWorksheet = (index) => {
+    const current = workbookReaderRef.current?.() ?? workbook;
+    if (current.length <= 1) return;
+    setWorkbook(current.filter((_, i) => i !== index));
+    setSpreadsheetRevision(revision => revision + 1);
+    markUnsaved();
+  };
+
   // on changes in the spreadsheet, notify that there's unsaved changes
   const setUnsavedWarning = (visible) => {
     isDirtyRef.current = visible;
@@ -235,6 +243,7 @@ function SpreadsheetEditor() {
         buildToolbar={buildToolbar}
         onSpreadsheetChange={markUnsaved}
         onRenameWorksheet={renameWorksheet}
+        onCloseWorksheet={closeWorksheet}
         minColumns={minColumns}
       />
     </>
@@ -244,7 +253,7 @@ const isWorkbook = (value) => Array.isArray(value)
   && value.length > 0
   && value.every(worksheet => typeof worksheet?.name === 'string' && Array.isArray(worksheet.data));
 
-function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreadsheetChange, onRenameWorksheet, minColumns }) {
+function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreadsheetChange, onRenameWorksheet, onCloseWorksheet, minColumns }) {
   const spreadsheetRef = useRef(null);
   useEffect(() => {
     workbookReaderRef.current = () => {
@@ -267,7 +276,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
     let armed = null;
     const startRename = (tab) => {
       if (tab.querySelector('input')) return;
-      const current = (tab.textContent || '').trim();
+      const current = (tab.dataset.experimentSheetName || tab.textContent || '').trim();
       const sheets = spreadsheetRef.current;
       const index = Array.isArray(sheets)
         ? sheets.findIndex(worksheet => worksheet.options?.worksheetName === current)
@@ -300,6 +309,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
         }
         tab.textContent = next;
         tab.title = next;
+        tab.dataset.experimentSheetName = next;
         if (sheets[index]) {
           sheets[index].options.worksheetName = next;
           if (typeof sheets[index].setOptions === 'function') sheets[index].setOptions({ worksheetName: next });
@@ -342,6 +352,52 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
     });
     return () => listeners.forEach(remove => remove());
   }, [onRenameWorksheet]);
+
+  useEffect(() => {
+    const headers = [...document.querySelectorAll('.jtabs-headers')];
+    const decorate = () => {
+      headers.forEach((header) => {
+        [...header.children].forEach((tab) => {
+          if (tab.classList.contains('jtabs-border')) return;
+          const name = (tab.dataset.experimentSheetName || tab.textContent || '').trim();
+          tab.dataset.experimentSheetName = name;
+          let close = tab.querySelector('.experiment-sheet-close');
+          const liveCount = Array.isArray(spreadsheetRef.current) ? spreadsheetRef.current.length : workbook.length;
+          if (liveCount <= 1) {
+            close?.remove();
+            return;
+          }
+          if (!close) {
+            close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'experiment-sheet-close';
+            close.setAttribute('aria-label', 'Close worksheet');
+            close.title = 'Close worksheet';
+            close.textContent = '×';
+            close.addEventListener('click', (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              const label = (tab.dataset.experimentSheetName || '').trim();
+              const sheets = spreadsheetRef.current;
+              const index = Array.isArray(sheets)
+                ? sheets.findIndex(worksheet => worksheet.options?.worksheetName === label)
+                : -1;
+              if (index >= 0) onCloseWorksheet(index);
+            });
+            close.addEventListener('dblclick', event => event.stopPropagation());
+            tab.append(close);
+          }
+        });
+      });
+    };
+    decorate();
+    const observers = headers.map(header => {
+      const observer = new MutationObserver(decorate);
+      observer.observe(header, { childList: true });
+      return observer;
+    });
+    return () => observers.forEach(observer => observer.disconnect());
+  }, [workbook, onCloseWorksheet]);
 
   return (
     <Spreadsheet
