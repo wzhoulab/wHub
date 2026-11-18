@@ -2,12 +2,13 @@
 <section class='experiment-doc-section experiment-doc-section--spreadsheet-view' aria-labelledby='experimentSpreadsheetViewTitle'>
   <h3 id='experimentSpreadsheetViewTitle' class='experiment-doc-section-title'>{{ 'Spreadsheet'|trans }}</h3>
   {% if readOnlySpreadsheet.state == 'ready' %}
-    <p class='smallgray'>{{ 'Read-only view of the saved working spreadsheet.'|trans }}</p>
+    <p class='smallgray'>{{ 'Read-only view of the saved working spreadsheet.'|trans }} {{ 'Blank cells are empty strings; ∅ marks null/no value. Formulas are shown as stored and are not recalculated.'|trans }}</p>
     <div class='experiment-spreadsheet-view'>
       {% for sheet in readOnlySpreadsheet.sheets %}
         <details class='experiment-spreadsheet-sheet'{% if loop.first %} open{% endif %}>
           <summary>{{ sheet.name }} <span class='smallgray'>({{ sheet.rows|length }} {{ 'rows'|trans }})</span></summary>
           {% if sheet.rows|length > 0 %}
+            {% if sheet.hasFormulas %}<p class='smallgray experiment-spreadsheet-formula-note'>{{ 'Formula cells show the stored formula; this read-only view does not recalculate them.'|trans }}</p>{% endif %}
             <div class='experiment-spreadsheet-scroll'>
               <table class='experiment-spreadsheet-table'>
                 <thead>
@@ -23,7 +24,7 @@
                     <tr>
                       <th scope='row'>{{ loop.index }}</th>
                       {% for cell in row %}
-                        <td>{{ cell }}</td>
+                        <td class='experiment-spreadsheet-{{ cell.kind }}'{% if cell.kind == 'null' %} title='{{ 'No value (null)'|trans }}'{% elseif cell.kind == 'boolean' %} title='{{ 'Boolean value'|trans }}'{% elseif cell.kind == 'formula' %} title='{{ 'Stored formula; not recalculated in this read-only view.'|trans }}'{% endif %}>{{ cell.text }}</td>
                       {% endfor %}
                     </tr>
                   {% endfor %}

@@ -34,8 +34,10 @@ a wHub database, run:
 ./wzhoulab/dev/check-upstream-migration.sh
 ```
 
-The command intentionally exits **2** on a wHub 225–230 lineage. It is a stop
-gate, not an automatic migrator.
+The command intentionally exits **2** on a wHub 225–230 lineage. It is an
+**explicitly invoked preflight / stop instruction**, not an automatic migrator.
+`Update.php` only carries a warning comment; it does **not** call this script or
+automatically block an update.
 
 If an upstream update is genuinely required:
 

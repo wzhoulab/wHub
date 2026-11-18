@@ -35,14 +35,34 @@ class ChangelogTest extends \PHPUnit\Framework\TestCase
         $Experiments = new Experiments(new Users(1, 1));
         $id = $Experiments->create();
         $Experiments->setId($id);
-        $workbook = array(
-            array('name' => 'Samples', 'data' => array(array('0094', 'A>G'))),
-        );
+
+        // Exceed the old TEXT changelog limit and put recognizable values at
+        // the first, middle and last positions, not only A1.
+        $data = array();
+        for ($row = 0; $row < 32; $row += 1) {
+            $data[$row] = array();
+            for ($column = 0; $column < 256; $column += 1) {
+                $data[$row][$column] = sprintf('r%02d-c%03d-payload', $row, $column);
+            }
+        }
+        $data[0][0] = '0094';
+        $data[15][127] = 'MIDDLE-CELL';
+        $data[31][255] = '0044';
+        $workbook = array(array('name' => 'Large sheet', 'data' => $data));
+        $this->assertGreaterThan(65535, strlen((string) json_encode($workbook)));
+
         $metadata = json_encode(array(
             'wzhoulab_working_spreadsheet' => $workbook,
             'unrelated_key' => 'keep-me',
         ));
         $Experiments->patch(Action::Update, array('metadata' => $metadata));
+
+        $stored = json_decode((string) $Experiments->readOne()['metadata'], true);
+        $storedData = $stored['wzhoulab_working_spreadsheet'][0]['data'];
+        $this->assertSame('0094', $storedData[0][0]);
+        $this->assertSame('MIDDLE-CELL', $storedData[15][127]);
+        $this->assertSame('0044', $storedData[31][255]);
+        $this->assertSame('keep-me', $stored['unrelated_key']);
 
         $changes = (new Changelog($Experiments))->readAll();
         $entry = null;
@@ -56,7 +76,7 @@ class ChangelogTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('working spreadsheet', $entry['content']);
         $this->assertStringContainsString('unrelated_key', $entry['content']);
         $this->assertLessThan(1000, strlen($entry['content']));
-        $this->assertStringNotContainsString('0094', $entry['content']);
+        $this->assertStringNotContainsString('MIDDLE-CELL', $entry['content']);
     }
 
     public function testReadAllWithAbsoluteUrls(): void

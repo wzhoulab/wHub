@@ -55,6 +55,58 @@ export async function fileToWorkbook(file: File): Promise<SpreadsheetWorkbook> {
   return parseFileToWorkbook(buffer, inferFileTypeFromName(file.name));
 }
 
+// CSV has no cell type information. Parsing it as a raw string grid preserves
+// scientific identifiers such as "0094" instead of inferring the number 94.
+const parseCsvGrid = (text: string): Cell[][] => {
+  const rows: Cell[][] = [];
+  let row: Cell[] = [];
+  let field = '';
+  let quoted = false;
+  const pushField = () => {
+    row.push(field);
+    field = '';
+  };
+  const pushRow = () => {
+    pushField();
+    rows.push(row);
+    row = [];
+  };
+  const source = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i];
+    if (quoted) {
+      if (char === '"') {
+        if (source[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += char;
+      }
+    } else if (char === '"') {
+      quoted = true;
+    } else if (char === ',') {
+      pushField();
+    } else if (char === '\n') {
+      pushRow();
+    } else if (char !== '\r') {
+      field += char;
+    }
+  }
+  if (field !== '' || row.length > 0) pushRow();
+  if (rows.length === 0) return [];
+  const width = Math.max(...rows.map(cells => cells.length));
+  const normalized = rows.map(cells => cells.length === width ? cells : [...cells, ...Array(width - cells.length).fill('')]);
+  if (normalized.length > MAX_SPREADSHEET_ROWS
+    || normalized.length * width > MAX_SPREADSHEET_CELLS
+    || normalized.some(cells => cells.some(cell => typeof cell === 'string' && cell.length > MAX_CELL_LENGTH))) {
+    throw new Error('Uploaded worksheet exceeds spreadsheet limits.');
+  }
+  return normalized;
+};
+
 const sheetToSpreadsheetData = (worksheet: WorkSheet): Cell[][] => {
   const ref = worksheet['!ref'];
   if (!ref) return [];
@@ -86,9 +138,10 @@ const sheetToSpreadsheetData = (worksheet: WorkSheet): Cell[][] => {
 };
 
 function parseFileToWorkbook(buffer: ArrayBuffer, fileType: FileType): SpreadsheetWorkbook {
-  const wb = read(buffer, fileType === FileType.Csv
-    ? { type: 'array', codepage: 65001 }
-    : { type: 'array' });
+  if (fileType === FileType.Csv) {
+    return [{ name: 'Sheet1', data: parseCsvGrid(new TextDecoder().decode(buffer)) }];
+  }
+  const wb = read(buffer, { type: 'array' });
   if (!wb.SheetNames || wb.SheetNames.length === 0) {
     throw new Error('No sheets found in uploaded file.');
   }

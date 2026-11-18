@@ -18,6 +18,7 @@
 - Post Stage 4: <https://github.com/wzhoulab/wHub/issues/32>
 - Final Stage 4 closeout: <https://github.com/wzhoulab/wHub/issues/31>
 - Migration collision: [05-upstream-migrations.md](05-upstream-migrations.md)
+  (manual preflight; not automatic enforcement)
 
 Existing Dev commands remain in [03-development.md](03-development.md) and
 `wzhoulab/dev/`. Backups remain local and may contain real data/secrets; do

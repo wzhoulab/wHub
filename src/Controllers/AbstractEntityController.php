@@ -228,6 +228,7 @@ abstract class AbstractEntityController implements ControllerInterface
             $rows = array();
             $maxWidth = 0;
             $lastNonEmptyRow = -1;
+            $hasFormulas = false;
             foreach ($worksheet['data'] as $row) {
                 if (!is_array($row)) {
                     return array('state' => 'invalid');
@@ -238,10 +239,22 @@ abstract class AbstractEntityController implements ControllerInterface
                     if (!is_scalar($cell) && $cell !== null) {
                         return array('state' => 'invalid');
                     }
-                    $cells[] = $cell;
-                    if ($cell !== null && $cell !== '') {
+                    if ($cell === null) {
+                        $display = array('text' => '∅', 'kind' => 'null');
+                    } elseif (is_bool($cell)) {
+                        $display = array('text' => $cell ? 'TRUE' : 'FALSE', 'kind' => 'boolean');
                         $hasValue = true;
+                    } elseif (is_string($cell) && str_starts_with($cell, '=')) {
+                        $display = array('text' => $cell, 'kind' => 'formula');
+                        $hasFormulas = true;
+                        $hasValue = true;
+                    } else {
+                        $display = array('text' => (string) $cell, 'kind' => 'value');
+                        if ($cell !== '') {
+                            $hasValue = true;
+                        }
                     }
+                    $cells[] = $display;
                 }
                 if ($hasValue) {
                     $lastNonEmptyRow = count($rows);
@@ -269,6 +282,7 @@ abstract class AbstractEntityController implements ControllerInterface
                 'name' => $worksheet['name'],
                 'rows' => $rows,
                 'columns' => $columns,
+                'hasFormulas' => $hasFormulas,
             );
             if (count($sheets) > 100) {
                 return array('state' => 'invalid');

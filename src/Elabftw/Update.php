@@ -67,9 +67,10 @@ final class Update
         // new style with SQL files instead of functions
         // wHub warning: schemas 225-228 are wHub-owned (Projects/activity/
         // plans/members) and collide with unrelated upstream migrations.
-        // Do not apply upstream 225-228 blindly; run
-        // wzhoulab/dev/check-upstream-migration.sh and read
-        // wzhoulab/docs/05-upstream-migrations.md first.
+        // Do not apply upstream 225-228 blindly; run the documented,
+        // manually invoked preflight wzhoulab/dev/check-upstream-migration.sh
+        // and read wzhoulab/docs/05-upstream-migrations.md first. This warning
+        // does not enforce or invoke the gate automatically.
         $Config = Config::getConfig();
         while ($this->currentSchema < SchemaVersionChecker::REQUIRED_SCHEMA) {
             $nextSchema = $this->currentSchema + 1;

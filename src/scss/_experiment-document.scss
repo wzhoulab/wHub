@@ -1544,3 +1544,18 @@ body:has(#experimentDocument) #entityToolbar {
   left: 0;
   z-index: 3 !important;
 }
+
+.experiment-spreadsheet-table td.experiment-spreadsheet-null {
+  color: var(--mediumgray);
+  text-align: center;
+}
+
+.experiment-spreadsheet-table td.experiment-spreadsheet-boolean,
+.experiment-spreadsheet-table td.experiment-spreadsheet-formula {
+  font-family: var(--mono-font, monospace);
+  font-style: italic;
+}
+
+.experiment-spreadsheet-formula-note {
+  margin: 0.5rem 0.75rem 0;
+}
