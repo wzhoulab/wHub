@@ -35,4 +35,4 @@
     <iframe id='spreadsheetIframe' title='{{ 'Spreadsheet Editor'|trans }}' src='/spreadsheet.html{% if experimentDocument|default(false) %}?working=1{% endif %}' sandbox='allow-scripts allow-downloads allow-modals'></iframe>
   </div>
 </section>
-<hr>
+{% if not experimentDocument|default(false) %}<hr>{% endif %}

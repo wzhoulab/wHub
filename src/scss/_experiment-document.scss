@@ -394,6 +394,20 @@ body:has(#experimentDocument) #entityToolbar {
   gap: 0.3rem;
 }
 
+/* A disabled Update attachment keeps its muted/transparent state; it only
+   gains the white-button hover once an attachment actually exists. */
+.experiment-sheet-update:disabled,
+.experiment-sheet-update:disabled:hover,
+.experiment-sheet-update:disabled:focus,
+.experiment-sheet-update:disabled:focus-visible,
+.experiment-sheet-update:disabled:active {
+  background: transparent !important;
+  border-color: var(--firstlevel) !important;
+  box-shadow: none !important;
+  color: var(--mediumstrong) !important;
+  cursor: not-allowed;
+}
+
 .experiment-sheet-action-icon {
   height: 15px;
   width: 15px;
