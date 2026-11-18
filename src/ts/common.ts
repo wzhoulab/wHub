@@ -2792,10 +2792,11 @@ function setupLocalReferences(): void {
   const renderFolder = async (): Promise<void> => {
     if (!folderList || !folderBreadcrumb || folderStack.length === 0) return;
     const current = folderStack[folderStack.length - 1];
-    if (folderTitle) folderTitle.textContent = current.name || i18next.t('Local folder');
     if (folderBack) folderBack.hidden = folderStack.length <= 1;
     folderBreadcrumb.replaceChildren();
+    folderBreadcrumb.hidden = folderStack.length <= 1;
     folderStack.forEach((level, index) => {
+      if (index === 0) return;
       if (index > 0) {
         const separator = document.createElement('span');
         separator.className = 'experiment-folder-separator';
@@ -2912,6 +2913,7 @@ function setupLocalReferences(): void {
       notify.error('Folder access needs permission. Use Reconnect to choose this folder again.');
       return;
     }
+    if (folderTitle) folderTitle.textContent = handle.name || i18next.t('Local folder');
     folderStack = [{ name: handle.name, handle }];
     clearFolderPreview();
     ($('#experimentLocalFolderModal') as JQuery).modal('show');

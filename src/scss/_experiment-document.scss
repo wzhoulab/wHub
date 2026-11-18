@@ -1212,3 +1212,26 @@ body:has(#experimentDocument) #entityToolbar {
     min-height: 280px;
   }
 }
+
+/* 4J-02D folder viewer sizing/header refinements */
+#experimentLocalFolderModal .modal-dialog {
+  max-width: 1254px;
+  width: calc(100% - 2rem);
+}
+
+#experimentLocalFolderModal .experiment-folder-modal .modal-header {
+  border-bottom: 0;
+  padding-bottom: 0.35rem;
+}
+
+#experimentLocalFolderModal .modal-body {
+  padding-top: 0.35rem;
+}
+
+.experiment-folder-heading .modal-title {
+  font-weight: 600;
+}
+
+.experiment-folder-layout {
+  grid-template-columns: minmax(260px, 36%) minmax(0, 1fr);
+}
