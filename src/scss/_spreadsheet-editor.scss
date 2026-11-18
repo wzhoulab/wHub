@@ -63,7 +63,7 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar {
   margin-bottom: 0;
   overflow: visible;
   position: relative;
-  z-index: 2;
+  z-index: 1000;
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar > div {
@@ -92,6 +92,8 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jtoolba
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker {
   border: 0;
   border-radius: 4px;
+  position: relative;
+  z-index: 1001;
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-font-picker,
@@ -118,11 +120,11 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-ico
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker-content {
-  background: #fff;
+  background: #fff !important;
   border: 1px solid #d4d4d4;
   border-radius: 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
-  z-index: 1000;
+  z-index: 100000;
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker:hover .jpicker-header,

@@ -32,7 +32,7 @@
     {%- endif %}
     {# allow-modals is needed for prompts asking the filename
        allow-downloads is to be able to download files duh #}
-    <iframe id='spreadsheetIframe' title='{{ 'Spreadsheet Editor'|trans }}' src='/spreadsheet.html{% if experimentDocument|default(false) %}?working=1{% endif %}' sandbox='allow-scripts allow-downloads allow-modals'></iframe>
+    <iframe id='spreadsheetIframe' title='{{ 'Spreadsheet Editor'|trans }}' src='/spreadsheet.html{% if experimentDocument|default(false) %}?working=1{% endif %}' sandbox='allow-scripts allow-downloads allow-modals' allow='fullscreen *' allowfullscreen></iframe>
   </div>
 </section>
 {% if not experimentDocument|default(false) %}<hr>{% endif %}
