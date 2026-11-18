@@ -518,8 +518,9 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-document-page #spreadsheetEditorDiv {
   border-radius: 0 0 7px 7px;
   height: clamp(560px, 74vh, 760px);
-  margin: 0 !important;
+  margin: 0 -1px !important;
   overflow: hidden;
+  width: calc(100% + 2px);
 }
 
 .experiment-document-page #spreadsheetIframe {

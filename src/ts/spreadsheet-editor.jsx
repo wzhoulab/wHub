@@ -33,6 +33,7 @@ function SpreadsheetEditor() {
 
   const [workbook, setWorkbook] = useState([{ name: 'Sheet1', data: [[]] }]);
   const [spreadsheetRevision, setSpreadsheetRevision] = useState(0);
+  const [minColumns, setMinColumns] = useState(() => Math.max(12, Math.ceil(window.innerWidth / 100)));
   const isDirtyRef = useRef(false);
   const portRef = useRef(null);
   const workbookRef = useRef(workbook);
@@ -58,6 +59,14 @@ function SpreadsheetEditor() {
       window.clearInterval(interval);
     };
   }, [workingPersistence]);
+
+  // Keep enough empty columns to fill a wide viewport; narrower screens
+  // retain the 12-column baseline and scroll horizontally.
+  useEffect(() => {
+    const updateMinColumns = () => setMinColumns(Math.max(12, Math.ceil(window.innerWidth / 100)));
+    window.addEventListener('resize', updateMinColumns);
+    return () => window.removeEventListener('resize', updateMinColumns);
+  }, []);
 
   // on changes in the spreadsheet, notify that there's unsaved changes
   const setUnsavedWarning = (visible) => {
@@ -206,6 +215,7 @@ function SpreadsheetEditor() {
         workbookReaderRef={workbookReaderRef}
         buildToolbar={buildToolbar}
         onSpreadsheetChange={markUnsaved}
+        minColumns={minColumns}
       />
     </>
   );
@@ -214,7 +224,7 @@ const isWorkbook = (value) => Array.isArray(value)
   && value.length > 0
   && value.every(worksheet => typeof worksheet?.name === 'string' && Array.isArray(worksheet.data));
 
-function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreadsheetChange }) {
+function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreadsheetChange, minColumns }) {
   const spreadsheetRef = useRef(null);
   useEffect(() => {
     workbookReaderRef.current = () => {
@@ -245,7 +255,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
           worksheetName={worksheet.name}
           data={worksheet.data}
           minDimensions={[
-            Math.max(12, worksheet.data[0]?.length || 0),
+            Math.max(minColumns, worksheet.data[0]?.length || 0),
             Math.max(12, worksheet.data.length)
           ]}
         />
