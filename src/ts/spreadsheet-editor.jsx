@@ -255,6 +255,12 @@ const isWorkbook = (value) => Array.isArray(value)
 
 function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreadsheetChange, onRenameWorksheet, onCloseWorksheet, minColumns }) {
   const spreadsheetRef = useRef(null);
+  const ensureWorksheetWidth = (worksheet) => {
+    const columns = worksheet?.headers?.length ?? 0;
+    if (columns > 0 && columns < minColumns && typeof worksheet.insertColumn === 'function') {
+      worksheet.insertColumn(minColumns - columns);
+    }
+  };
   useEffect(() => {
     workbookReaderRef.current = () => {
       const worksheets = spreadsheetRef.current;
@@ -405,7 +411,10 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       tabs={true}
       toolbar={buildToolbar}
       onchange={onSpreadsheetChange}
-      oncreateworksheet={onSpreadsheetChange}
+      oncreateworksheet={(worksheet) => {
+        ensureWorksheetWidth(worksheet);
+        onSpreadsheetChange();
+      }}
       ondeleteworksheet={onSpreadsheetChange}
     >
       {workbook.map((worksheet, index) => (
