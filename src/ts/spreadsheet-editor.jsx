@@ -47,6 +47,11 @@ function SpreadsheetEditor() {
       const saveItem = [...document.querySelectorAll('.jss_toolbar .jtoolbar-item')]
         .find(item => item.textContent.trim() === 'save' && item.title);
       if (saveItem && !saveItem.querySelector('svg')) saveItem.innerHTML = svg;
+      // The first picker is the font family; the remaining pickers are icon
+      // controls (size/alignment/borders) and need a different chrome.
+      const pickers = [...document.querySelectorAll('.jss_toolbar .jpicker')];
+      pickers[0]?.classList.add('wzh-font-picker');
+      pickers.slice(1).forEach(picker => picker.classList.add('wzh-icon-picker'));
     };
     apply();
     const toolbar = document.querySelector('.jss_toolbar');

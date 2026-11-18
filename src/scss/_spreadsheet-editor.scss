@@ -58,8 +58,9 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-content {
 /* Toolbar: no vertical rules; spacing and TinyMCE-like hover states. */
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar {
   border-bottom: 1px solid #d4d4d4;
-  border-top: 1px solid #d4d4d4;
+  border-top: 0;
   box-shadow: 0 3px 5px -3px rgba(0, 0, 0, 0.22);
+  overflow: visible;
   position: relative;
   z-index: 2;
 }
@@ -88,19 +89,44 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jtoolba
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker {
-  border-bottom: 1px solid #b8b8b8;
-  border-radius: 4px 4px 0 0;
+  border: 0;
+  border-radius: 4px;
 }
 
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker-header {
-  background: #f7f7f7;
-  border-radius: 4px 4px 0 0;
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-font-picker,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-font-picker .jpicker-header {
+  border: 0 !important;
+  outline: 0 !important;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-font-picker .jpicker-header {
+  background: #ececec;
+  border-radius: 4px;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker .jpicker-header,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker .jpicker-header i {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 4px;
+  outline: 0 !important;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker-content {
+  background: #fff;
+  border: 1px solid #d4d4d4;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  z-index: 1000;
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker:hover .jpicker-header,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker:hover .jpicker-header i,
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker:focus-within .jpicker-header,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker:focus-within .jpicker-header i,
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker[aria-expanded='true'] .jpicker-header {
-  background: #cce2fa;
+  background: #cce2fa !important;
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .jpicker-content .jpicker-item:hover {
