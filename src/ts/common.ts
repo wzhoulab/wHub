@@ -2683,6 +2683,16 @@ function setupLocalReferences(): void {
   };
   const refKey = (ref: LocalRef): string => ref.handleKey || `${entity.id}:${ref.id ?? ''}`;
   const findRef = (index: number): LocalRef | undefined => refs()[index];
+  const fitFolderLabel = (label: HTMLElement): void => {
+    label.style.fontSize = '16px';
+    let size = 16;
+    // Wrapping is allowed; only shrink when the current line count still
+    // exceeds the folder body in either direction.
+    while (size > 6 && (label.scrollWidth > label.clientWidth || label.scrollHeight > label.clientHeight)) {
+      size -= 1;
+      label.style.fontSize = `${size}px`;
+    }
+  };
   let pickerActive = false;
   const pickOnce = async (kind: 'file' | 'folder'): Promise<LocalHandle | null> => {
     // A second click while the native picker is open makes the browser reject
@@ -2731,6 +2741,15 @@ function setupLocalReferences(): void {
       const icon = document.createElement(ref.kind === 'folder' ? 'span' : 'i');
       icon.className = ref.kind === 'folder' ? 'experiment-local-folder-thumb' : 'fas fa-file fa-fw experiment-local-ref-icon';
       icon.setAttribute('aria-hidden', 'true');
+      const folderLabel = document.createElement('span');
+      if (ref.kind === 'folder') {
+        folderLabel.className = 'experiment-local-folder-label';
+        // File System Access exposes only the selected folder name, not an
+        // absolute Windows path; legacy references may still have a path.
+        folderLabel.textContent = ref.path || ref.name || '';
+        folderLabel.title = folderLabel.textContent;
+        icon.append(folderLabel);
+      }
       const body = document.createElement('div');
       body.className = 'experiment-local-ref-body';
       const name = document.createElement('strong');
@@ -2772,8 +2791,43 @@ function setupLocalReferences(): void {
       }
       item.append(card);
       uploads.append(item);
+      if (ref.kind === 'folder') {
+        window.requestAnimationFrame(() => fitFolderLabel(folderLabel));
+        if ('ResizeObserver' in window) {
+          new ResizeObserver(() => fitFolderLabel(folderLabel)).observe(icon);
+        }
+        if (ref.handleKey) {
+          void getLocalHandle(refKey(ref)).then(async (handle) => {
+            if (!handle) {
+              folderLabel.textContent = 'Linked address unavailable';
+              folderLabel.classList.add('is-unavailable');
+              folderLabel.title = folderLabel.textContent;
+              fitFolderLabel(folderLabel);
+              return;
+            }
+            try {
+              const permission = handle.queryPermission ? await handle.queryPermission({ mode: 'read' }) : 'granted';
+              if (permission === 'denied') {
+                folderLabel.textContent = 'Linked address unavailable';
+                folderLabel.classList.add('is-unavailable');
+                folderLabel.title = folderLabel.textContent;
+                fitFolderLabel(folderLabel);
+              }
+            } catch {
+              folderLabel.textContent = 'Linked address unavailable';
+              folderLabel.classList.add('is-unavailable');
+              folderLabel.title = folderLabel.textContent;
+              fitFolderLabel(folderLabel);
+            }
+          });
+        }
+      }
 
       const suffix = ref.kind === 'folder' ? 'folder' : 'file';
+      if (ref.kind === 'folder') {
+        status.remove();
+        return;
+      }
       if (ref.path && !ref.handleKey) {
         status.textContent = 'Legacy local reference';
         return;

@@ -663,6 +663,27 @@ body:has(#experimentDocument) #entityToolbar {
   }
 }
 
+.experiment-local-folder-label {
+  align-items: center;
+  color: var(--mediumstrong);
+  display: flex;
+  font-weight: 600;
+  inset: 10px 8px 8px;
+  justify-content: center;
+  line-height: 1.15;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding: 0 2px;
+  position: absolute;
+  text-align: center;
+}
+
+.experiment-local-folder-label.is-unavailable {
+  color: var(--medium);
+  font-style: italic;
+  font-weight: 500;
+}
+
 .experiment-local-ref-body {
   margin-top: auto;
   min-width: 0;
