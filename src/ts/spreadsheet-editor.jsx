@@ -431,6 +431,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
     let activeBorder = 'border_all';
     let thickness = 1;
     let lineStyle = 'solid';
+    let lastBorderRange = null;
     const applyBorder = (option) => {
       const sheets = spreadsheetRef.current;
       if (!Array.isArray(sheets)) return;
@@ -439,10 +440,18 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       const selection = worksheet.getSelection();
       if (!Array.isArray(selection) || selection.length < 4) return;
       const [x1, y1, x2, y2] = selection;
-      const minX = Math.min(x1, x2);
-      const maxX = Math.max(x1, x2);
-      const minY = Math.min(y1, y2);
-      const maxY = Math.max(y1, y2);
+      let minX = Math.min(x1, x2);
+      let maxX = Math.max(x1, x2);
+      let minY = Math.min(y1, y2);
+      let maxY = Math.max(y1, y2);
+      if (option === 'border_clear' && lastBorderRange
+        && minX >= lastBorderRange.minX && maxX <= lastBorderRange.maxX
+        && minY >= lastBorderRange.minY && maxY <= lastBorderRange.maxY) {
+        ({ minX, maxX, minY, maxY } = lastBorderRange);
+        lastBorderRange = null;
+      } else if (option !== 'border_clear') {
+        lastBorderRange = { minX, maxX, minY, maxY };
+      }
       const columnName = (index) => {
         let value = index + 1;
         let name = '';
