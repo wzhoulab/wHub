@@ -1390,3 +1390,12 @@ body:has(#experimentDocument) #entityToolbar {
   display: inline-flex;
   gap: 0.35rem;
 }
+
+.experiment-doc-comments .method-comment {
+  border-top: 0;
+  padding: 0.7rem 0;
+}
+
+.experiment-doc-comments .method-comment + .method-comment {
+  padding-top: 0.9rem;
+}
