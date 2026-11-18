@@ -24,8 +24,10 @@ const RESPONSE_TIMEOUT_MS = 10_000;
 let spreadsheetPortPromise: Promise<MessagePort> | null = null;
 
 export const isSpreadsheetIframeMessage = (event: MessageEvent, iframeWindow: Window | null): boolean => {
-  // The iframe sandbox intentionally omits allow-same-origin, so its origin is opaque.
-  return event.source === iframeWindow && event.origin === 'null';
+  // The iframe may be sandboxed with or without allow-same-origin depending on
+  // fullscreen support, so accept both its opaque origin and the app origin.
+  return event.source === iframeWindow
+    && (event.origin === 'null' || event.origin === window.location.origin);
 };
 
 // save current spreadsheet as a new attachment
