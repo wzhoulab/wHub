@@ -144,6 +144,23 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet thead 
   border-top: 0 !important;
 }
 
+/* Selection is a blue outline, not a thick black cell border. */
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet .highlight-top {
+  border-top-color: #4a90e2 !important;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet .highlight-right {
+  border-right-color: #4a90e2 !important;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet .highlight-bottom {
+  border-bottom-color: #4a90e2 !important;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet .highlight-left {
+  border-left-color: #4a90e2 !important;
+}
+
 /* Click-twice / right-click worksheet renaming. */
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_spreadsheet > .jtabs-headers-container > .jtabs-headers > .jtabs-selected,
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_spreadsheet > .jtabs-headers-container > .jtabs-headers > div:not(.jtabs-selected):not(.jtabs-border) {
