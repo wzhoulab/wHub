@@ -397,7 +397,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       input.addEventListener('blur', () => finish(true));
     };
     const click = (event) => {
-      const tab = event.target.closest?.('.jtabs-headers .jtabs-selected');
+      const tab = event.target.closest?.('.jss_spreadsheet > .jtabs-headers-container > .jtabs-headers .jtabs-selected');
       if (!tab) { armed = null; return; }
       if (armed === tab) {
         armed = null;
@@ -407,7 +407,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       }
     };
     const context = (event) => {
-      const tab = event.target.closest?.('.jtabs-headers .jtabs-selected');
+      const tab = event.target.closest?.('.jss_spreadsheet > .jtabs-headers-container > .jtabs-headers .jtabs-selected');
       if (!tab) return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -421,9 +421,74 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
     };
   }, [onRenameWorksheet]);
 
+  // jspreadsheet applies every border menu option as border_all. Apply the
+  // requested geometry to the selected range ourselves after its handler.
+  useEffect(() => {
+    const applyBorder = (option) => {
+      const sheets = spreadsheetRef.current;
+      if (!Array.isArray(sheets)) return;
+      const worksheet = sheets.find(sheet => sheet?.element && sheet.element.offsetParent !== null) ?? sheets[0];
+      if (!worksheet?.getSelection || !worksheet?.setStyle) return;
+      const selection = worksheet.getSelection();
+      if (!Array.isArray(selection) || selection.length < 4) return;
+      const [x1, y1, x2, y2] = selection;
+      const minX = Math.min(x1, x2);
+      const maxX = Math.max(x1, x2);
+      const minY = Math.min(y1, y2);
+      const maxY = Math.max(y1, y2);
+      const columnName = (index) => {
+        let value = index + 1;
+        let name = '';
+        while (value > 0) {
+          const remainder = (value - 1) % 26;
+          name = String.fromCharCode(65 + remainder) + name;
+          value = Math.floor((value - 1) / 26);
+        }
+        return name;
+      };
+      const styles = {};
+      for (let y = minY; y <= maxY; y += 1) {
+        for (let x = minX; x <= maxX; x += 1) {
+          const top = option === 'border_all'
+            || (option === 'border_outer' && y === minY)
+            || (option === 'border_inner' || option === 'border_horizontal') && y > minY
+            || option === 'border_top' && y === minY;
+          const bottom = option === 'border_all'
+            || (option === 'border_outer' && y === maxY)
+            || (option === 'border_inner' || option === 'border_horizontal') && y < maxY
+            || option === 'border_bottom' && y === maxY;
+          const left = option === 'border_all'
+            || (option === 'border_outer' && x === minX)
+            || (option === 'border_inner' || option === 'border_vertical') && x > minX
+            || option === 'border_left' && x === minX;
+          const right = option === 'border_all'
+            || (option === 'border_outer' && x === maxX)
+            || (option === 'border_inner' || option === 'border_vertical') && x < maxX
+            || option === 'border_right' && x === maxX;
+          styles[`${columnName(x)}${y + 1}`] = [
+            `border-top: ${top ? '1px solid #000' : '0'}`,
+            `border-right: ${right ? '1px solid #000' : '0'}`,
+            `border-bottom: ${bottom ? '1px solid #000' : '0'}`,
+            `border-left: ${left ? '1px solid #000' : '0'}`,
+          ].join(';');
+        }
+      }
+      worksheet.setStyle(styles);
+      worksheet.updateTable?.();
+    };
+    const onClick = (event) => {
+      const item = event.target.closest?.('.jss_toolbar .jpicker-content .jpicker-item');
+      const icon = item?.querySelector('.material-icons')?.textContent?.trim();
+      if (!icon || !/^border_(all|outer|inner|horizontal|vertical|left|top|right|bottom|clear)$/.test(icon)) return;
+      window.setTimeout(() => applyBorder(icon), 0);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+
   useEffect(() => {
     const decorate = () => {
-      [...document.querySelectorAll('.jtabs-headers')].forEach((header) => {
+      [...document.querySelectorAll('.jss_spreadsheet > .jtabs-headers-container > .jtabs-headers')].forEach((header) => {
         [...header.children].forEach((tab) => {
           if (tab.classList.contains('jtabs-border')) return;
           const name = (tab.dataset.experimentSheetName || tab.textContent || '').trim();

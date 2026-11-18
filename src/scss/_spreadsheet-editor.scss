@@ -145,16 +145,16 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet thead 
 }
 
 /* Click-twice / right-click worksheet renaming. */
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-selected,
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-headers > div:not(.jtabs-selected):not(.jtabs-border) {
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_spreadsheet > .jtabs-headers-container > .jtabs-headers > .jtabs-selected,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_spreadsheet > .jtabs-headers-container > .jtabs-headers > div:not(.jtabs-selected):not(.jtabs-border) {
   min-width: 160px;
 }
 
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-border {
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_spreadsheet > .jtabs-headers-container > .jtabs-headers > .jtabs-border {
   min-width: 160px;
 }
 
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-selected.is-renaming {
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_spreadsheet > .jtabs-headers-container > .jtabs-headers > .jtabs-selected.is-renaming {
   min-width: 160px;
 }
 
@@ -169,7 +169,7 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .experiment-sheet-ren
   width: 120px;
 }
 
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-headers > div:not(.jtabs-border) {
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_spreadsheet > .jtabs-headers-container > .jtabs-headers > div:not(.jtabs-border) {
   position: relative;
 }
 
@@ -193,8 +193,8 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .experiment-sheet-clo
   width: 18px;
 }
 
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-headers > div:hover .experiment-sheet-close,
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-headers > div:focus-within .experiment-sheet-close,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_spreadsheet > .jtabs-headers-container > .jtabs-headers > div:hover .experiment-sheet-close,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_spreadsheet > .jtabs-headers-container > .jtabs-headers > div:focus-within .experiment-sheet-close,
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .experiment-sheet-close:focus-visible {
   opacity: 1;
 }
