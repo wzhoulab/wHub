@@ -422,8 +422,12 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
   }, [onRenameWorksheet]);
 
   // jspreadsheet applies every border menu option as border_all. Apply the
-  // requested geometry to the selected range ourselves after its handler.
+  // requested geometry to the selected range ourselves, honouring the
+  // thickness/style pickers embedded in the border menu.
   useEffect(() => {
+    let activeBorder = 'border_all';
+    let thickness = 1;
+    let lineStyle = 'solid';
     const applyBorder = (option) => {
       const sheets = spreadsheetRef.current;
       if (!Array.isArray(sheets)) return;
@@ -446,6 +450,8 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
         }
         return name;
       };
+      const width = lineStyle === 'double' ? thickness + 2 : thickness;
+      const stroke = `${width}px ${lineStyle} #000`;
       const styles = {};
       for (let y = minY; y <= maxY; y += 1) {
         for (let x = minX; x <= maxX; x += 1) {
@@ -466,10 +472,10 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
             || (option === 'border_inner' || option === 'border_vertical') && x < maxX
             || option === 'border_right' && x === maxX;
           styles[`${columnName(x)}${y + 1}`] = [
-            `border-top: ${top ? '1px solid #000' : '0'}`,
-            `border-right: ${right ? '1px solid #000' : '0'}`,
-            `border-bottom: ${bottom ? '1px solid #000' : '0'}`,
-            `border-left: ${left ? '1px solid #000' : '0'}`,
+            `border-top: ${top ? stroke : '0'}`,
+            `border-right: ${right ? stroke : '0'}`,
+            `border-bottom: ${bottom ? stroke : '0'}`,
+            `border-left: ${left ? stroke : '0'}`,
           ].join(';');
         }
       }
@@ -478,9 +484,25 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
     };
     const onClick = (event) => {
       const item = event.target.closest?.('.jss_toolbar .jpicker-content .jpicker-item');
-      const icon = item?.querySelector('.material-icons')?.textContent?.trim();
-      if (!icon || !/^border_(all|outer|inner|horizontal|vertical|left|top|right|bottom|clear)$/.test(icon)) return;
-      window.setTimeout(() => applyBorder(icon), 0);
+      if (!item) return;
+      const icon = item.querySelector('.material-icons')?.textContent?.trim();
+      if (icon && /^border_(all|outer|inner|horizontal|vertical|left|top|right|bottom|clear)$/.test(icon)) {
+        activeBorder = icon;
+        window.setTimeout(() => applyBorder(activeBorder), 0);
+        return;
+      }
+      // Nested thickness/style pickers inside the border menu.
+      const sample = item.querySelector('div[style]');
+      const css = sample?.getAttribute('style') || '';
+      const height = css.match(/height:\s*(\d+)px/);
+      const line = css.match(/border-top:\s*\d+px\s+(\w+)/);
+      if (height) {
+        thickness = Number(height[1]) || 1;
+        window.setTimeout(() => applyBorder(activeBorder), 0);
+      } else if (line) {
+        lineStyle = line[1];
+        window.setTimeout(() => applyBorder(activeBorder), 0);
+      }
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
