@@ -2794,28 +2794,13 @@ function setupLocalReferences(): void {
     if (!folderList || !folderBreadcrumb || folderStack.length === 0) return;
     const current = folderStack[folderStack.length - 1];
     if (folderBack) folderBack.hidden = folderStack.length <= 1;
-    folderBreadcrumb.replaceChildren();
-    folderBreadcrumb.hidden = folderStack.length <= 1;
-    folderStack.forEach((level, index) => {
-      if (index === 0) return;
-      if (index > 0) {
-        const separator = document.createElement('span');
-        separator.className = 'experiment-folder-separator';
-        separator.textContent = '/';
-        folderBreadcrumb.append(separator);
-      }
-      const crumb = document.createElement('button');
-      crumb.type = 'button';
-      crumb.className = 'experiment-folder-crumb';
-      crumb.textContent = level.name || i18next.t('Local folder');
-      crumb.disabled = index === folderStack.length - 1;
-      crumb.addEventListener('click', () => {
-        folderStack = folderStack.slice(0, index + 1);
-        clearFolderPreview();
-        void renderFolder();
-      });
-      folderBreadcrumb.append(crumb);
-    });
+    if (folderTitle) {
+      folderTitle.textContent = folderStack.map(level => level.name).filter(Boolean).join(' / ') || i18next.t('Local folder');
+    }
+    if (folderBreadcrumb) {
+      folderBreadcrumb.replaceChildren();
+      folderBreadcrumb.hidden = true;
+    }
 
     folderList.replaceChildren();
     const loading = document.createElement('p');

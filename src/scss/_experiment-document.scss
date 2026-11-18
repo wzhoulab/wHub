@@ -1342,3 +1342,14 @@ body:has(#experimentDocument) #entityToolbar {
   flex: 0 0 auto;
   padding: 0;
 }
+
+.experiment-folder-breadcrumb[hidden] {
+  display: none !important;
+}
+
+.experiment-folder-heading-text .modal-title {
+  max-width: min(72vw, 960px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
