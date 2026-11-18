@@ -15,7 +15,13 @@ import { notify } from './notify';
 import { getBookType, getMime, inferFileTypeFromName } from './spreadsheet-formats';
 
 type Cell = string | number | boolean | null;
-export type SpreadsheetWorkbook = Array<{ name: string; data: Cell[][] }>;
+export type SpreadsheetWorksheet = {
+  name: string;
+  data: Cell[][];
+  styles?: Record<string, string>;
+  merges?: Record<string, [number, number]>;
+};
+export type SpreadsheetWorkbook = SpreadsheetWorksheet[];
 const MAX_SPREADSHEET_CELLS = 1_000_000;
 const MAX_SPREADSHEET_ROWS = 100_000;
 const MAX_WORKSHEETS = 1_000;
@@ -89,10 +95,18 @@ function parseFileToWorkbook(buffer: ArrayBuffer, fileType: FileType): Spreadshe
   const workbook = wb.SheetNames.map(name => {
     const ws = wb.Sheets[name];
     if (!ws) throw new Error(`Failed to load worksheet ${name}.`);
-    return {
+    const worksheet: SpreadsheetWorksheet = {
       name,
       data: sheetToSpreadsheetData(ws),
     };
+    if (Array.isArray(ws['!merges']) && ws['!merges'].length > 0) {
+      worksheet.merges = {};
+      for (const merge of ws['!merges']) {
+        const address = utils.encode_cell({ r: merge.s.r, c: merge.s.c });
+        worksheet.merges[address] = [merge.e.c - merge.s.c + 1, merge.e.r - merge.s.r + 1];
+      }
+    }
+    return worksheet;
   });
   if (!isValidWorkbook(workbook)) {
     throw new Error('Uploaded workbook exceeds spreadsheet limits.');
@@ -202,6 +216,8 @@ const isValidWorkbook = (value: unknown): value is SpreadsheetWorkbook => {
     const normalizedName = worksheet.name.toLowerCase();
     if (normalizedName === 'history' || worksheetNames.has(normalizedName)) return false;
     worksheetNames.add(normalizedName);
+    if (worksheet.styles !== undefined && (typeof worksheet.styles !== 'object' || Array.isArray(worksheet.styles) || worksheet.styles === null)) return false;
+    if (worksheet.merges !== undefined && (typeof worksheet.merges !== 'object' || Array.isArray(worksheet.merges) || worksheet.merges === null)) return false;
     if (!Array.isArray(worksheet.data) || worksheet.data.length > MAX_SPREADSHEET_ROWS) return false;
     for (const row of worksheet.data) {
       if (!Array.isArray(row)) return false;
@@ -276,7 +292,14 @@ const wbFromSpreadsheet = (workbook: SpreadsheetWorkbook): WorkBook => {
         ? { t: 'n' as const, f: cell.slice(1) }
         : cell;
     }));
-    utils.book_append_sheet(wb, utils.aoa_to_sheet(data), worksheet.name);
+    const sheet = utils.aoa_to_sheet(data);
+    if (worksheet.merges) {
+      sheet['!merges'] = Object.entries(worksheet.merges).map(([address, [colspan, rowspan]]) => {
+        const { r, c } = utils.decode_cell(address);
+        return { s: { r, c }, e: { r: r + rowspan - 1, c: c + colspan - 1 } };
+      });
+    }
+    utils.book_append_sheet(wb, sheet, worksheet.name);
   });
   return wb;
 };

@@ -7,6 +7,7 @@
  */
 import $ from 'jquery';
 import { ApiC } from './api';
+import { updateExperimentMetadata } from './experiment-metadata';
 import { Malle, InputType } from '@deltablot/malle';
 import type { SelectOptions } from '@deltablot/malle';
 import 'bootstrap/js/src/modal.js';
@@ -2692,9 +2693,9 @@ function setupLocalReferences(): void {
     empty.hidden = hasUploads || refs().length > 0;
   };
   const saveRefs = async (next: LocalRef[]): Promise<void> => {
-    const meta = metadata();
-    meta.wzhoulab_local_refs = next;
-    await ApiC.patch(`${entity.type}/${entity.id}`, { metadata: JSON.stringify(meta), notifOnSaved: 0 });
+    const meta = await updateExperimentMetadata(entity.type, entity.id, (current) => {
+      current.wzhoulab_local_refs = next;
+    });
     root.dataset.metadata = JSON.stringify(meta);
   };
   const refKey = (ref: LocalRef): string => ref.handleKey || `${entity.id}:${ref.id ?? ''}`;

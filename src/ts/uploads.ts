@@ -24,6 +24,7 @@ import { displayPlasmidViewer } from './ove';
 import { displayMoleculeViewer, get3dmol } from './3dmol';
 import i18next from './i18n';
 import { ApiC } from './api';
+import { updateExperimentMetadata } from './experiment-metadata';
 import { marked } from 'marked';
 import Prism from 'prismjs';
 import { Uploader } from './uploader';
@@ -340,14 +341,21 @@ const loadWorkingSpreadsheet = async (): Promise<void> => {
   try {
     const current = await ApiC.getJson(`${entity.type}/${entity.id}`) as { metadata?: string | null };
     const metadata = JSON.parse(current.metadata || '{}') as { wzhoulab_working_spreadsheet?: unknown };
-    if (!isWorkbookLike(metadata.wzhoulab_working_spreadsheet)) return;
+    const savedWorkbook = metadata.wzhoulab_working_spreadsheet;
+    if (savedWorkbook === undefined) return;
+    if (!isWorkbookLike(savedWorkbook)) {
+      setSpreadsheetSaveState('unsaved');
+      notify.error('The saved spreadsheet is unreadable.');
+      return;
+    }
     await sendSpreadsheetMessage({
       type: 'jss-load-workbook',
-      detail: { workbook: metadata.wzhoulab_working_spreadsheet, name: 'Spreadsheet' },
+      detail: { workbook: savedWorkbook, name: 'Spreadsheet' },
     });
     spreadsheetDirty = false;
     setSpreadsheetSaveState('saved');
   } catch (error) {
+    setSpreadsheetSaveState('unsaved');
     notify.error(error instanceof Error ? error.message : 'Could not restore the saved spreadsheet.');
   }
 };
@@ -365,16 +373,9 @@ const saveWorkingSpreadsheet = async (): Promise<void> => {
       setSpreadsheetSaveState('unsaved');
       return;
     }
-    const current = await ApiC.getJson(`${entity.type}/${entity.id}`) as { metadata?: string | null };
-    const metadata = JSON.parse(current.metadata || '{}') as Record<string, unknown>;
-    metadata.wzhoulab_working_spreadsheet = workbook;
-    const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
-    const response = await fetch(`api/v2/${entity.type}/${entity.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-      body: JSON.stringify({ metadata: JSON.stringify(metadata) }),
+    await updateExperimentMetadata(entity.type, entity.id, (metadata) => {
+      metadata.wzhoulab_working_spreadsheet = workbook;
     });
-    if (!response.ok) throw new Error(`Spreadsheet save failed (${response.status}).`);
     if (revision !== spreadsheetRevision) {
       setSpreadsheetSaveState('unsaved');
       return;
@@ -436,7 +437,10 @@ if (spreadsheetIframe) {
     } else if (event.data?.type === 'jss-save-request') {
       void saveWorkingSpreadsheet();
     }
-  }).then(() => loadWorkingSpreadsheet()).catch(error => notify.error(error instanceof Error ? error.message : 'Spreadsheet editor is not available.'));
+  }).then(() => loadWorkingSpreadsheet()).catch(error => {
+    setSpreadsheetSaveState('unsaved');
+    notify.error(error instanceof Error ? error.message : 'Spreadsheet editor is not available.');
+  });
 }
 
 window.addEventListener('beforeunload', event => {

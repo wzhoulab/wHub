@@ -337,6 +337,8 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
         ? worksheets.map((worksheet, index) => ({
           name: worksheet.options?.worksheetName || workbook[index]?.name || `Sheet${index + 1}`,
           data: worksheet.getData?.() ?? workbook[index]?.data ?? [[]],
+          styles: worksheet.getStyle?.() ?? {},
+          merges: worksheet.getMerge?.() ?? {},
         }))
         : workbook;
     };
@@ -432,6 +434,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
     let thickness = 1;
     let lineStyle = 'solid';
     let lastBorderRange = null;
+    let lastBorderWorksheet = null;
     const applyBorder = (option) => {
       const sheets = spreadsheetRef.current;
       if (!Array.isArray(sheets)) return;
@@ -444,13 +447,15 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       let maxX = Math.max(x1, x2);
       let minY = Math.min(y1, y2);
       let maxY = Math.max(y1, y2);
-      if (option === 'border_clear' && lastBorderRange
+      if (option === 'border_clear' && lastBorderRange && lastBorderWorksheet === worksheet
         && minX >= lastBorderRange.minX && maxX <= lastBorderRange.maxX
         && minY >= lastBorderRange.minY && maxY <= lastBorderRange.maxY) {
         ({ minX, maxX, minY, maxY } = lastBorderRange);
         lastBorderRange = null;
+        lastBorderWorksheet = null;
       } else if (option !== 'border_clear') {
         lastBorderRange = { minX, maxX, minY, maxY };
+        lastBorderWorksheet = worksheet;
       }
       const columnName = (index) => {
         let value = index + 1;
@@ -504,6 +509,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       }
       worksheet.setStyle(styles);
       worksheet.updateTable?.();
+      onSpreadsheetChange();
     };
     const onClick = (event) => {
       const item = event.target.closest?.('.jss_toolbar .jpicker-content .jpicker-item');
@@ -530,6 +536,60 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
   }, []);
+
+  // The stock merge toolbar item is a no-op in this embedded build. Implement
+  // merge/unmerge for the current range so the exposed control is truthful.
+  useEffect(() => {
+    const onClick = (event) => {
+      const button = event.target.closest?.('.jss_toolbar .jtoolbar-item[title="Merge the selected cells"]');
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const sheets = spreadsheetRef.current;
+      if (!Array.isArray(sheets)) return;
+      const worksheet = sheets.find(sheet => sheet?.element && sheet.element.offsetParent !== null) ?? sheets[0];
+      if (!worksheet?.getSelection) return;
+      const selection = worksheet.getSelection();
+      if (!Array.isArray(selection) || selection.length < 4) return;
+      const [x1, y1, x2, y2] = selection;
+      const minX = Math.min(x1, x2);
+      const maxX = Math.max(x1, x2);
+      const minY = Math.min(y1, y2);
+      const maxY = Math.max(y1, y2);
+      const columnName = (index) => {
+        let value = index + 1;
+        let name = '';
+        while (value > 0) {
+          const remainder = (value - 1) % 26;
+          name = String.fromCharCode(65 + remainder) + name;
+          value = Math.floor((value - 1) / 26);
+        }
+        return name;
+      };
+      const active = worksheet.records?.[minY]?.[minX]?.element;
+      if (active?.dataset.merged) {
+        worksheet.removeMerge?.(minX, minY);
+      } else if (maxX > minX || maxY > minY) {
+        worksheet.setMerge?.(`${columnName(minX)}${minY + 1}`, maxX - minX + 1, maxY - minY + 1);
+      }
+      worksheet.updateTable?.();
+      onSpreadsheetChange();
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [onSpreadsheetChange]);
+
+  // Formatting controls change inline styles/merges; jspreadsheet does not
+  // always emit onchange for them, so mark the working copy dirty explicitly.
+  useEffect(() => {
+    const onClick = (event) => {
+      const target = event.target.closest?.('.jss_toolbar .jpicker-content .jpicker-item, .jss_toolbar .jtoolbar-item[title="Merge the selected cells"]');
+      if (!target) return;
+      window.setTimeout(() => onSpreadsheetChange(), 0);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [onSpreadsheetChange]);
 
   useEffect(() => {
     const decorate = () => {
@@ -595,6 +655,8 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
           key={index}
           worksheetName={worksheet.name}
           data={worksheet.data}
+          style={worksheet.styles}
+          mergeCells={worksheet.merges}
           minDimensions={[
             Math.max(minColumns, worksheet.data[0]?.length || 0),
             Math.max(getMinRows(), worksheet.data.length)
