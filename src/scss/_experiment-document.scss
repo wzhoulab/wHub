@@ -373,8 +373,30 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-doc-section-actions {
   align-items: center;
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   gap: 0.5rem;
+  justify-content: flex-end;
+  margin-left: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.experiment-doc-section-actions .experiment-doc-save-state {
+  margin-left: 0;
+  margin-right: 0.35rem;
+}
+
+.experiment-sheet-save,
+.experiment-sheet-update {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.experiment-sheet-action-icon {
+  height: 15px;
+  width: 15px;
 }
 
 .experiment-document-page #filesDiv > .d-flex,
@@ -1405,8 +1427,11 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-doc-section-actions {
   align-items: center;
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   gap: 0.5rem;
+  justify-content: flex-end;
+  margin-left: auto;
 }
 
 #spreadsheetSaveState .experiment-doc-save-indicator::before {

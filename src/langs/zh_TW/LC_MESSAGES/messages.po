@@ -7368,3 +7368,11 @@ msgstr "連結檔案"
 #: src/templates/edit.html
 msgid "Link folder"
 msgstr "連結資料夾"
+
+#: src/templates/spreadsheet-editor.html
+msgid "Update attachment"
+msgstr "更新附件"
+
+#: src/templates/spreadsheet-editor.html
+msgid "Spreadsheet documentation"
+msgstr "電子表格文件"

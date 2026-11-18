@@ -1,11 +1,10 @@
 {% macro spreadsheetActions() %}
-  <button type='button' id='spreadsheetSaveAsAttachment' class='btn btn-primary mr-2'>
-    <i class='fas fa-paperclip fa-fw mr-1'></i>{{ 'Save as attachment'|trans }}
+  <button type='button' id='spreadsheetSaveAsAttachment' class='btn btn-primary hub-primary-action experiment-sheet-save'>
+    <svg class='experiment-sheet-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-paperclip'></use></svg>{{ 'Save as attachment'|trans }}
   </button>
-  <button type='button' id='spreadsheetReplaceAttachment' class='btn btn-secondary mr-2' title='{{ 'Replace attachment'|trans }}' aria-label='{{ 'Replace attachment'|trans }}' disabled>
-    <i class='fas fa-rotate fa-fw mr-1'></i>{{ 'Replace attachment'|trans }}
+  <button type='button' id='spreadsheetReplaceAttachment' class='btn btn-ghost hub-project-archive-action experiment-sheet-update' title='{{ 'Update attachment'|trans }}' aria-label='{{ 'Update attachment'|trans }}' disabled>
+    <svg class='experiment-sheet-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-refresh-cw'></use></svg>{{ 'Update attachment'|trans }}
   </button>
-  <a class='btn btn-ghost external-link' href='https://doc.elabftw.net/docs/usage/user-guide/experiments#spreadsheet-editor' target='_blank' rel='noopener' title='{{ 'Documentation'|trans }}' aria-label='{{ 'Documentation'|trans }}'><i class='fas fa-circle-question fa-fw'></i></a>
 {% endmacro %}
 <section id='spreadsheetEditor' aria-label='{{ 'Spreadsheet Editor'|trans }}'>
   {% if not experimentDocument|default(false) %}<span hidden id='spreadsheetEditorUnsavedChanges'>{{ 'You have unsaved changes'|trans|msg('warning', false) }}</span>{% endif %}
@@ -13,8 +12,8 @@
     <div class='experiment-doc-section-head'>
       <h3 id='experimentSpreadsheetTitle' class='experiment-doc-section-title'>{{ 'Spreadsheet'|trans }}</h3>
       <div class='experiment-doc-section-actions'>
-        {{ _self.spreadsheetActions() }}
         <span id='spreadsheetSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-state='saved' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-unsaved='{{ 'Unsaved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
+        {{ _self.spreadsheetActions() }}
       </div>
     </div>
   {% else %}

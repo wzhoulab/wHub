@@ -7568,3 +7568,11 @@ msgstr "链接文件"
 #: src/templates/edit.html
 msgid "Link folder"
 msgstr "链接文件夹"
+
+#: src/templates/spreadsheet-editor.html
+msgid "Update attachment"
+msgstr "更新附件"
+
+#: src/templates/spreadsheet-editor.html
+msgid "Spreadsheet documentation"
+msgstr "电子表格文档"
