@@ -630,31 +630,31 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-local-folder-thumb {
   background: var(--white);
   border: 1px solid var(--hub-folder-card-border);
-  border-radius: 0 8px 8px;
+  border-radius: 0 10px 10px;
   display: block;
-  height: 58px;
+  height: 92px;
   margin: auto;
   position: relative;
-  width: 82px;
+  width: 150px;
 
   &::before {
     background: var(--hub-folder-band);
     border: 1px solid var(--hub-folder-card-border);
     border-bottom: 0;
-    border-radius: 7px 7px 0 0;
+    border-radius: 9px 9px 0 0;
     content: '';
-    height: 9px;
+    height: 12px;
     left: -1px;
     position: absolute;
-    top: -9px;
-    width: 34px;
+    top: -12px;
+    width: 58px;
   }
 
   &::after {
     background: var(--hub-folder-band);
-    border-radius: 0 7px 0 0;
+    border-radius: 0 9px 0 0;
     content: '';
-    height: 6px;
+    height: 8px;
     left: 0;
     position: absolute;
     right: 0;
