@@ -1335,3 +1335,10 @@ body:has(#experimentDocument) #entityToolbar {
   margin: 0 auto;
   min-height: 0;
 }
+
+.experiment-folder-heading .experiment-folder-back {
+  background: none;
+  border: 0;
+  flex: 0 0 auto;
+  padding: 0;
+}
