@@ -140,8 +140,16 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_worksheet thead 
 }
 
 /* Click-twice / right-click worksheet renaming. */
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-selected {
+  min-width: 160px;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-border {
+  min-width: 160px;
+}
+
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jtabs-selected.is-renaming {
-  min-width: 120px;
+  min-width: 160px;
 }
 
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .experiment-sheet-rename {
