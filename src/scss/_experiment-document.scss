@@ -1353,3 +1353,34 @@ body:has(#experimentDocument) #entityToolbar {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Attachment preview header matches folder viewer. */
+#experimentAttachmentPreviewModal .modal-header {
+  border-bottom: 0;
+  padding-bottom: 0.35rem;
+}
+
+#experimentAttachmentPreviewModal .modal-body {
+  padding-top: 0.35rem;
+}
+
+.experiment-preview-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#experimentAttachmentPreviewLabel {
+  font-weight: 600;
+  max-width: min(72vw, 960px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.experiment-preview-meta {
+  color: var(--medium);
+  font-size: 0.8rem;
+  font-weight: 400;
+  margin-top: 0.1rem;
+}

@@ -2630,6 +2630,8 @@ function setupExperimentUploadSurface(): void {
 
 function setupAttachmentPreview(): void {
   const modal = document.getElementById('experimentAttachmentPreviewModal');
+  const title = document.getElementById('experimentAttachmentPreviewLabel');
+  const meta = document.getElementById('experimentAttachmentPreviewMeta');
   const image = document.getElementById('experimentPreviewImage') as HTMLImageElement | null;
   const frame = document.getElementById('experimentPreviewFrame') as HTMLIFrameElement | null;
   const section = document.getElementById('experimentResultsSection');
@@ -2638,11 +2640,21 @@ function setupAttachmentPreview(): void {
     const link = (event.target as HTMLElement | null)?.closest('a[href*="download.php"]') as HTMLAnchorElement | null;
     if (!link) return;
     const name = new URL(link.href, window.location.href).searchParams.get('name') || '';
+    const card = link.closest<HTMLElement>('[data-filename]');
+    const displayName = card?.dataset.filename || name;
+    const filesize = Number(card?.dataset.filesize || 0);
     const ext = name.split('.').pop()?.toLowerCase() || '';
     const isImage = /^(bmp|jpg|jpeg|png|gif|webp|svg)$/.test(ext);
     const isPdf = ext === 'pdf';
     if (!isImage && !isPdf) return;
     event.preventDefault();
+    if (title) title.textContent = displayName;
+    if (meta) {
+      const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+      const factor = filesize > 0 ? Math.min(units.length - 1, Math.floor(Math.log(filesize) / Math.log(1024))) : 0;
+      const formatted = filesize > 0 ? `${(filesize / 1024 ** factor).toFixed(2)} ${units[factor]}` : '';
+      meta.textContent = [i18next.t('Uploaded'), formatted].filter(Boolean).join(' · ');
+    }
     image.classList.toggle('d-none', !isImage);
     frame.classList.toggle('d-none', !isPdf);
     if (isImage) {
@@ -2657,6 +2669,8 @@ function setupAttachmentPreview(): void {
   modal.addEventListener('hidden.bs.modal', () => {
     image.src = '';
     frame.src = 'about:blank';
+    if (title) title.textContent = i18next.t('Preview');
+    if (meta) meta.textContent = '';
   });
 }
 
