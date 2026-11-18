@@ -2728,8 +2728,9 @@ function setupLocalReferences(): void {
       item.className = 'col-md-4 col-sm-6 experiment-local-ref-item';
       const card = document.createElement('div');
       card.className = 'thumbnail box experiment-local-ref-card';
-      const icon = document.createElement('i');
-      icon.className = `fas ${ref.kind === 'folder' ? 'fa-folder' : 'fa-file'} fa-fw experiment-local-ref-icon`;
+      const icon = document.createElement(ref.kind === 'folder' ? 'span' : 'i');
+      icon.className = ref.kind === 'folder' ? 'experiment-local-folder-thumb' : 'fas fa-file fa-fw experiment-local-ref-icon';
+      icon.setAttribute('aria-hidden', 'true');
       const body = document.createElement('div');
       body.className = 'experiment-local-ref-body';
       const name = document.createElement('strong');

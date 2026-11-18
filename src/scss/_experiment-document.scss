@@ -626,6 +626,42 @@ body:has(#experimentDocument) #entityToolbar {
   margin: auto 0;
 }
 
+/* Project-card folder silhouette, scaled to fit the result-card preview area. */
+.experiment-local-folder-thumb {
+  background: var(--white);
+  border: 1px solid var(--hub-folder-card-border);
+  border-radius: 0 8px 8px;
+  display: block;
+  height: 58px;
+  margin: auto;
+  position: relative;
+  width: 82px;
+
+  &::before {
+    background: var(--hub-folder-band);
+    border: 1px solid var(--hub-folder-card-border);
+    border-bottom: 0;
+    border-radius: 7px 7px 0 0;
+    content: '';
+    height: 9px;
+    left: -1px;
+    position: absolute;
+    top: -9px;
+    width: 34px;
+  }
+
+  &::after {
+    background: var(--hub-folder-band);
+    border-radius: 0 7px 0 0;
+    content: '';
+    height: 6px;
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+}
+
 .experiment-local-ref-body {
   margin-top: auto;
   min-width: 0;
