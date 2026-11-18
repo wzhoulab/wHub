@@ -2494,6 +2494,8 @@ type LocalHandle = {
   getFile?: () => Promise<File>;
   queryPermission?: (descriptor: { mode: 'read' }) => Promise<PermissionState>;
   requestPermission?: (descriptor: { mode: 'read' }) => Promise<PermissionState>;
+  size?: number;
+  values?: (() => AsyncIterable<LocalHandle>) | AsyncIterable<LocalHandle>;
 };
 
 type LocalFsWindow = Window & {
@@ -2693,6 +2695,35 @@ function setupLocalReferences(): void {
       label.style.fontSize = `${size}px`;
     }
   };
+  const formatLocalBytes = (bytes: number): string => {
+    const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+    const factor = Math.min(units.length - 1, Math.max(0, Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024))));
+    return `${(bytes / 1024 ** factor).toFixed(2)} ${units[factor]}`;
+  };
+  const folderStats = async (handle: LocalHandle): Promise<{ files: number; size: number }> => {
+    let files = 0;
+    let size = 0;
+    const walk = async (dir: LocalHandle): Promise<void> => {
+      if (!dir.values) return;
+      const entries = typeof dir.values === 'function' ? dir.values() : dir.values;
+      for await (const entry of entries) {
+        if (entry.kind === 'file') {
+          files += 1;
+          try {
+            const file = await entry.getFile?.();
+            size += entry.size ?? file?.size ?? 0;
+          } catch {
+            size += entry.size ?? 0;
+          }
+        } else {
+          await walk(entry);
+        }
+      }
+    };
+    await walk(handle);
+    return { files, size };
+  };
+  const folderStatsCache = new Map<string, { files: number; size: number }>();
   let pickerActive = false;
   const pickOnce = async (kind: 'file' | 'folder'): Promise<LocalHandle | null> => {
     // A second click while the native picker is open makes the browser reject
@@ -2753,8 +2784,8 @@ function setupLocalReferences(): void {
       const body = document.createElement('div');
       body.className = 'experiment-local-ref-body';
       const name = document.createElement('strong');
-      name.textContent = ref.name || (ref.path || '').split(/[\\/]/).pop() || 'Local reference';
-      name.title = name.textContent;
+      name.textContent = ref.kind === 'folder' ? 'Local folder' : (ref.name || (ref.path || '').split(/[\\/]/).pop() || 'Local reference');
+      name.title = ref.kind === 'folder' ? 'Local folder' : (ref.name || '');
       const status = document.createElement('span');
       status.className = 'experiment-local-ref-status';
       status.textContent = ref.path && !ref.handleKey ? 'Legacy local reference' : 'Checking availability…';
@@ -2796,38 +2827,57 @@ function setupLocalReferences(): void {
         if ('ResizeObserver' in window) {
           new ResizeObserver(() => fitFolderLabel(folderLabel)).observe(icon);
         }
-        if (ref.handleKey) {
-          void getLocalHandle(refKey(ref)).then(async (handle) => {
-            if (!handle) {
-              folderLabel.textContent = 'Linked address unavailable';
-              folderLabel.classList.add('is-unavailable');
-              folderLabel.title = folderLabel.textContent;
-              fitFolderLabel(folderLabel);
+        const markUnavailable = (): void => {
+          folderLabel.textContent = 'Linked address unavailable';
+          folderLabel.classList.add('is-unavailable');
+          folderLabel.title = folderLabel.textContent;
+          fitFolderLabel(folderLabel);
+        };
+        if (!ref.handleKey) {
+          status.textContent = 'Unavailable on this device';
+          return;
+        }
+        status.textContent = 'Calculating…';
+        void getLocalHandle(refKey(ref)).then(async (handle) => {
+          if (!handle) {
+            markUnavailable();
+            status.textContent = 'Unavailable on this device';
+            return;
+          }
+          let permission: PermissionState;
+          try {
+            permission = handle.queryPermission ? await handle.queryPermission({ mode: 'read' }) : 'granted';
+          } catch {
+            permission = 'denied';
+          }
+          if (permission === 'denied') {
+            markUnavailable();
+            status.textContent = 'Unavailable on this device';
+            return;
+          }
+          if (permission === 'prompt') {
+            status.textContent = 'Permission needed';
+            return;
+          }
+          const cacheKey = refKey(ref);
+          let stats = folderStatsCache.get(cacheKey);
+          if (!stats) {
+            try {
+              stats = await folderStats(handle);
+              folderStatsCache.set(cacheKey, stats);
+            } catch {
+              status.textContent = 'Folder size unavailable';
               return;
             }
-            try {
-              const permission = handle.queryPermission ? await handle.queryPermission({ mode: 'read' }) : 'granted';
-              if (permission === 'denied') {
-                folderLabel.textContent = 'Linked address unavailable';
-                folderLabel.classList.add('is-unavailable');
-                folderLabel.title = folderLabel.textContent;
-                fitFolderLabel(folderLabel);
-              }
-            } catch {
-              folderLabel.textContent = 'Linked address unavailable';
-              folderLabel.classList.add('is-unavailable');
-              folderLabel.title = folderLabel.textContent;
-              fitFolderLabel(folderLabel);
-            }
-          });
-        }
-      }
-
-      const suffix = ref.kind === 'folder' ? 'folder' : 'file';
-      if (ref.kind === 'folder') {
-        status.remove();
+          }
+          status.textContent = `${stats.files} ${stats.files === 1 ? 'file' : 'files'} · ${formatLocalBytes(stats.size)}`;
+        }).catch(() => {
+          status.textContent = 'Folder size unavailable';
+        });
         return;
       }
+
+      const suffix = 'file';
       if (ref.path && !ref.handleKey) {
         status.textContent = 'Legacy local reference';
         return;
