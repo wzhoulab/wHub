@@ -241,6 +241,9 @@ abstract class AbstractEntityController implements ControllerInterface
                     }
                     if ($cell === null) {
                         $display = array('text' => '∅', 'kind' => 'null');
+                        // An explicitly stored null is meaningful; do not trim
+                        // the row as if it were unused empty-string filler.
+                        $hasValue = true;
                     } elseif (is_bool($cell)) {
                         $display = array('text' => $cell ? 'TRUE' : 'FALSE', 'kind' => 'boolean');
                         $hasValue = true;
