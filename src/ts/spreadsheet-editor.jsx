@@ -39,26 +39,65 @@ function SpreadsheetEditor() {
   const workbookRef = useRef(workbook);
   const workbookReaderRef = useRef(null);
 
-  // Replace the native toolbar save glyph with the wHub Lucide floppy icon.
+  // Replace the jspreadsheet Material/Font Awesome toolbar glyphs with Lucide.
   useEffect(() => {
-    if (!workingPersistence) return;
-    const svg = '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>';
+    const icons = {
+      undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+      redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/>',
+      save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
+      upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+      download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+      type: '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
+      align: '<line x1="21" x2="3" y1="6" y2="6"/><line x1="15" x2="3" y1="12" y2="12"/><line x1="17" x2="3" y1="18" y2="18"/>',
+      grid: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 12h18"/><path d="M12 3v18"/>',
+      merge: '<path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/>',
+      maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+      trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+    };
+    const makeIcon = (name) => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      svg.setAttribute('width', '16');
+      svg.setAttribute('height', '16');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('data-lucide-toolbar', name);
+      svg.innerHTML = icons[name];
+      return svg;
+    };
     const apply = () => {
-      const saveItem = [...document.querySelectorAll('.jss_toolbar .jtoolbar-item')]
-        .find(item => item.textContent.trim() === 'save' && item.title);
-      if (saveItem && !saveItem.querySelector('svg')) saveItem.innerHTML = svg;
-      // The first picker is the font family; the remaining pickers are icon
-      // controls (size/alignment/borders) and need a different chrome.
       const pickers = [...document.querySelectorAll('.jss_toolbar .jpicker')];
       pickers[0]?.classList.add('wzh-font-picker');
       const iconPickers = pickers.slice(1).filter(picker => picker.querySelector('.jpicker-header'));
-      const iconClasses = ['fa-font', 'fa-align-left', 'fa-table-cells'];
-      iconPickers.forEach((picker, index) => {
-        picker.classList.add('wzh-icon-picker');
-        const icon = picker.querySelector('.jpicker-header i');
-        if (icon && (!icon.classList.contains('fas') || icon.classList.contains('material-icons'))) {
-          icon.className = `fas ${iconClasses[index] ?? 'fa-sliders'}`;
-          icon.textContent = '';
+      iconPickers.forEach(picker => picker.classList.add('wzh-icon-picker'));
+      const iconNames = ['type', 'align', 'grid'];
+      [...document.querySelectorAll('.jss_toolbar .jtoolbar-item')].forEach((item) => {
+        let name = item.dataset.lucideIcon;
+        if (!name) {
+          if (item.title === 'Save') name = 'save';
+          else if (item.title === 'Import') name = 'upload';
+          else if (item.title === 'Export') name = 'download';
+          else if (item.title === 'Merge the selected cells') name = 'merge';
+          else if (item.title === 'fullscreen') name = 'maximize';
+          else if (item.title === 'Clear') name = 'trash';
+          else if (item.textContent.trim() === 'undo') name = 'undo';
+          else if (item.textContent.trim() === 'redo') name = 'redo';
+          else if (item.classList.contains('wzh-icon-picker')) name = iconNames[iconPickers.indexOf(item)] ?? 'grid';
+        }
+        if (!name) return;
+        item.dataset.lucideIcon = name;
+        const target = item.classList.contains('wzh-icon-picker')
+          ? item.querySelector('.jpicker-header i')
+          : item.querySelector('i');
+        if (target) {
+          target.replaceWith(makeIcon(name));
+        } else if (!item.querySelector('svg[data-lucide-toolbar]') && !item.querySelector('svg')) {
+          item.append(makeIcon(name));
         }
       });
     };
@@ -72,7 +111,7 @@ function SpreadsheetEditor() {
       observer?.disconnect();
       window.clearInterval(interval);
     };
-  }, [workingPersistence]);
+  }, []);
 
   // Keep enough empty columns to fill a wide viewport; narrower screens
   // retain the 12-column baseline and scroll horizontally.

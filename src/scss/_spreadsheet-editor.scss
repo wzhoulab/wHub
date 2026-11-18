@@ -105,9 +105,12 @@ body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-fon
   border-radius: 4px;
 }
 
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker,
-body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker .jpicker-header,
 body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker .jpicker-header i {
+  display: none !important;
+}
+
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker,
+body.experiment-working-spreadsheet #spreadsheetEditorRoot .jss_toolbar .wzh-icon-picker .jpicker-header {
   background: transparent !important;
   border: 0 !important;
   border-radius: 4px;
