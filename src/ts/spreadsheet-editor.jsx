@@ -77,9 +77,12 @@ function SpreadsheetEditor() {
   // Keep enough empty columns to fill a wide viewport; narrower screens
   // retain the 12-column baseline and scroll horizontally.
   useEffect(() => {
-    const updateMinColumns = () => setMinColumns(Math.max(12, Math.ceil(window.innerWidth / 100)));
-    window.addEventListener('resize', updateMinColumns);
-    return () => window.removeEventListener('resize', updateMinColumns);
+    const updateMinimums = () => {
+      setMinColumns(Math.max(12, Math.ceil(window.innerWidth / 100)));
+    };
+    updateMinimums();
+    window.addEventListener('resize', updateMinimums);
+    return () => window.removeEventListener('resize', updateMinimums);
   }, []);
 
   const renameWorksheet = (index, name) => {
@@ -255,12 +258,36 @@ const isWorkbook = (value) => Array.isArray(value)
 
 function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreadsheetChange, onRenameWorksheet, onCloseWorksheet, minColumns }) {
   const spreadsheetRef = useRef(null);
-  const ensureWorksheetWidth = (worksheet) => {
+  const getMinRows = () => Math.max(12, Math.ceil((window.innerHeight - 110) / 25));
+  const ensureWorksheetSize = (worksheet) => {
     const columns = worksheet?.headers?.length ?? 0;
     if (columns > 0 && columns < minColumns && typeof worksheet.insertColumn === 'function') {
       worksheet.insertColumn(minColumns - columns);
+      worksheet.updateTable?.();
+    }
+    const minRows = getMinRows();
+    const rows = worksheet?.rows?.length
+      || worksheet?.element?.querySelectorAll?.('tbody tr').length
+      || 0;
+    if (rows > 0 && rows < minRows && typeof worksheet.insertRow === 'function') {
+      worksheet.insertRow(minRows - rows);
+      worksheet.updateTable?.();
     }
   };
+  useEffect(() => {
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      if (Array.isArray(spreadsheetRef.current) && spreadsheetRef.current.length > 0) {
+        spreadsheetRef.current.forEach(ensureWorksheetSize);
+        window.clearInterval(timer);
+      } else if (attempts >= 40) {
+        window.clearInterval(timer);
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [minColumns, workbook]);
+
   useEffect(() => {
     workbookReaderRef.current = () => {
       const worksheets = spreadsheetRef.current;
@@ -278,7 +305,6 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
   // Single-click an already-selected tab (second click) or right-click it to
   // rename, like renaming a file in Explorer. This is click-twice, not dblclick.
   useEffect(() => {
-    const headers = [...document.querySelectorAll('.jtabs-headers')];
     let armed = null;
     const startRename = (tab) => {
       if (tab.querySelector('input')) return;
@@ -331,38 +357,34 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       });
       input.addEventListener('blur', () => finish(true));
     };
-    const listeners = headers.map((header) => {
-      const click = (event) => {
-        const tab = event.target.closest?.('.jtabs-selected');
-        if (!tab) { armed = null; return; }
-        if (armed === tab) {
-          armed = null;
-          startRename(tab);
-        } else {
-          armed = tab;
-        }
-      };
-      const context = (event) => {
-        const tab = event.target.closest?.('.jtabs-selected');
-        if (!tab) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
+    const click = (event) => {
+      const tab = event.target.closest?.('.jtabs-headers .jtabs-selected');
+      if (!tab) { armed = null; return; }
+      if (armed === tab) {
+        armed = null;
         startRename(tab);
-      };
-      header.addEventListener('click', click);
-      header.addEventListener('contextmenu', context, true);
-      return () => {
-        header.removeEventListener('click', click);
-        header.removeEventListener('contextmenu', context, true);
-      };
-    });
-    return () => listeners.forEach(remove => remove());
+      } else {
+        armed = tab;
+      }
+    };
+    const context = (event) => {
+      const tab = event.target.closest?.('.jtabs-headers .jtabs-selected');
+      if (!tab) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      startRename(tab);
+    };
+    document.addEventListener('click', click);
+    document.addEventListener('contextmenu', context, true);
+    return () => {
+      document.removeEventListener('click', click);
+      document.removeEventListener('contextmenu', context, true);
+    };
   }, [onRenameWorksheet]);
 
   useEffect(() => {
-    const headers = [...document.querySelectorAll('.jtabs-headers')];
     const decorate = () => {
-      headers.forEach((header) => {
+      [...document.querySelectorAll('.jtabs-headers')].forEach((header) => {
         [...header.children].forEach((tab) => {
           if (tab.classList.contains('jtabs-border')) return;
           const name = (tab.dataset.experimentSheetName || tab.textContent || '').trim();
@@ -397,12 +419,14 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       });
     };
     decorate();
-    const observers = headers.map(header => {
-      const observer = new MutationObserver(decorate);
-      observer.observe(header, { childList: true });
-      return observer;
-    });
-    return () => observers.forEach(observer => observer.disconnect());
+    const observer = new MutationObserver(decorate);
+    observer.observe(document.body, { childList: true, subtree: true });
+    const timer = window.setInterval(decorate, 200);
+    window.setTimeout(() => window.clearInterval(timer), 2000);
+    return () => {
+      observer.disconnect();
+      window.clearInterval(timer);
+    };
   }, [workbook, onCloseWorksheet]);
 
   return (
@@ -412,7 +436,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
       toolbar={buildToolbar}
       onchange={onSpreadsheetChange}
       oncreateworksheet={(worksheet) => {
-        ensureWorksheetWidth(worksheet);
+        ensureWorksheetSize(worksheet);
         onSpreadsheetChange();
       }}
       ondeleteworksheet={onSpreadsheetChange}
@@ -424,7 +448,7 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
           data={worksheet.data}
           minDimensions={[
             Math.max(minColumns, worksheet.data[0]?.length || 0),
-            Math.max(12, worksheet.data.length)
+            Math.max(getMinRows(), worksheet.data.length)
           ]}
         />
       ))}
