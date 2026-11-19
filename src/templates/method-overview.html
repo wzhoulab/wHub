@@ -9,7 +9,7 @@
 {% block body %}
 <div id='methodDetail' data-method-id='{{ Entity.id }}' data-current-sop='{{ selectedSop ? selectedSop.id : '' }}' data-readonly='{{ isHistorical ? '1' : '0' }}'></div>
 
-{% include 'experiments-tabs.html' %}
+{% include 'experiments-tabs.html' with {'hideWorkspaceManage': true} %}
 
 <div class='method-header'>
   <div class='method-heading-row'>

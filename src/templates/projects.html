@@ -10,7 +10,7 @@
 {% block body %}
   {% include 'show-view-edit.html' %}
   {% include 'request-actions-show.html' %}
-  {% include 'experiments-tabs.html' %}
+  {% include 'experiments-tabs.html' with {'hideWorkspaceManage': true} %}
   <div class='hub-project-toolbar'>
     <nav class='hub-scope-switch' aria-label='{{ 'Projects'|trans }}'>
       <a href='experiments.php?mode=projects{% if archived %}&amp;archived=1{% endif %}' class='hub-scope-option {{ scope == 'my' ? 'is-active' }}' {{ scope == 'my' ? 'aria-current="page"' }}>{{ 'My Projects'|trans }}</a>

@@ -11,7 +11,7 @@
 <div id='templateDocument' data-editable='1'></div>
 <div id='methodEdit' data-method-id='{{ Entity.id }}'></div>
 
-{% include 'experiments-tabs.html' %}
+{% include 'experiments-tabs.html' with {'hideWorkspaceManage': true} %}
 
 <div class='method-edit-topline'>
   <a href='{{ backUrl }}' class='hub-project-back method-back' aria-label='{{ 'Back to Method overview'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Method overview'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Method overview'|trans }}</span></a>

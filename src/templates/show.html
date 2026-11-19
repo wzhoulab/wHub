@@ -17,7 +17,7 @@
 {% endblock %}
 
 {% block body %}
-  {% if scriptName == 'templates.php' %}{% include 'experiments-tabs.html' %}<h2 class='hub-workspace-subtitle'>{{ 'Methods and Templates'|trans }}</h2>{% endif %}
+  {% if scriptName == 'templates.php' %}{% include 'experiments-tabs.html' with {'hideWorkspaceManage': true} %}<h2 class='hub-workspace-subtitle'>{{ 'Methods and Templates'|trans }}</h2>{% endif %}
   {% include 'search-help-modal.html' %}
   {% include 'show-view-edit.html' %}
   {% include 'request-actions-show.html' %}
