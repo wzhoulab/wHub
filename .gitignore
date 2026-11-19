@@ -44,3 +44,6 @@ src/ts/langs/*.js
 /.backups/
 /.stage0-work/
 /.dev/
+
+# Deployment-local proprietary Arial for the sharing PDF; never commit font binaries.
+/web/assets/fonts/arial*.ttf

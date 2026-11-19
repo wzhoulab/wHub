@@ -43,8 +43,10 @@ final class MakeExperimentSharePdf extends AbstractMakePdf
         parent::__construct($mpdfProvider);
         $this->Entity = $entity;
         $this->mpdf->SetTitle($this->getTitle());
-        $this->mpdf->SetAuthor($this->requester->userData['fullname']);
+        $this->mpdf->SetAuthor($this->getCreatorName());
+        $this->mpdf->SetSubject('wHub Laboratory Experiment Record');
         $this->mpdf->SetCreator('wHub');
+        $this->mpdf->SetKeywords('wHub, laboratory notebook, experiment record');
         // Headers/footers must be registered before the first page is opened,
         // otherwise a one-page PDF never renders the header.
         $this->mpdf->SetHTMLHeader($this->headerHtml());
@@ -65,20 +67,26 @@ final class MakeExperimentSharePdf extends AbstractMakePdf
         $this->mpdf->setAutoTopMargin = 'stretch';
         $this->mpdf->setAutoBottomMargin = 'stretch';
         $this->mpdf->SetAutoPageBreak(true, 20);
-        if ($this->requester->userData['cjk_fonts']) {
-            $this->mpdf->useSubstitutions = true;
-            $this->mpdf->backupSubsFont[] = 'sun-exta';
-            $this->mpdf->backupSIPFont = 'sun-extb';
+        if (isset($this->mpdf->fontdata['wzhubarial'])) {
+            $this->mpdf->SetDefaultFont('wzhubarial');
+            $this->mpdf->SetFont('wzhubarial');
         }
+        // Arial covers Latin/Greek/scientific symbols; keep CJK fallbacks.
+        $this->mpdf->useSubstitutions = true;
+        $this->mpdf->backupSubsFont[] = 'sun-exta';
+        $this->mpdf->backupSIPFont = 'sun-extb';
     }
 
     private function headerHtml(): string
     {
         $logo = dirname(__DIR__, 2) . '/web/assets/images/logo_wzhoulab_v2.png';
-        return '<table width="100%" style="border-collapse:collapse;font-family:DejaVu Sans,sans-serif;"><tr>'
+        return '<table width="100%" style="border-collapse:collapse;font-family:wzhubarial,DejaVu Sans,sans-serif;"><tr>'
             . '<td style="width:62%;vertical-align:middle;border:0;">'
-            . '<img src="' . $logo . '" style="height:11mm;" alt="wzhoulab" />'
-            . '<div style="color:#6b7280;font-size:7pt;letter-spacing:0.8pt;margin-top:2mm;text-transform:uppercase;">LABORATORY EXPERIMENT RECORD</div>'
+            . '<table style="border-collapse:collapse;"><tr>'
+            . '<td style="width:13mm;border:0;vertical-align:middle;"><img src="' . $logo . '" style="height:12mm;" alt="wzhoulab" /></td>'
+            . '<td style="border:0;padding-left:2.5mm;vertical-align:middle;color:#233760;font-size:14pt;font-weight:bold;">wzhoulab</td>'
+            . '</tr></table>'
+            . '<div style="color:#6b7280;font-size:7pt;letter-spacing:0.8pt;margin-top:1.5mm;text-transform:uppercase;">LABORATORY EXPERIMENT RECORD</div>'
             . '</td>'
             . '<td style="width:38%;vertical-align:bottom;text-align:right;border:0;color:#3C55A1;font-size:8pt;font-weight:bold;letter-spacing:0.8pt;">LAB NOTEBOOK</td>'
             . '</tr></table>'
@@ -87,7 +95,7 @@ final class MakeExperimentSharePdf extends AbstractMakePdf
 
     private function footerHtml(): string
     {
-        return '<div style="border-top:0.25mm solid #d9e0ea;padding-top:2mm;font-family:DejaVu Sans,sans-serif;">'
+        return '<div style="border-top:0.25mm solid #d9e0ea;padding-top:2mm;font-family:wzhubarial,DejaVu Sans,sans-serif;">'
             . '<table width="100%" style="border-collapse:collapse;"><tr>'
             . '<td style="width:78%;vertical-align:top;border:0;">'
             . '<div style="color:#233760;font-size:7pt;font-weight:bold;letter-spacing:0.4pt;">CONFIDENTIAL - wzhoulab</div>'
@@ -154,6 +162,14 @@ final class MakeExperimentSharePdf extends AbstractMakePdf
         // Keep user-written link text, but never expose internal URL targets.
         $body = preg_replace_callback('/<a\b[^>]*>(.*?)<\/a>/is', static fn(array $m): string => $m[1], $body) ?? '';
         $body = preg_replace('/<(?:iframe|object|embed|video|audio|svg)\b[^>]*>.*?<\/(?:iframe|object|embed|video|audio|svg)>/is', '<div class="omitted-image">[Embedded content omitted from sharing PDF]</div>', $body) ?? '';
+        // HTMLPurifier removes thead/tbody. Restore a header row when the first
+        // row is a header row so mPDF can repeat it on a page break.
+        $body = preg_replace_callback('/<table\b([^>]*)>(.*?)<\/table>/is', static function (array $table): string {
+            if (stripos($table[2], '<th') === false || preg_match('/^\s*(<tr\b[^>]*>.*?<\/tr>)(.*)$/is', $table[2], $row) !== 1) {
+                return $table[0];
+            }
+            return '<table' . $table[1] . '><thead>' . $row[1] . '</thead><tbody>' . $row[2] . '</tbody></table>';
+        }, $body) ?? '';
         return trim($body);
     }
 

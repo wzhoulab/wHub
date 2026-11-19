@@ -55,6 +55,8 @@ use Override;
 
 use function array_map;
 use function count;
+use function dirname;
+use function is_readable;
 use function explode;
 use function sprintf;
 use function str_starts_with;
@@ -228,7 +230,28 @@ final class MakeController extends AbstractController
             $entity = $this->entityArr[0];
             if ($this->Request->query->getBoolean('share')
                 && $entity->entityType === EntityType::Experiments) {
-                return (new MakeExperimentSharePdf($this->getMpdfProvider(), $this->requester, $entity))->getResponse();
+                $fontDir = dirname(__DIR__, 2) . '/web/assets/fonts';
+                $fontData = array();
+                if (is_readable($fontDir . '/arial.ttf') && is_readable($fontDir . '/arialbd.ttf')) {
+                    $fontData['wzhubarial'] = array(
+                        'R' => 'arial.ttf',
+                        'B' => 'arialbd.ttf',
+                    );
+                    if (is_readable($fontDir . '/ariali.ttf')) {
+                        $fontData['wzhubarial']['I'] = 'ariali.ttf';
+                    }
+                    if (is_readable($fontDir . '/arialbi.ttf')) {
+                        $fontData['wzhubarial']['BI'] = 'arialbi.ttf';
+                    }
+                }
+                $provider = new MpdfProvider(
+                    $this->requester->userData['fullname'],
+                    $this->requester->userData['pdf_format'],
+                    $this->pdfa,
+                    $fontData,
+                    isset($fontData['wzhubarial']) ? 'wzhubarial' : null,
+                );
+                return (new MakeExperimentSharePdf($provider, $this->requester, $entity))->getResponse();
             }
             return (new MakePdf($log, $this->getMpdfProvider(), $this->requester, $this->entityArr, $instance2Rors, $teams2Rors, $users2Rors, $this->shouldIncludeChangelog(), $classification))->getResponse();
         }

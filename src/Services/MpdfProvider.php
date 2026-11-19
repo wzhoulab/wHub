@@ -15,6 +15,7 @@ namespace Elabftw\Services;
 use Elabftw\Elabftw\FsTools;
 use Elabftw\Interfaces\MpdfProviderInterface;
 use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
 use Mpdf\Container\SimpleContainer;
 use Mpdf\Mpdf;
 use Override;
@@ -27,7 +28,7 @@ use function array_merge;
  */
 final class MpdfProvider implements MpdfProviderInterface
 {
-    public function __construct(private string $author, private string $format = 'A4', private bool $pdfa = false) {}
+    public function __construct(private string $author, private string $format = 'A4', private bool $pdfa = false, private array $fontData = array(), private ?string $defaultFont = null) {}
 
     #[Override]
     public function isPdfa(): bool
@@ -39,6 +40,7 @@ final class MpdfProvider implements MpdfProviderInterface
     public function getInstance(): Mpdf
     {
         $defaultConfig = (new ConfigVariables())->getDefaults();
+        $defaultFonts = (new FontVariables())->getDefaults();
         $fontDirs = $defaultConfig['fontDir'];
 
         // create the pdf
@@ -47,7 +49,8 @@ final class MpdfProvider implements MpdfProviderInterface
             'tempDir' => FsTools::getCacheFolder('mpdf'),
             'mode' => 'utf-8',
             'fontDir' => array_merge($fontDirs, array(dirname(__DIR__, 2) . '/web/assets/fonts')),
-            'default_font' => 'DejaVu',
+            'fontdata' => array_merge($defaultFonts['fontdata'], $this->fontData),
+            'default_font' => $this->defaultFont ?? 'DejaVu',
             // disallow getting external things
             'whitelistStreamWrappers' => array(''),
         ), new SimpleContainer(array(

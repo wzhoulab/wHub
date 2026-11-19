@@ -2449,7 +2449,15 @@ function setupExperimentDocument(): void {
       const blob = await response.blob();
       const pdfUrl = URL.createObjectURL(blob);
       viewer.location.href = pdfUrl;
-      window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
+      // Attach after the blank tab has navigated to the PDF, otherwise the
+      // blank document's own pagehide would revoke the URL too early.
+      window.setTimeout(() => {
+        try {
+          viewer.addEventListener('pagehide', () => URL.revokeObjectURL(pdfUrl), { once: true });
+        } catch {
+          // The tab was already closed; the browser can reclaim the blob.
+        }
+      }, 1500);
     } catch (error) {
       viewer.document.body.textContent = error instanceof Error ? error.message : 'Could not open PDF.';
     }
