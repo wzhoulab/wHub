@@ -51,6 +51,8 @@ final class MakeExperimentSharePdf extends AbstractMakePdf
         // otherwise a one-page PDF never renders the header.
         $this->mpdf->SetHTMLHeader($this->headerHtml());
         $this->mpdf->SetHTMLFooter($this->footerHtml());
+        $this->mpdf->margin_header = 3;
+        $this->mpdf->margin_footer = 7;
         // A4 portrait, 20 mm outer margins. Header/footer live inside the top
         // and bottom margins and repeat on every page.
         $this->mpdf->AddPageByArray(array(
@@ -62,8 +64,6 @@ final class MakeExperimentSharePdf extends AbstractMakePdf
             'margin-bottom' => 20,
         ));
         $this->mpdf->SetMargins(20, 20, 20);
-        $this->mpdf->margin_header = 7;
-        $this->mpdf->margin_footer = 7;
         $this->mpdf->setAutoTopMargin = 'stretch';
         $this->mpdf->setAutoBottomMargin = 'stretch';
         $this->mpdf->SetAutoPageBreak(true, 20);
@@ -81,16 +81,15 @@ final class MakeExperimentSharePdf extends AbstractMakePdf
     {
         $logo = dirname(__DIR__, 2) . '/web/assets/images/logo_wzhoulab_v2.png';
         return '<table width="100%" style="border-collapse:collapse;font-family:wzhubarial,DejaVu Sans,sans-serif;"><tr>'
-            . '<td style="width:62%;vertical-align:middle;border:0;">'
-            . '<table style="border-collapse:collapse;"><tr>'
-            . '<td style="width:13mm;border:0;vertical-align:middle;"><img src="' . $logo . '" style="height:12mm;" alt="wzhoulab" /></td>'
-            . '<td style="border:0;padding-left:2.5mm;vertical-align:middle;color:#233760;font-size:14pt;font-weight:bold;">wzhoulab</td>'
-            . '</tr></table>'
-            . '<div style="color:#6b7280;font-size:7pt;letter-spacing:0.8pt;margin-top:1.5mm;text-transform:uppercase;">LABORATORY EXPERIMENT RECORD</div>'
+            . '<td style="width:16.5mm;vertical-align:top;border:0;"><img src="' . $logo . '" style="height:15.7mm;" alt="wzhoulab" /></td>'
+            . '<td style="vertical-align:top;border:0;padding-left:1.2mm;padding-top:3.9mm;">'
+            . '<div style="color:#233760;font-size:10pt;font-weight:bold;line-height:1;">wzhoulab</div>'
+            . '<div style="font-size:3pt;line-height:1;margin:0;">&nbsp;</div>'
+            . '<div style="color:#6b7280;font-size:10pt;font-weight:bold;line-height:1;text-transform:uppercase;">LABORATORY EXPERIMENT RECORD</div>'
             . '</td>'
-            . '<td style="width:38%;vertical-align:bottom;text-align:right;border:0;color:#3C55A1;font-size:8pt;font-weight:bold;letter-spacing:0.8pt;">LAB NOTEBOOK</td>'
+            . '<td style="width:30%;vertical-align:middle;text-align:right;border:0;color:#3C55A1;font-size:10.6pt;font-weight:bold;letter-spacing:0;">LAB NOTEBOOK</td>'
             . '</tr></table>'
-            . '<div style="border-bottom:1.2mm solid #3C55A1;margin-top:2mm;">&nbsp;</div>';
+            . '<div style="border-bottom:1.3pt solid #3C55A1;font-size:0;height:0;line-height:0;margin-top:1mm;">&nbsp;</div>';
     }
 
     private function footerHtml(): string
@@ -98,10 +97,10 @@ final class MakeExperimentSharePdf extends AbstractMakePdf
         return '<div style="border-top:0.25mm solid #d9e0ea;padding-top:2mm;font-family:wzhubarial,DejaVu Sans,sans-serif;">'
             . '<table width="100%" style="border-collapse:collapse;"><tr>'
             . '<td style="width:78%;vertical-align:top;border:0;">'
-            . '<div style="color:#233760;font-size:7pt;font-weight:bold;letter-spacing:0.4pt;">CONFIDENTIAL - wzhoulab</div>'
-            . '<div style="color:#6b7280;font-size:6.5pt;line-height:1.35;margin-top:1mm;">This document contains laboratory research information intended for authorized recipients only. Redistribution without permission is prohibited.</div>'
+            . '<div style="color:#233760;font-size:8pt;font-weight:bold;letter-spacing:0.4pt;">CONFIDENTIAL - wzhoulab</div>'
+            . '<div style="color:#6b7280;font-size:7.6pt;line-height:1.3;margin-top:1mm;">This document contains laboratory research information intended for authorized recipients only. Redistribution without permission is prohibited.</div>'
             . '</td>'
-            . '<td style="width:22%;vertical-align:top;text-align:right;border:0;color:#233760;font-size:7pt;">Page {PAGENO}</td>'
+            . '<td style="width:22%;vertical-align:top;text-align:right;border:0;color:#233760;font-size:8pt;">Page {PAGENO}</td>'
             . '</tr></table></div>';
     }
 

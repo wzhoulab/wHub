@@ -9,7 +9,7 @@
     body {
       color: #233760;
       font-family: wzhubarial, 'DejaVu Sans', sans-serif;
-      font-size: 10pt;
+      font-size: 10.6pt;
       line-height: 1.45;
       margin: 0;
     }
@@ -45,10 +45,10 @@
     }
     .record-label {
       color: #3C55A1;
-      font-size: 8pt;
+      font-size: 8.5pt;
       font-weight: bold;
       letter-spacing: 0.6pt;
-      margin-top: 9mm;
+      margin-top: 3mm;
       text-transform: uppercase;
     }
     h1.record-title {
@@ -60,7 +60,7 @@
     }
     .section-label {
       color: #233760;
-      font-size: 8pt;
+      font-size: 9pt;
       font-weight: bold;
       letter-spacing: 0.5pt;
       margin: 6mm 0 2mm;
@@ -69,27 +69,27 @@
     .details-box {
       background: #F5F7FA;
       border: 0.2mm solid #e1e6ee;
-      padding: 4mm;
+      padding: 1.2mm 5.8mm 4mm;
     }
     .details-table td {
       border: 0;
       color: #233760;
-      font-size: 9pt;
-      padding: 1mm 3mm 1mm 0;
+      font-size: 10pt;
+      padding: 3.5mm 3mm 3.5mm 0;
       vertical-align: top;
-      width: 50%;
+      width: 52%;
     }
     .details-table .field {
-      color: #6b7280;
-      font-size: 7pt;
+      color: #233760;
+      font-size: 8pt;
       font-weight: bold;
       letter-spacing: 0.35pt;
       text-transform: uppercase;
     }
     .details-table .value {
       color: #233760;
-      font-size: 9.5pt;
-      margin-top: 0.5mm;
+      font-size: 10pt;
+      margin-top: 0.9mm;
     }
     .notes-rule {
       border-bottom: 0.25mm solid #d9e0ea;
@@ -97,7 +97,7 @@
     }
     .body-content {
       color: #233760;
-      font-size: 10pt;
+      font-size: 10.6pt;
       line-height: 1.5;
     }
     .body-content h1 { font-size: 16pt; margin: 5mm 0 2mm; }
@@ -117,9 +117,9 @@
     .page-break { page-break-after: always; }
     .footer-table td { border: 0; padding: 0; vertical-align: top; }
     .footer-rule { border-top: 0.25mm solid #d9e0ea; margin-bottom: 2mm; }
-    .footer-confidential { color: #233760; font-size: 7pt; font-weight: bold; letter-spacing: 0.4pt; }
-    .footer-copy { color: #6b7280; font-size: 6.5pt; line-height: 1.35; margin-top: 1mm; max-width: 125mm; }
-    .footer-page { color: #233760; font-size: 7pt; text-align: right; }
+    .footer-confidential { color: #233760; font-size: 8pt; font-weight: bold; letter-spacing: 0.4pt; }
+    .footer-copy { color: #6b7280; font-size: 7.6pt; line-height: 1.3; margin-top: 1mm; max-width: 125mm; }
+    .footer-page { color: #233760; font-size: 8pt; text-align: right; }
   </style>
 </head>
 <body>
@@ -130,16 +130,16 @@
   <div class='details-box'>
   <table class='details-table' role='presentation'>
     <tr>
-      <td><div class='field'>PROJECT</div><div class='value'>{{ project ?: '—' }}</div></td>
-      <td><div class='field'>STARTED ON</div><div class='value'>{{ date ?: '—' }}</div></td>
+      <td style='width:52.2%;'><div class='field' style='font-size:8pt;font-weight:bold;color:#233760;letter-spacing:0.35pt;text-transform:uppercase;'>PROJECT</div><div class='value' style='font-size:10pt;color:#233760;margin-top:0.9mm;'>{{ project ?: '—' }}</div></td>
+      <td style='width:47.8%;'><div class='field' style='font-size:8pt;font-weight:bold;color:#233760;letter-spacing:0.35pt;text-transform:uppercase;'>STARTED ON</div><div class='value' style='font-size:10pt;color:#233760;margin-top:0.9mm;'>{{ date ?: '—' }}</div></td>
     </tr>
     <tr>
-      <td><div class='field'>CATEGORY</div><div class='value'>{{ category ?: '—' }}</div></td>
-      <td><div class='field'>STATUS</div><div class='value'>{{ status ?: '—' }}</div></td>
+      <td style='width:52.2%;'><div class='field' style='font-size:8pt;font-weight:bold;color:#233760;letter-spacing:0.35pt;text-transform:uppercase;'>CATEGORY</div><div class='value' style='font-size:10pt;color:#233760;margin-top:0.9mm;'>{{ category ?: '—' }}</div></td>
+      <td style='width:47.8%;'><div class='field' style='font-size:8pt;font-weight:bold;color:#233760;letter-spacing:0.35pt;text-transform:uppercase;'>STATUS</div><div class='value' style='font-size:10pt;color:#233760;margin-top:0.9mm;'>{{ status ?: '—' }}</div></td>
     </tr>
     <tr>
-      <td><div class='field'>CREATED BY</div><div class='value'>{{ creator ?: '—' }}</div></td>
-      <td><div class='field'>SOURCE</div><div class='value'>{{ source }}</div></td>
+      <td style='width:52.2%;'><div class='field' style='font-size:8pt;font-weight:bold;color:#233760;letter-spacing:0.35pt;text-transform:uppercase;'>CREATED BY</div><div class='value' style='font-size:10pt;color:#233760;margin-top:0.9mm;'>{{ creator ?: '—' }}</div></td>
+      <td style='width:47.8%;'><div class='field' style='font-size:8pt;font-weight:bold;color:#233760;letter-spacing:0.35pt;text-transform:uppercase;'>SOURCE</div><div class='value' style='font-size:10pt;color:#233760;margin-top:0.9mm;'>{{ source }}</div></td>
     </tr>
   </table>
   </div>
