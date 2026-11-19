@@ -313,6 +313,13 @@
   gap: 0.5rem;
   margin-top: 0.8rem;
 
+  // Match the Experiment comment composer: the method textarea used the
+  // darker default form-control border instead of the experiment border.
+  textarea {
+    border: 1px solid var(--firstlevel);
+    border-radius: 6px;
+  }
+
   .btn {
     align-self: flex-end;
   }
