@@ -62,19 +62,6 @@
   width: var(--hub-sidebar-width);
   z-index: 1030;
 
-  // Draw the edge as an overlay so the 1px line does not shorten item widths
-  // (that would move their horizontal center off the icon axis).
-  &::after {
-    background-color: var(--hub-sidebar-border);
-    bottom: 0;
-    content: '';
-    pointer-events: none;
-    position: absolute;
-    right: 0;
-    top: 0;
-    width: 1px;
-  }
-
   &.is-expanded {
     box-shadow: 12px 0 34px var(--hub-sidebar-shadow);
     width: var(--hub-sidebar-expanded);
