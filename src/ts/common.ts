@@ -2477,9 +2477,17 @@ function setupExperimentDocument(): void {
   });
 
   on('destroy-experiment-comment', async (el: HTMLElement): Promise<void> => {
-    if (window.confirm(i18next.t('generic-delete-warning'))) {
-      await ApiC.delete(`${entity.type}/${entity.id}/${Model.Comment}/${el.dataset.id}`);
-      window.location.reload();
+    if (!window.confirm(i18next.t('generic-delete-warning'))) return;
+    const comment = el.closest<HTMLElement>('.method-comment');
+    if (!comment) return;
+    await ApiC.delete(`${entity.type}/${entity.id}/${Model.Comment}/${el.dataset.id}`);
+    comment.remove();
+    const commentsDiv = document.getElementById('commentsDiv');
+    if (commentsDiv && !commentsDiv.querySelector('.method-comment')) {
+      const empty = document.createElement('p');
+      empty.className = 'hub-project-empty';
+      empty.textContent = i18next.t('No comments in this discussion yet.');
+      commentsDiv.querySelector('.method-comment-compose')?.before(empty);
     }
   });
 
