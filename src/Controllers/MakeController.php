@@ -25,6 +25,7 @@ use Elabftw\Interfaces\ZipMakerInterface;
 use Elabftw\Make\MakeCsv;
 use Elabftw\Make\MakeEln;
 use Elabftw\Make\MakeElnHtml;
+use Elabftw\Make\MakeExperimentSharePdf;
 use Elabftw\Make\MakeJson;
 use Elabftw\Make\MakeMultiPdf;
 use Elabftw\Make\MakePdf;
@@ -224,6 +225,11 @@ final class MakeController extends AbstractController
         $users2Rors = new Users2Rors($this->requester->getUserid());
         $classification = Classification::tryFrom($this->Request->query->getInt('classification', Classification::None->value)) ?? Classification::None;
         if (count($this->entityArr) === 1) {
+            $entity = $this->entityArr[0];
+            if ($this->Request->query->getBoolean('share')
+                && $entity->entityType === EntityType::Experiments) {
+                return (new MakeExperimentSharePdf($this->getMpdfProvider(), $this->requester, $entity))->getResponse();
+            }
             return (new MakePdf($log, $this->getMpdfProvider(), $this->requester, $this->entityArr, $instance2Rors, $teams2Rors, $users2Rors, $this->shouldIncludeChangelog(), $classification))->getResponse();
         }
         return (new MakeMultiPdf($log, $this->getMpdfProvider(), $this->requester, $this->entityArr, $instance2Rors, $teams2Rors, $users2Rors, $this->shouldIncludeChangelog()))->getResponse();

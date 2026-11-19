@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <style>
+    @page {
+      margin: 20mm;
+    }
+    body {
+      color: #233760;
+      font-family: 'DejaVu', sans-serif;
+      font-size: 10pt;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .header-table, .details-table, .footer-table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    .header-table td {
+      border: 0;
+      padding: 0;
+      vertical-align: middle;
+    }
+    .logo { height: 11mm; }
+    .header-subline {
+      color: #6b7280;
+      font-size: 7pt;
+      letter-spacing: 0.8pt;
+      margin-top: 1mm;
+      text-transform: uppercase;
+    }
+    .header-right {
+      color: #3C55A1;
+      font-size: 8pt;
+      font-weight: bold;
+      letter-spacing: 0.8pt;
+      text-align: right;
+      vertical-align: bottom;
+    }
+    .blue-rule {
+      border-bottom: 1.2mm solid #3C55A1;
+      height: 1mm;
+      margin-top: 2mm;
+    }
+    .record-label {
+      color: #3C55A1;
+      font-size: 8pt;
+      font-weight: bold;
+      letter-spacing: 0.6pt;
+      margin-top: 9mm;
+      text-transform: uppercase;
+    }
+    h1.record-title {
+      color: #233760;
+      font-size: 21pt;
+      font-weight: bold;
+      line-height: 1.2;
+      margin: 2mm 0 7mm;
+    }
+    .section-label {
+      color: #233760;
+      font-size: 8pt;
+      font-weight: bold;
+      letter-spacing: 0.5pt;
+      margin: 6mm 0 2mm;
+      text-transform: uppercase;
+    }
+    .details-box {
+      background: #F5F7FA;
+      border: 0.2mm solid #e1e6ee;
+      padding: 4mm;
+    }
+    .details-table td {
+      border: 0;
+      color: #233760;
+      font-size: 9pt;
+      padding: 1mm 3mm 1mm 0;
+      vertical-align: top;
+      width: 50%;
+    }
+    .details-table .field {
+      color: #6b7280;
+      font-size: 7pt;
+      font-weight: bold;
+      letter-spacing: 0.35pt;
+      text-transform: uppercase;
+    }
+    .details-table .value {
+      color: #233760;
+      font-size: 9.5pt;
+      margin-top: 0.5mm;
+    }
+    .notes-rule {
+      border-bottom: 0.25mm solid #d9e0ea;
+      margin-bottom: 4mm;
+    }
+    .body-content {
+      color: #233760;
+      font-size: 10pt;
+      line-height: 1.5;
+    }
+    .body-content h1 { font-size: 16pt; margin: 5mm 0 2mm; }
+    .body-content h2 { font-size: 14pt; margin: 5mm 0 2mm; }
+    .body-content h3 { font-size: 12pt; margin: 4mm 0 1.5mm; }
+    .body-content p { margin: 0 0 2.5mm; }
+    .body-content ul, .body-content ol { margin: 0 0 3mm 5mm; padding: 0; }
+    .body-content li { margin-bottom: 1mm; }
+    .body-content table { border-collapse: collapse; margin: 2mm 0 4mm; width: 100%; }
+    .body-content th, .body-content td { border: 0.2mm solid #9aa8bc; padding: 1.5mm; text-align: left; }
+    .body-content th { background: #F5F7FA; font-size: 8pt; }
+    .body-content blockquote { border-left: 1mm solid #3C55A1; margin: 2mm 0; padding-left: 3mm; }
+    .body-content pre { background: #f3f5f8; font-size: 8pt; padding: 2mm; white-space: pre-wrap; }
+    .body-content code { background: #f3f5f8; font-size: 9pt; }
+    .omitted-image { color: #6b7280; font-style: italic; margin: 2mm 0; }
+    .page-break { page-break-after: always; }
+    .footer-table td { border: 0; padding: 0; vertical-align: top; }
+    .footer-rule { border-top: 0.25mm solid #d9e0ea; margin-bottom: 2mm; }
+    .footer-confidential { color: #233760; font-size: 7pt; font-weight: bold; letter-spacing: 0.4pt; }
+    .footer-copy { color: #6b7280; font-size: 6.5pt; line-height: 1.35; margin-top: 1mm; max-width: 125mm; }
+    .footer-page { color: #233760; font-size: 7pt; text-align: right; }
+  </style>
+</head>
+<body>
+  <div class='record-label'>EXPERIMENT / RECORD #{{ id }}</div>
+  <h1 class='record-title'>{{ title }}</h1>
+
+  <div class='section-label'>EXPERIMENT DETAILS</div>
+  <div class='details-box'>
+  <table class='details-table' role='presentation'>
+    <tr>
+      <td><div class='field'>PROJECT</div><div class='value'>{{ project ?: '—' }}</div></td>
+      <td><div class='field'>STARTED ON</div><div class='value'>{{ date ?: '—' }}</div></td>
+    </tr>
+    <tr>
+      <td><div class='field'>CATEGORY</div><div class='value'>{{ category ?: '—' }}</div></td>
+      <td><div class='field'>STATUS</div><div class='value'>{{ status ?: '—' }}</div></td>
+    </tr>
+    <tr>
+      <td><div class='field'>CREATED BY</div><div class='value'>{{ creator ?: '—' }}</div></td>
+      <td><div class='field'>SOURCE</div><div class='value'>{{ source }}</div></td>
+    </tr>
+  </table>
+  </div>
+
+  <div class='section-label'>EXPERIMENT NOTES</div>
+  <div class='notes-rule'></div>
+  <div class='body-content'>{{ body|raw }}</div>
+</body>
+</html>
