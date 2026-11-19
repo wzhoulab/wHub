@@ -2446,7 +2446,12 @@ function setupExperimentDocument(): void {
     try {
       const response = await fetch(el.dataset.url ?? '', { credentials: 'same-origin' });
       if (!response.ok) throw new Error(`PDF request failed (${response.status}).`);
-      const blob = await response.blob();
+      const payload = await response.json() as { content?: string };
+      if (!payload.content) throw new Error('PDF response was empty.');
+      const binary = atob(payload.content);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: 'application/pdf' });
       const pdfUrl = URL.createObjectURL(blob);
       viewer.location.href = pdfUrl;
       // Attach after the blank tab has navigated to the PDF, otherwise the

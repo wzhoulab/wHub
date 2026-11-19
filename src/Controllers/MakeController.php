@@ -42,6 +42,7 @@ use Elabftw\Models\Scheduler;
 use Elabftw\Models\Teams;
 use Elabftw\Services\MpdfProvider;
 use Elabftw\Services\MpdfQrProvider;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -77,6 +78,18 @@ final class MakeController extends AbstractController
     public function getResponse(): Response
     {
         $this->populateSlugs();
+        // A sharing PDF is normally returned as PDF. For the browser viewer we
+        // return the same bytes as base64 JSON so download managers never see a
+        // PDF URL/response. The public entry still uses the normal share PDF.
+        if ($this->Request->query->getBoolean('share')
+            && $this->Request->query->getBoolean('share_pdf')
+            && count($this->entityArr) === 1) {
+            $pdfResponse = $this->makePdf();
+            return new JsonResponse(array(
+                'filename' => $pdfResponse->headers->get('Content-disposition'),
+                'content' => base64_encode((string) $pdfResponse->getContent()),
+            ));
+        }
         $format = ExportFormat::Json;
         try {
             $format = ExportFormat::from($this->Request->query->getAlpha('format'));
