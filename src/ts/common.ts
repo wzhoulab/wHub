@@ -2436,6 +2436,25 @@ function setupExperimentDocument(): void {
     }
   });
 
+  on('open-experiment-share-pdf', async (el: HTMLElement): Promise<void> => {
+    // Open the tab synchronously from the click, then deliver the PDF as a local
+    // Blob URL so download managers (IDM) never intercept the API request.
+    const viewer = window.open('', '_blank');
+    if (!viewer || viewer === window) return;
+    viewer.document.write('<p style="font-family:sans-serif;padding:2rem">Opening PDF…</p>');
+    viewer.document.close();
+    try {
+      const response = await fetch(el.dataset.url ?? '', { credentials: 'same-origin' });
+      if (!response.ok) throw new Error(`PDF request failed (${response.status}).`);
+      const blob = await response.blob();
+      const pdfUrl = URL.createObjectURL(blob);
+      viewer.location.href = pdfUrl;
+      window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
+    } catch (error) {
+      viewer.document.body.textContent = error instanceof Error ? error.message : 'Could not open PDF.';
+    }
+  });
+
   on('edit-experiment-comment', async (el: HTMLElement): Promise<void> => {
     const next = window.prompt('Edit comment', el.dataset.comment ?? '');
     if (next !== null && next.trim() !== '') {
