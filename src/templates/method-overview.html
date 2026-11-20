@@ -74,9 +74,16 @@
       <h3 id='methodTemplateTitle'>{{ 'Experiment Template'|trans }}</h3>
       <span class='method-template-modified'>{{ 'Last modified'|trans }} <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
     </div>
-    {% if canEditTemplate %}
-      <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action method-edit-link'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg>{{ 'Edit template'|trans }}</a>
-    {% endif %}
+    <div class='method-template-actions'>
+      {% if canEditTemplate %}
+        <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action method-edit-link'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg>{{ 'Edit template'|trans }}</a>
+      {% endif %}
+      {% if isTeamMethod|default(false) %}
+        <button type='button' class='btn btn-primary hub-primary-action method-copy-action' data-action='copy-method' data-method-id='{{ Entity.id }}'>
+          <svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-copy'></use></svg>{{ 'Copy to My Methods'|trans }}
+        </button>
+      {% endif %}
+    </div>
   </div>
   <div class='method-body'>
     {% if Entity.entityData.body_html %}

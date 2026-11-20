@@ -128,6 +128,17 @@ if (root) {
     await ApiC.post(`experiments_templates/${methodId}/comments`, { comment });
     window.location.reload();
   });
+  on('copy-method', async (el: HTMLElement) => {
+    el.setAttribute('disabled', 'disabled');
+    try {
+      const newId = await ApiC.post2location(`experiments_templates/${methodId}`, { action: 'copy' });
+      window.location.href = `templates.php?mode=view&id=${newId}`;
+    } catch (error) {
+      el.removeAttribute('disabled');
+      throw error;
+    }
+  });
+
   on('edit-method-comment', async (el: HTMLElement) => {
     const next = window.prompt('Edit comment', el.dataset.comment ?? '');
     if (next !== null && next.trim() !== '') {

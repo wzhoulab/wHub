@@ -98,7 +98,22 @@
 }
 
 .method-template-head .method-edit-link {
+  margin-left: 0;
+}
+
+.method-template-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
   margin-left: auto;
+}
+
+.method-copy-action {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
 }
 
 .method-section {

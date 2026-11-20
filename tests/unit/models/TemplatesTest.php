@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use Elabftw\Enums\Action;
+use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\State;
 use Elabftw\Models\Users\Users;
@@ -131,6 +132,31 @@ class TemplatesTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsCanonicalizing($tags, array_column(new Tags($Template)->readAll(), 'tag'));
         $this->assertSame(EntityType::Experiments->toInt(), $Template->entityData['created_from_type']);
         $this->assertSame($exp->id, $Template->entityData['created_from_id']);
+    }
+
+    public function testCopyToPersonalMethod(): void
+    {
+        $admin = new Users(1, 1);
+        $source = new Templates($admin);
+        $sourceId = $source->create(
+            title: 'Lab Method copy regression',
+            body: '<p>Independent <strong>formatted</strong> body.</p>',
+            canreadBase: BasePermissions::Team,
+        );
+        $reader = $this->getRandomUserInTeam(1);
+        $copier = new Templates($reader);
+        $copier->setId($sourceId);
+        $newId = $copier->postAction(Action::Copy, array());
+        $copy = new Templates($reader, $newId);
+
+        $this->assertSame($reader->userid, (int) $copy->entityData['userid']);
+        $this->assertSame(BasePermissions::User->value, (int) $copy->entityData['canread_base']);
+        $this->assertSame('Lab Method copy regression', $copy->entityData['title']);
+        $this->assertSame('<p>Independent <strong>formatted</strong> body.</p>', $copy->entityData['body']);
+        $this->assertCount(0, $copy->entityData['comments']);
+
+        $copy->destroy(true);
+        (new Templates($admin, $sourceId))->destroy(true);
     }
 
     public function testPostActionCreateTemplateFromEntity(): void

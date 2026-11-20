@@ -238,6 +238,21 @@ final class Uploads extends AbstractRest
     }
 
     /**
+     * Copy this upload's bytes into another entity as a new independent file.
+     * Requires READ on the source and WRITE on the target; used by the
+     * Lab Method -> My Methods copy so the source upload is never referenced.
+     */
+    public function copyTo(AbstractEntity $target): int
+    {
+        $this->Entity->canOrExplode(AccessType::Read);
+        if ($this->uploadData === array()) {
+            $this->readOne();
+        }
+        $param = $this->makeCreateUploadParam($this->uploadData);
+        return $target->Uploads->create($param);
+    }
+
+    /**
      * Read from current id
      */
     #[Override]

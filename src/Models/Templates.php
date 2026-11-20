@@ -26,6 +26,7 @@ use Elabftw\Traits\InsertTagsTrait;
 use Elabftw\Traits\SortableTrait;
 use Override;
 use PDO;
+use Throwable;
 
 use function _;
 use function array_filter;
@@ -36,6 +37,11 @@ use function json_decode;
 use function json_encode;
 use function in_array;
 use function array_keys;
+use function pathinfo;
+use function preg_replace_callback;
+use function rawurldecode;
+use function str_contains;
+use function strtolower;
 
 /**
  * All about the templates
@@ -126,6 +132,80 @@ final class Templates extends AbstractTemplateEntity
         $this->insertTags($tags, $newId);
         $this->addCreationToChangelog($newId, $createdFromType, $createdFromId);
 
+        return $newId;
+    }
+
+    /**
+     * Copy only image uploads actually referenced by the body, then rewrite
+     * their URLs to the new independent uploads. This preserves body formatting
+     * without inheriting source upload permissions; unrelated attachments are
+     * deliberately not copied.
+     */
+    private function copyEmbeddedImages(string $body, Templates $source, Templates $target): string
+    {
+        if ($body === '' || !str_contains($body, 'app/download.php')) {
+            return $body;
+        }
+        $byLongName = array();
+        foreach (($source->entityData['uploads'] ?? array()) as $upload) {
+            $byLongName[(string) $upload['long_name']] = $upload;
+        }
+        foreach ($byLongName as $longName => $upload) {
+            $imageExtensions = array('png', 'jpg', 'jpeg', 'gif', 'webp', 'svg');
+            if (!in_array(strtolower((string) pathinfo((string) $upload['real_name'], PATHINFO_EXTENSION)), $imageExtensions, true)) {
+                continue;
+            }
+            $encoded = rawurlencode($longName);
+            if (!str_contains($body, $longName) && !str_contains($body, $encoded)) {
+                continue;
+            }
+            $newUploadId = (new Uploads($source, (int) $upload['id']))->copyTo($target);
+            $newLongName = (string) (new Uploads($target, $newUploadId))->uploadData['long_name'];
+            $body = str_replace(array($longName, $encoded), array($newLongName, rawurlencode($newLongName)), $body);
+        }
+        return $body;
+    }
+
+    /**
+     * Create an independent Personal Method from a readable Team/Lab Method.
+     * This deliberately bypasses the generic template-creation permission for
+     * this narrow action, but never bypasses source READ authorization.
+     */
+    #[Override]
+    public function postAction(Action $action, array $reqBody): int
+    {
+        if ($action !== Action::Copy) {
+            return parent::postAction($action, $reqBody);
+        }
+        $source = $this->readOne();
+        if ((int) ($source['canread_base'] ?? 0) !== BasePermissions::Team->value) {
+            throw new ImproperActionException('Only Lab Methods can be copied to My Methods.');
+        }
+        $newId = (new self($this->Users))->create(
+            title: (string) $source['title'],
+            body: $source['body'],
+            category: $source['category'] === null ? null : (int) $source['category'],
+            canreadBase: BasePermissions::User,
+            canwriteBase: BasePermissions::User,
+            canread: self::EMPTY_CAN_JSON,
+            canwrite: self::EMPTY_CAN_JSON,
+            contentType: BodyContentType::from((int) $source['content_type']),
+        );
+        try {
+            $fresh = new self($this->Users, $newId);
+            $copiedBody = $this->copyEmbeddedImages((string) ($source['body'] ?? ''), $this, $fresh);
+            if ($copiedBody !== (string) ($source['body'] ?? '')) {
+                $fresh->patch(Action::Update, array('body' => $copiedBody));
+            }
+            (new MethodSop($fresh))->copyCurrentFrom($this);
+        } catch (Throwable $e) {
+            try {
+                (new self($this->Users, $newId))->destroy(true);
+            } catch (Throwable) {
+                // Preserve the original copy failure even if best-effort cleanup fails.
+            }
+            throw $e;
+        }
         return $newId;
     }
 

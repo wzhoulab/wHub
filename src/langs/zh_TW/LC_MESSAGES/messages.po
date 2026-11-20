@@ -7380,3 +7380,23 @@ msgstr "電子表格文件"
 #: src/templates/spreadsheet-editor.html
 msgid "XLSX export keeps values, formulas and merges; cell styles remain in the working copy."
 msgstr "XLSX 匯出保留值、公式和合併；儲存格樣式保留在工作副本中。"
+
+#: src/templates/method-overview.html src/templates/templates-list.html
+msgid "My Methods"
+msgstr "我的方法"
+
+#: src/templates/method-overview.html src/templates/templates-list.html
+msgid "Lab Methods"
+msgstr "實驗室方法"
+
+#: src/templates/method-overview.html src/templates/templates-list.html
+msgid "Copy to My Methods"
+msgstr "複製到我的方法"
+
+#: src/templates/method-overview.html src/templates/templates-list.html
+msgid "No methods in My Methods yet."
+msgstr "我的方法中還沒有方法。"
+
+#: src/templates/method-overview.html src/templates/templates-list.html
+msgid "No Lab Methods yet."
+msgstr "實驗室方法中還沒有方法。"

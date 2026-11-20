@@ -76,6 +76,22 @@ final class MethodSop extends AbstractRest
         return array('sop_upload_id' => $uploadId);
     }
 
+    /**
+     * Copy the source's Current SOP bytes to this (new) Template and make the
+     * copied upload Current. Historical SOPs are deliberately not copied.
+     */
+    public function copyCurrentFrom(Templates $source): ?int
+    {
+        $sourceId = (int) ($source->entityData['sop_upload_id'] ?? 0);
+        if ($sourceId === 0) {
+            return null;
+        }
+        $this->requireSopEditor();
+        $newUploadId = (new Uploads($source, $sourceId))->copyTo($this->Template);
+        $this->setCurrent($newUploadId);
+        return $newUploadId;
+    }
+
     #[Override]
     public function readAll(?QueryParamsInterface $queryParams = null): array
     {

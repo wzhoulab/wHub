@@ -24,8 +24,8 @@
   {% include 'experiments-tabs.html' with {'hideWorkspaceManage': true} %}
   <div class='hub-template-toolbar'>
     <nav class='hub-scope-switch' aria-label='{{ 'Methods and Templates'|trans }}'>
-      <a href='{{ teamUrl }}' class='hub-scope-option {{ scope == 'team' ? 'is-active' }}' {{ scope == 'team' ? 'aria-current="page"' }}>{{ 'Team'|trans }}</a>
-      <a href='{{ personalUrl }}' class='hub-scope-option {{ scope == 'personal' ? 'is-active' }}' {{ scope == 'personal' ? 'aria-current="page"' }}>{{ 'Personal'|trans }}</a>
+      <a href='{{ personalUrl }}' class='hub-scope-option {{ scope == 'personal' ? 'is-active' }}' {{ scope == 'personal' ? 'aria-current="page"' }}>{{ 'My Methods'|trans }}</a>
+      <a href='{{ teamUrl }}' class='hub-scope-option {{ scope == 'team' ? 'is-active' }}' {{ scope == 'team' ? 'aria-current="page"' }}>{{ 'Lab Methods'|trans }}</a>
     </nav>
 
     <form method='get' action='templates.php' class='hub-template-search' role='search'>
@@ -86,7 +86,7 @@
         <span class='hub-template-modified'><span title='{{ template.modified_at }}' class='relative-moment'></span></span>
       </a>
     {% else %}
-      <p class='hub-home-empty'>{{ scope == 'personal' ? 'No personal methods or templates yet.'|trans : 'No team methods or templates yet.'|trans }}</p>
+      <p class='hub-home-empty'>{{ scope == 'personal' ? 'No methods in My Methods yet.'|trans : 'No Lab Methods yet.'|trans }}</p>
     {% endfor %}
   </div>
 {% endblock body %}

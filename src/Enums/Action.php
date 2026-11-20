@@ -20,6 +20,7 @@ enum Action: string
     case Archive = 'archive';
     case Bloxberg = 'bloxberg';
     case ClearLockedOutDevices = 'clearlockedoutdevices';
+    case Copy = 'copy';
     case Create = 'create';
     case CreateFromString = 'createfromstring';
     case CreateSigkeys = 'createsigkeys';
