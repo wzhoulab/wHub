@@ -159,7 +159,7 @@ final class Templates extends AbstractTemplateEntity
             if (!str_contains($body, $longName) && !str_contains($body, $encoded)) {
                 continue;
             }
-            $newUploadId = (new Uploads($source, (int) $upload['id']))->copyTo($target);
+            $newUploadId = (new Uploads($source, (int) $upload['id']))->copyTo($target, false);
             $newLongName = (string) (new Uploads($target, $newUploadId))->uploadData['long_name'];
             $body = str_replace(array($longName, $encoded), array($newLongName, rawurlencode($newLongName)), $body);
         }

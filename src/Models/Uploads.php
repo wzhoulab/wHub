@@ -242,13 +242,13 @@ final class Uploads extends AbstractRest
      * Requires READ on the source and WRITE on the target; used by the
      * Lab Method -> My Methods copy so the source upload is never referenced.
      */
-    public function copyTo(AbstractEntity $target): int
+    public function copyTo(AbstractEntity $target, bool $preserveComment = true): int
     {
         $this->Entity->canOrExplode(AccessType::Read);
         if ($this->uploadData === array()) {
             $this->readOne();
         }
-        $param = $this->makeCreateUploadParam($this->uploadData);
+        $param = $this->makeCreateUploadParam($this->uploadData, $preserveComment);
         return $target->Uploads->create($param);
     }
 
@@ -483,15 +483,16 @@ final class Uploads extends AbstractRest
         }
     }
 
-    private function makeCreateUploadParam(array $upload): CreateUploadParamsInterface
+    private function makeCreateUploadParam(array $upload, bool $preserveComment = true): CreateUploadParamsInterface
     {
+        $comment = $preserveComment ? $upload['comment'] : null;
         if ($upload['storage'] === Storage::LOCAL->value) {
             $prefix = Storage::LOCAL->getStorage()->getPath() . '/';
             return new CreateUpload(
                 realName: $upload['real_name'],
                 filePath: $prefix . $upload['long_name'],
                 hasher: new ExistingHash($upload['hash']),
-                comment: $upload['comment'],
+                comment: $comment,
                 state: State::from($upload['state']),
             );
         }
@@ -499,7 +500,7 @@ final class Uploads extends AbstractRest
             realName: $upload['real_name'],
             filePath: $upload['long_name'],
             hasher: new ExistingHash($upload['hash']),
-            comment: $upload['comment'],
+            comment: $comment,
             state: State::from($upload['state']),
         );
     }

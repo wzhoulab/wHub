@@ -87,7 +87,7 @@ final class MethodSop extends AbstractRest
             return null;
         }
         $this->requireSopEditor();
-        $newUploadId = (new Uploads($source, $sourceId))->copyTo($this->Template);
+        $newUploadId = (new Uploads($source, $sourceId))->copyTo($this->Template, false);
         $this->setCurrent($newUploadId);
         return $newUploadId;
     }

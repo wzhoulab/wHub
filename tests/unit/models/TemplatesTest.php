@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use Elabftw\Elabftw\CreateUploadFromLocalFile;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
@@ -132,6 +133,49 @@ class TemplatesTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsCanonicalizing($tags, array_column(new Tags($Template)->readAll(), 'tag'));
         $this->assertSame(EntityType::Experiments->toInt(), $Template->entityData['created_from_type']);
         $this->assertSame($exp->id, $Template->entityData['created_from_id']);
+    }
+
+    public function testCopyToPersonalMethodClearsSourceUploadRemark(): void
+    {
+        $admin = new Users(1, 1);
+        $sourceId = (new Templates($admin))->create(
+            title: 'Lab Method remark copy regression',
+            body: '<p>Remark copy regression.</p>',
+            canreadBase: BasePermissions::Team,
+        );
+        $source = new Templates($admin, $sourceId);
+        $tmpPdf = tempnam(sys_get_temp_dir(), 'elabpdf');
+        file_put_contents($tmpPdf, "%PDF-1.4\n%%EOF\n");
+        try {
+            $uploadId = $source->Uploads->create(new CreateUploadFromLocalFile(
+                'example.pdf',
+                $tmpPdf,
+                comment: 'SOURCE-SOP-REMARK',
+            ));
+        } finally {
+            unlink($tmpPdf);
+        }
+        (new MethodSop($source))->patch(Action::Update, array('upload_id' => $uploadId));
+        $sourceUpload = (new Uploads($source, $uploadId))->uploadData;
+        $reader = $this->getRandomUserInTeam(1);
+        $copier = new Templates($reader);
+        $copier->setId($sourceId);
+        $newId = $copier->postAction(Action::Copy, array());
+        $copy = new Templates($reader, $newId);
+
+        $this->assertCount(1, $copy->entityData['uploads']);
+        $copiedUpload = $copy->entityData['uploads'][0];
+        $this->assertNull($copiedUpload['comment']);
+        $this->assertSame('example.pdf', $copiedUpload['real_name']);
+        $this->assertSame($sourceUpload['filesize'], $copiedUpload['filesize']);
+        $this->assertSame($sourceUpload['hash'], $copiedUpload['hash']);
+        $this->assertCount(0, $copy->entityData['comments']);
+
+        // The source remark remains untouched.
+        $this->assertSame('SOURCE-SOP-REMARK', $sourceUpload['comment']);
+
+        $copy->destroy(true);
+        $source->destroy(true);
     }
 
     public function testCopyToPersonalMethod(): void
