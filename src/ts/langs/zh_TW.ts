@@ -87,7 +87,6 @@ const t = {
     "file-too-large": "錯誤：文件過大！",
     "filter-by-category": "按類別篩選",
     "form-validation-error": "表單驗證出錯。",
-    "Copied to My Methods": "已複製到我的方法",
     "generic-delete-warning": "要刪除這個嗎？",
     "hide-deleted": "隱藏已刪除",
     "filter-delete-warning": "移除此篩選條件？",

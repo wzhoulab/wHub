@@ -72,6 +72,7 @@
   <div class='method-section-head method-template-head'>
     <div class='method-template-heading'>
       <h3 id='methodTemplateTitle'>{{ 'Experiment Template'|trans }}</h3>
+      {% if not isTeamMethod|default(false) %}<span class='hub-template-badge is-personal'>{{ 'Personal Method'|trans }}</span>{% endif %}
       <span class='method-template-modified'>{{ 'Last modified'|trans }} <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
     </div>
     <div class='method-template-actions'>
