@@ -8,6 +8,8 @@ import { ApiC } from './api';
 import { getEditor } from './Editor.class';
 import { on } from './handlers';
 import { showModal, showModalAndFocusFirstInput } from './common';
+import i18next from './i18n';
+import { notify } from './notify';
 
 const root = document.getElementById('methodDetail');
 if (root) {
@@ -129,13 +131,15 @@ if (root) {
     window.location.reload();
   });
   on('copy-method', async (el: HTMLElement) => {
+    if (el.hasAttribute('disabled')) return;
     el.setAttribute('disabled', 'disabled');
     try {
       const newId = await ApiC.post2location(`experiments_templates/${methodId}`, { action: 'copy' });
-      window.location.href = `templates.php?mode=view&id=${newId}`;
-    } catch (error) {
+      el.dataset.copiedId = String(newId);
+      notify.success(i18next.t('Copied to My Methods'));
+    } finally {
+      // Keep the source page and the Copy action in place after success.
       el.removeAttribute('disabled');
-      throw error;
     }
   });
 

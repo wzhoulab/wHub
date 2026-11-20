@@ -87,6 +87,7 @@ const t = {
     "file-too-large": "Error: file is too large!",
     "filter-by-category": "Filter by category",
     "form-validation-error": "Error validating the form.",
+    "Copied to My Methods": "Copied to My Methods",
     "generic-delete-warning": "Delete this?",
     "hide-deleted": "Hide deleted",
     "filter-delete-warning": "Remove this filter?",

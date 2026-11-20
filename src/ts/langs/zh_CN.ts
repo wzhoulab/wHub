@@ -87,6 +87,7 @@ const t = {
     "file-too-large": "错误：文件过大！",
     "filter-by-category": "筛选类别",
     "form-validation-error": "表单验证错误。",
+    "Copied to My Methods": "已复制到我的方法",
     "generic-delete-warning": "删除？",
     "hide-deleted": "隐藏已删除",
     "filter-delete-warning": "移除这个筛选器？",
