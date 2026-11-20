@@ -7400,3 +7400,7 @@ msgstr "我的方法中還沒有方法。"
 #: src/templates/method-overview.html src/templates/templates-list.html
 msgid "No Lab Methods yet."
 msgstr "實驗室方法中還沒有方法。"
+
+#: src/templates/method-overview.html
+msgid "Experiment Template (Personal)"
+msgstr "實驗模板（個人）"
