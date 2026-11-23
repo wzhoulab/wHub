@@ -5,7 +5,7 @@
   and closed.
 - Current work: **Post Stage 4**, Issue #32 (reliability, read-only Spreadsheet,
   migration guard, restore rehearsal).
-- Dev: isolated Compose project `wzhoulab-hub-dev`, schema **230**,
+- Dev: isolated Compose project `wzhoulab-hub-dev`, schema **231**,
   <https://elab.localhost:3148>.
 - Repository: `wzhoulab/wHub` (private fork).
 - There is **no Live deployment, no tag and no release** from this source.

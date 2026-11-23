@@ -424,3 +424,108 @@ body:has(#methodEdit) .method-lucide-color-outline {
   stroke: var(--method-color-outline);
   stroke-width: 3;
 }
+
+/* Stage 4I History: read-only previous SOP versions and their frozen Template. */
+.method-history-layout {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  margin-top: 1rem;
+}
+
+.method-history-versions {
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  padding: 0.75rem;
+
+  h3 {
+    color: var(--mediumstrong);
+    font-size: 0.95rem;
+    margin: 0 0 0.65rem;
+  }
+}
+
+.method-history-version {
+  border-radius: 6px;
+  color: var(--mediumstrong);
+  display: block;
+  padding: 0.55rem 0.65rem;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--hub-flyout-hover);
+    color: var(--mediumstrong);
+    text-decoration: none;
+  }
+
+  &.is-active {
+    background: var(--hub-flyout-unread-bg);
+  }
+}
+
+.method-history-version-name,
+.method-history-version-time {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.method-history-version-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.method-history-version-time,
+.method-history-times {
+  color: var(--medium);
+  font-size: 0.8rem;
+}
+
+.method-history-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-bottom: 0.7rem;
+}
+
+.method-history-empty {
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  margin-top: 1rem;
+  padding: 1rem;
+}
+
+.method-history-detail .method-sop-viewer {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 767.98px) {
+  .method-history-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.method-header-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.method-meta-modified {
+  color: var(--medium);
+  font-size: 0.8rem;
+}
+
+.method-lock-note {
+  background: var(--firstlevel);
+  border-radius: 999px;
+  color: var(--mediumstrong);
+  font-size: 0.75rem;
+  padding: 0.1rem 0.55rem;
+}
+
+@media (max-width: 767.98px) {
+  .method-header-actions {
+    margin-left: 0;
+  }
+}

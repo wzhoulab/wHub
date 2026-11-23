@@ -28,7 +28,7 @@
         <button type='button' class='experiment-doc-more' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'More options'|trans }}'>
           <svg class='experiment-doc-more-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis-vertical'></use></svg>
         </button>
-        <div class='dropdown-menu dropdown-menu-right'>
+        <div class='dropdown-menu dropdown-menu-right experiment-doc-more-menu'>
           {% if canShareExperiment %}
             <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentShareModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Share'|trans }}</button>
           {% endif %}

@@ -213,6 +213,9 @@ final class Templates extends AbstractTemplateEntity
     #[Override]
     public function patch(Action $action, array $params): array
     {
+        if ($action === Action::Update) {
+            $this->assertContentUnlocked();
+        }
         $Grants = new MethodGrants($this);
         if ($action === Action::Update && !$Grants->isManager() && $Grants->canEditBody()) {
             $allowed = array('body', 'bodyappend', 'content_type', 'notifOnSaved', 'action');
@@ -254,6 +257,18 @@ final class Templates extends AbstractTemplateEntity
     protected function getCreatePermissionKey(): string
     {
         return 'users_canwrite_experiments_templates';
+    }
+
+    public function isLocked(): bool
+    {
+        return (int) ($this->entityData['locked'] ?? 0) === 1;
+    }
+
+    public function assertContentUnlocked(): void
+    {
+        if ($this->isLocked()) {
+            throw new ImproperActionException('This Method is locked. Unlock it before changing its content.');
+        }
     }
 
     /** Actual team Owner/Admin identity for a Team Method. */

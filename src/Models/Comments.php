@@ -98,6 +98,7 @@ class Comments extends AbstractRest
 
     public function update(CommentParam $params): bool
     {
+        $this->assertTemplateUnlocked();
         $this->Entity->canOrExplode(AccessType::Read);
         $this->canWriteOrExplode();
         // note: we're using a strict WHERE clause here to prevent writing comments from someone else
@@ -116,6 +117,7 @@ class Comments extends AbstractRest
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
+        $this->assertTemplateUnlocked();
         $this->canWriteOrExplode();
         $sql = 'DELETE FROM ' . $this->Entity->entityType->value . '_comments WHERE id = :id AND userid = :userid AND item_id = :item_id';
         $req = $this->Db->prepare($sql);
@@ -128,6 +130,7 @@ class Comments extends AbstractRest
 
     public function create(CommentParam $params): int
     {
+        $this->assertTemplateUnlocked();
         if ($this->Entity instanceof Templates) {
             $sql = 'INSERT INTO experiments_templates_comments(item_id, comment, userid, immutable, sop_upload_id)
                 VALUES(:item_id, :content, :userid, :immutable, :sop_upload_id)';
@@ -194,6 +197,13 @@ class Comments extends AbstractRest
             /** @psalm-suppress PossiblyNullArgument */
             $Notif = new CommentCreated($targetUser, $this->Entity->entityType->toPage(), $this->Entity->id, $this->Entity->Users->userData['userid']);
             $Notif->create();
+        }
+    }
+
+    private function assertTemplateUnlocked(): void
+    {
+        if ($this->Entity instanceof Templates) {
+            $this->Entity->assertContentUnlocked();
         }
     }
 

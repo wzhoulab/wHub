@@ -15,7 +15,9 @@ namespace Elabftw\Controllers;
 use Elabftw\Elabftw\App;
 use Elabftw\Elabftw\Metadata;
 use Elabftw\Elabftw\PermissionsHelper;
+use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\AccessType;
+use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\Classification;
 use Elabftw\Enums\Currency;
 use Elabftw\Enums\EntityType;
@@ -32,6 +34,8 @@ use Elabftw\Models\FavTags;
 use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\MethodGrants;
+use Elabftw\Models\MethodSopHistory;
+use Elabftw\Models\Pins;
 use Elabftw\Models\Projects;
 use Exception;
 use Elabftw\Models\RequestActions;
@@ -444,8 +448,12 @@ abstract class AbstractEntityController implements ControllerInterface
     private function methodOverview(): Response
     {
         $this->recordViewActivity();
+        if ($this->App->Request->query->getBoolean('history')) {
+            return $this->methodHistory();
+        }
         $Grants = new MethodGrants($this->Entity);
         $manager = $Grants->isManager();
+        $locked = $this->Entity->isLocked();
         $uploads = $this->Entity->entityData['uploads'] ?? array();
         $pdfs = array_values(array_filter($uploads, static function (array $upload): bool {
             return strtolower((string) pathinfo((string) $upload['real_name'], PATHINFO_EXTENSION)) === 'pdf'
@@ -459,30 +467,16 @@ abstract class AbstractEntityController implements ControllerInterface
                 break;
             }
         }
-        $sopQuery = $this->App->Request->query->getString('sop');
-        $requestedSopId = ctype_digit($sopQuery) ? (int) $sopQuery : 0;
-        // Pre-SOP discussion is only available before a Current SOP exists;
-        // once a PDF is selected, old pre-SOP comments are not exposed.
-        $selectedSop = $currentSop;
-        foreach ($pdfs as $pdf) {
-            if ($requestedSopId > 0 && (int) $pdf['id'] === $requestedSopId) {
-                $selectedSop = $pdf;
-                break;
-            }
-        }
-        $selectedSopId = $selectedSop === null ? null : (int) $selectedSop['id'];
-        $isHistorical = $selectedSop !== null && $currentSop !== null && (int) $selectedSop['id'] !== (int) $currentSop['id'];
+        $selectedSopId = $currentSop === null ? null : (int) $currentSop['id'];
         $comments = array_values(array_filter($this->Entity->entityData['comments'] ?? array(), static function (array $comment) use ($selectedSopId): bool {
             $commentSop = $comment['sop_upload_id'] ?? null;
             return ($commentSop === null ? null : (int) $commentSop) === $selectedSopId;
         }));
         $scope = (int) $this->Entity->entityData['canread_base'] === 20 ? 'personal' : 'team';
-        // Method Overview belongs to the Methods list. Do not reuse an
-        // Experiments workspace return target here.
         $backUrl = 'templates.php?scope=' . $scope;
-        $discussionLabel = $selectedSop === null
+        $discussionLabel = $currentSop === null
             ? _('Pre-SOP discussion')
-            : ($isHistorical ? _('Previous SOP discussion (read-only)') : _('Current SOP discussion'));
+            : _('Current SOP discussion');
 
         $renderArr = array(
             'Entity' => $this->Entity,
@@ -490,21 +484,23 @@ abstract class AbstractEntityController implements ControllerInterface
             'mode' => 'view',
             'pageTitle' => _('Methods and Templates'),
             'backUrl' => $backUrl,
+            'scope' => $scope,
             'editUrl' => sprintf('templates.php?mode=edit&id=%d', $this->Entity->id),
             'isTeamMethod' => (int) $this->Entity->entityData['canread_base'] === 30,
             'categoryTitle' => $this->Entity->entityData['category_title'] ?? _('Uncategorized'),
             'canManageMethod' => $manager,
-            'canEditTemplate' => $Grants->canEditBody(),
-            'canUpdateSop' => $Grants->canUpdateSop(),
+            'canEditTemplate' => !$locked && $Grants->canEditBody(),
+            'canUpdateSop' => !$locked && $Grants->canUpdateSop(),
+            'canComment' => !$locked,
+            'isLocked' => $locked,
+            'isPinned' => (new Pins($this->Entity))->isPinned(),
             'grants' => $manager ? $Grants->readAll() : array(),
             'usersArr' => $this->App->Users->readAllActiveFromTeam(),
             'pdfs' => $pdfs,
             'currentSop' => $currentSop,
-            'selectedSop' => $selectedSop,
-            'isHistorical' => $isHistorical,
+            'selectedSop' => $currentSop,
             'comments' => $comments,
             'discussionLabel' => $discussionLabel,
-            'canComment' => !$isHistorical,
         );
         $Response = new Response();
         $Response->prepare($this->App->Request);
@@ -512,9 +508,61 @@ abstract class AbstractEntityController implements ControllerInterface
         return $Response;
     }
 
+    /** Read-only History for previously replaced SOP versions. */
+    private function methodHistory(): Response
+    {
+        $history = (new MethodSopHistory($this->Entity))->readAll();
+        $requested = $this->App->Request->query->getInt('history_sop');
+        $selected = null;
+        foreach ($history as $item) {
+            if ((int) $item['upload_id'] === $requested) {
+                $selected = $item;
+                break;
+            }
+        }
+        if ($selected === null && count($history) > 0) {
+            $selected = $history[0];
+        }
+        $comments = array();
+        $bodyHtml = '';
+        if ($selected !== null) {
+            $uploadId = (int) $selected['upload_id'];
+            $comments = array_values(array_filter($this->Entity->entityData['comments'] ?? array(), static function (array $comment) use ($uploadId): bool {
+                return ($comment['sop_upload_id'] ?? null) !== null
+                    && (int) $comment['sop_upload_id'] === $uploadId;
+            }));
+            $body = (string) ($selected['body'] ?? '');
+            $bodyHtml = (int) $selected['content_type'] === BodyContentType::Markdown->value
+                ? Tools::md2html($body)
+                : $body;
+        }
+        $scope = (int) $this->Entity->entityData['canread_base'] === 20 ? 'personal' : 'team';
+        $renderArr = array(
+            'Entity' => $this->Entity,
+            'hideTitle' => true,
+            'mode' => 'view',
+            'pageTitle' => _('Method history'),
+            'backUrl' => sprintf('templates.php?mode=view&id=%d', $this->Entity->id),
+            'scope' => $scope,
+            'isTeamMethod' => (int) $this->Entity->entityData['canread_base'] === 30,
+            'categoryTitle' => $this->Entity->entityData['category_title'] ?? _('Uncategorized'),
+            'history' => $history,
+            'selectedHistory' => $selected,
+            'bodyHtml' => $bodyHtml,
+            'comments' => $comments,
+        );
+        $Response = new Response();
+        $Response->prepare($this->App->Request);
+        $Response->setContent($this->App->render('method-history.html', $renderArr));
+        return $Response;
+    }
+
     /** Stage 4I minimal body-only Edit Template. */
     private function methodEdit(): Response
     {
+        if ($this->Entity->isLocked()) {
+            return new RedirectResponse(sprintf('templates.php?mode=view&id=%d', $this->Entity->id), Response::HTTP_SEE_OTHER);
+        }
         $Grants = new MethodGrants($this->Entity);
         if (!$Grants->canEditBody()) {
             return new RedirectResponse(sprintf('templates.php?mode=view&id=%d', $this->Entity->id), Response::HTTP_SEE_OTHER);
@@ -581,7 +629,7 @@ abstract class AbstractEntityController implements ControllerInterface
             sort: Sort::from($sortParam),
             limit: 200,
             states: array(\Elabftw\Enums\State::Normal),
-            skipOrderPinned: true,
+            skipOrderPinned: false,
         );
         // Enforce the Team/Personal visibility boundary before the 200-row
         // limit, so sorting and visible order apply to the authorized set.

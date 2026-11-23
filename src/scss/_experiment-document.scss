@@ -1034,7 +1034,7 @@ body:has(#experimentDocument) #entityToolbar {
   z-index: 110;
 }
 
-.experiment-doc-actions .dropdown-menu {
+.experiment-doc-more-menu {
   background: var(--hub-flyout-bg);
   border: 1px solid var(--hub-flyout-border);
   border-radius: 10px;
@@ -1051,7 +1051,7 @@ body:has(#experimentDocument) #entityToolbar {
   z-index: 1050;
 }
 
-.experiment-doc-actions .dropdown-menu .dropdown-item {
+.experiment-doc-more-menu .dropdown-item {
   align-items: center;
   color: var(--hub-flyout-fg);
   display: flex;
@@ -1059,13 +1059,13 @@ body:has(#experimentDocument) #entityToolbar {
   white-space: normal;
 }
 
-.experiment-doc-actions .dropdown-menu .dropdown-item:hover,
-.experiment-doc-actions .dropdown-menu .dropdown-item:focus {
+.experiment-doc-more-menu .dropdown-item:hover,
+.experiment-doc-more-menu .dropdown-item:focus {
   background-color: var(--hub-flyout-hover);
   color: var(--hub-flyout-fg);
 }
 
-.experiment-doc-actions .dropdown-menu .dropdown-divider {
+.experiment-doc-more-menu .dropdown-divider {
   border-top-color: var(--hub-flyout-border);
   margin: 0.35rem 0;
 }
@@ -1669,10 +1669,10 @@ body:has(#experimentDocument) #entityToolbar {
   width: 20px;
 }
 
-.experiment-doc-actions .dropdown-item.hover-danger {
+.experiment-doc-more-menu .dropdown-item.hover-danger {
   color: var(--hub-notification-dot);
 }
 
-.experiment-doc-actions .dropdown-item.hover-danger:hover {
+.experiment-doc-more-menu .dropdown-item.hover-danger:hover {
   color: var(--hub-notification-dot);
 }

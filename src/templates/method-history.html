@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  <div class='hub-title-row'>
+    <h1 id='pageTitle'>{{ 'Lab Notebook'|trans }}</h1>
+  </div>
+{% endblock %}
+
+{% block body %}
+<div id='methodDetail' data-method-id='{{ Entity.id }}' data-history='1'></div>
+
+<div class='method-header method-history-header'>
+  <div class='method-heading-row'>
+    <a href='{{ backUrl }}' class='hub-project-back method-back' aria-label='{{ 'Back to current Method'|trans }}'><i class='fas fa-arrow-left fa-fw'></i><span class='sr-only'>{{ 'Back to current Method'|trans }}</span><span class='hub-project-back-tooltip' aria-hidden='true'>{{ 'Back to current Method'|trans }}</span></a>
+    <div class='method-title-group'>
+      <h2>{{ Entity.entityData.title }} — {{ 'History'|trans }}</h2>
+      <span class='hub-template-badge {{ isTeamMethod ? 'is-team' : 'is-personal' }}'>{{ isTeamMethod ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
+    </div>
+  </div>
+  <div class='method-meta'>
+    <span><strong>{{ 'Category'|trans }}</strong> {{ categoryTitle }}</span>
+    <span><strong>{{ 'Owner'|trans }}</strong> {{ Entity.entityData.fullname }}</span>
+    <span class='method-meta-modified'>{{ 'Read-only history'|trans }}</span>
+  </div>
+</div>
+
+{% if history %}
+  <div class='method-history-layout'>
+    <aside class='method-history-versions' aria-label='{{ 'Previous SOP versions'|trans }}'>
+      <h3>{{ 'Previous SOP versions'|trans }}</h3>
+      {% for item in history %}
+        <a class='method-history-version{{ selectedHistory and selectedHistory.upload_id == item.upload_id ? ' is-active' }}' href='templates.php?mode=view&amp;id={{ Entity.id }}&amp;history=1&amp;history_sop={{ item.upload_id }}'>
+          <span class='method-history-version-name'>{{ item.real_name }}</span>
+          <span class='method-history-version-time'><span class='relative-moment' title='{{ item.frozen_at }}'></span></span>
+        </a>
+      {% endfor %}
+    </aside>
+
+    <div class='method-history-detail'>
+      {% if selectedHistory %}
+        <section class='method-section method-history-sop' aria-labelledby='methodHistorySopTitle'>
+          <div class='method-section-head'>
+            <h3 id='methodHistorySopTitle'>{{ selectedHistory.real_name }}</h3>
+            <a class='btn btn-ghost hub-project-archive-action btn-sm' href='app/download.php?f={{ selectedHistory.long_name|url_encode }}&amp;storage={{ selectedHistory.storage }}&amp;name={{ selectedHistory.real_name|url_encode }}#zoom=page-width' target='_blank' rel='noopener noreferrer' data-action='open-method-pdf'>{{ 'Open PDF in new tab'|trans }}</a>
+          </div>
+          <div class='method-history-times'>
+            <span><strong>{{ 'SOP uploaded'|trans }}</strong> <span class='relative-moment' title='{{ selectedHistory.upload_created_at }}'></span></span>
+            <span><strong>{{ 'Template frozen'|trans }}</strong> <span class='relative-moment' title='{{ selectedHistory.frozen_at }}'></span></span>
+          </div>
+          <div class='method-sop-viewer'>
+            <embed class='method-sop-embed' src='app/download.php?f={{ selectedHistory.long_name|url_encode }}&amp;storage={{ selectedHistory.storage }}&amp;name={{ selectedHistory.real_name|url_encode }}#zoom=page-width' type='application/pdf' title='{{ selectedHistory.real_name }}' />
+          </div>
+        </section>
+
+        <section class='method-section method-history-template' aria-labelledby='methodHistoryTemplateTitle'>
+          <div class='method-section-head'><h3 id='methodHistoryTemplateTitle'>{{ 'Frozen Experiment Template'|trans }}</h3></div>
+          <div class='method-body'>
+            {% if bodyHtml %}
+              {{ bodyHtml|raw }}
+            {% else %}
+              <p class='hub-project-empty'>{{ 'This historical version has no Template body.'|trans }}</p>
+            {% endif %}
+          </div>
+        </section>
+
+        <section class='method-section method-history-comments' aria-labelledby='methodHistoryCommentsTitle'>
+          <div class='method-section-head'>
+            <h3 id='methodHistoryCommentsTitle'>{{ 'Comments & Feedback'|trans }}</h3>
+            <span class='method-discussion-label'>{{ 'Previous SOP discussion (read-only)'|trans }}</span>
+          </div>
+          {% for comment in comments %}
+            <div class='method-comment'>
+              <div class='method-comment-head'>
+                <strong>{{ comment.fullname }}</strong>
+                <span class='relative-moment' title='{{ comment.created_at }}'></span>
+                {% if comment.created_at != comment.modified_at %}<span class='smallgray'>({{ 'edited'|trans }})</span>{% endif %}
+              </div>
+              <p>{{ comment.comment|nl2br }}</p>
+            </div>
+          {% else %}
+            <p class='hub-project-empty'>{{ 'No comments for this SOP version.'|trans }}</p>
+          {% endfor %}
+        </section>
+      {% endif %}
+    </div>
+  </div>
+{% else %}
+  <div class='method-history-empty'>
+    <p class='hub-project-empty'>{{ 'No previous SOP versions are recorded yet.'|trans }}</p>
+    <p class='smallgray'>{{ 'History is captured when a Current SOP is replaced by a new SOP. Legacy PDFs without a recorded replacement snapshot are not shown as official versions.'|trans }}</p>
+  </div>
+{% endif %}
+{% endblock body %}

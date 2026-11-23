@@ -7,6 +7,8 @@ import $ from 'jquery';
 import { ApiC } from './api';
 import { getEditor } from './Editor.class';
 import { on } from './handlers';
+import { Action } from './interfaces';
+import i18next from './i18n';
 import { showModal, showModalAndFocusFirstInput } from './common';
 
 const root = document.getElementById('methodDetail');
@@ -36,15 +38,6 @@ if (root) {
     } catch {
       viewer.document.body.textContent = 'Could not open the PDF.';
     }
-  });
-
-  // SOP version switcher: selecting a historical PDF reloads the read-only view.
-  const sopVersion = document.getElementById('methodSopVersion') as HTMLSelectElement | null;
-  sopVersion?.addEventListener('change', () => {
-    if (!sopVersion.value) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set('sop', sopVersion.value);
-    window.location.href = url.toString();
   });
 
   const sopModal = document.getElementById('methodSopModal');
@@ -127,6 +120,15 @@ if (root) {
     if (!comment) return;
     await ApiC.post(`experiments_templates/${methodId}/comments`, { comment });
     window.location.reload();
+  });
+  on('toggle-method-lock', async () => {
+    await ApiC.patch(`experiments_templates/${methodId}`, { action: Action.Lock });
+    window.location.reload();
+  });
+  on('delete-method', async (el: HTMLElement) => {
+    if (!window.confirm(i18next.t('generic-delete-warning'))) return;
+    await ApiC.delete(`experiments_templates/${methodId}`);
+    window.location.href = `templates.php?scope=${encodeURIComponent(el.dataset.scope ?? 'team')}`;
   });
   on('copy-method', async (el: HTMLElement) => {
     if (el.hasAttribute('disabled')) return;

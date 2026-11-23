@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block body %}
-<div id='methodDetail' data-method-id='{{ Entity.id }}' data-current-sop='{{ selectedSop ? selectedSop.id : '' }}' data-readonly='{{ isHistorical ? '1' : '0' }}'></div>
+<div id='methodDetail' data-method-id='{{ Entity.id }}' data-current-sop='{{ selectedSop ? selectedSop.id : '' }}' data-readonly='0'></div>
 
 {% include 'experiments-tabs.html' with {'hideWorkspaceManage': true} %}
 
@@ -18,11 +18,35 @@
       <h2>{{ Entity.entityData.title }}</h2>
       <span class='hub-template-badge {{ isTeamMethod ? 'is-team' : 'is-personal' }}'>{{ isTeamMethod ? 'Team Method'|trans : 'Personal Method'|trans }}</span>
     </div>
-    <span class='method-heading-modified'>{{ 'Last modified'|trans }} <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
+    <div class='method-header-actions'>
+      <button type='button' class='experiment-doc-favorite{{ isPinned ? ' is-active' }}' data-action='toggle-experiment-favorite' data-id='{{ Entity.id }}' data-pinned='{{ isPinned ? '1' : '0' }}' aria-pressed='{{ isPinned ? 'true' : 'false' }}' aria-label='{{ isPinned ? 'Remove from favorites'|trans : 'Add to favorites'|trans }}' data-add-label='{{ 'Add to favorites'|trans }}' data-remove-label='{{ 'Remove from favorites'|trans }}'>
+        <svg class='experiment-doc-favorite-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-{{ isPinned ? 'bookmark-filled' : 'bookmark' }}'></use></svg>
+        <span class='experiment-doc-favorite-tooltip' role='tooltip' aria-hidden='true'>{{ isPinned ? 'Remove from favorites'|trans : 'Add to favorites'|trans }}</span>
+      </button>
+      <div class='dropdown'>
+        <button type='button' class='experiment-doc-more' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'More options'|trans }}'>
+          <svg class='experiment-doc-more-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis-vertical'></use></svg>
+        </button>
+        <div class='dropdown-menu dropdown-menu-right experiment-doc-more-menu'>
+          {% if canManageMethod and isTeamMethod %}
+            <button type='button' class='dropdown-item' data-action='open-method-grants'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-users'></use></svg>{{ 'Manage collaborators'|trans }}</button>
+          {% endif %}
+          <a class='dropdown-item' href='templates.php?mode=view&amp;id={{ Entity.id }}&amp;history=1'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-history'></use></svg>{{ 'History'|trans }}</a>
+          {% if canManageMethod %}
+            <div class='dropdown-divider'></div>
+            <button type='button' class='dropdown-item' data-action='toggle-method-lock'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-{{ Entity.entityData.locked ? 'lock-open' : 'lock' }}'></use></svg>{{ Entity.entityData.locked ? 'Unlock'|trans : 'Lock'|trans }}</button>
+            <div class='dropdown-divider'></div>
+            <button type='button' class='dropdown-item hover-danger' data-action='delete-method' data-scope='{{ scope }}'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
   </div>
   <div class='method-meta'>
     <span><strong>{{ 'Category'|trans }}</strong> {{ categoryTitle }}</span>
     <span><strong>{{ 'Owner'|trans }}</strong> {{ Entity.entityData.fullname }}</span>
+    <span class='method-meta-modified'>{{ 'Last modified'|trans }} <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
+    {% if isLocked %}<span class='method-lock-note'>{{ 'Locked'|trans }}</span>{% endif %}
   </div>
 </div>
 
@@ -34,21 +58,11 @@
 
   {% if selectedSop %}
     <div class='method-sop-meta'>
-      <span class='method-sop-badge {{ isHistorical ? 'is-previous' : 'is-current' }}'>{{ isHistorical ? 'Previous'|trans : 'Current'|trans }}</span>
+      <span class='method-sop-badge is-current'>{{ 'Current'|trans }}</span>
       <strong class='method-sop-name'>{{ selectedSop.real_name }}</strong>
       <span class='method-sop-date'><span class='relative-moment' title='{{ selectedSop.created_at }}'></span></span>
       <a class='btn btn-ghost hub-project-archive-action btn-sm' href='app/download.php?f={{ selectedSop.long_name|url_encode }}&amp;storage={{ selectedSop.storage }}&amp;name={{ selectedSop.real_name|url_encode }}#zoom=page-width' target='_blank' rel='noopener noreferrer' data-action='open-method-pdf'>{{ 'Open PDF in new tab'|trans }}</a>
     </div>
-    {% if pdfs|length > 1 %}
-      <div class='method-sop-switcher'>
-        <label for='methodSopVersion'>{{ 'SOP version'|trans }}</label>
-        <select id='methodSopVersion' class='form-control'>
-          {% for pdf in pdfs %}
-            <option value='{{ pdf.id }}' {{ selectedSop.id == pdf.id ? 'selected' }}>{{ pdf.real_name }} — {{ pdf.created_at }}{{ currentSop and currentSop.id == pdf.id ? ' (' ~ 'Current'|trans ~ ')' : '' }}</option>
-          {% endfor %}
-        </select>
-      </div>
-    {% endif %}
     <div class='method-sop-viewer'>
       <embed class='method-sop-embed' src='app/download.php?f={{ selectedSop.long_name|url_encode }}&amp;storage={{ selectedSop.storage }}&amp;name={{ selectedSop.real_name|url_encode }}#zoom=page-width' type='application/pdf' title='{{ selectedSop.real_name }}' />
     </div>
@@ -107,7 +121,7 @@
           <strong>{{ comment.fullname }}</strong>
           <span class='relative-moment' title='{{ comment.created_at }}'></span>
           {% if comment.created_at != comment.modified_at %}<span class='smallgray'>({{ 'edited'|trans }})</span>{% endif %}
-          {% if not isHistorical and comment.userid == Entity.Users.userData.userid and comment.immutable == 0 %}
+          {% if not isLocked and comment.userid == Entity.Users.userData.userid and comment.immutable == 0 %}
             <span class='ml-auto'></span>
             <button type='button' class='btn btn-ghost hub-project-archive-action btn-sm method-comment-action' data-action='edit-method-comment' data-id='{{ comment.id }}' data-comment='{{ comment.comment|e('html_attr') }}' aria-label='{{ 'Edit'|trans }}'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
             <button type='button' class='btn btn-ghost hub-project-archive-action btn-sm method-comment-action' data-action='destroy-method-comment' data-id='{{ comment.id }}' aria-label='{{ 'Delete'|trans }}'><svg class='method-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
@@ -125,6 +139,8 @@
       <textarea id='methodCommentArea' class='form-control' rows='3' placeholder='{{ 'Add a comment'|trans }}'></textarea>
       <button type='button' class='btn btn-primary hub-primary-action' data-action='add-method-comment' data-method-id='{{ Entity.id }}'>{{ 'Post Comment'|trans }}</button>
     </div>
+  {% elseif isLocked %}
+    <p class='smallgray method-comment-readonly'>{{ 'This Method is locked. Unlock it to add comments.'|trans }}</p>
   {% else %}
     <p class='smallgray method-comment-readonly'>{{ 'Previous SOP discussions are read-only.'|trans }}</p>
   {% endif %}

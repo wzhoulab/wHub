@@ -33,6 +33,7 @@ final class MethodSop extends AbstractRest
     public function postAction(Action $action, array $reqBody): int
     {
         $this->requireSopEditor();
+        $this->Template->assertContentUnlocked();
         $file = $reqBody['file'] ?? null;
         if (!$file instanceof UploadedFile) {
             throw new ImproperActionException('A PDF file is required.');
@@ -41,6 +42,7 @@ final class MethodSop extends AbstractRest
             || $file->getMimeType() !== 'application/pdf') {
             throw new ImproperActionException('Only PDF files can be used as a Laboratory SOP.');
         }
+        $currentUploadId = $this->currentUploadId();
         $this->Template->bypassWritePermission = true;
         try {
             $Uploads = new Uploads($this->Template);
@@ -48,7 +50,19 @@ final class MethodSop extends AbstractRest
         } finally {
             $this->Template->bypassWritePermission = false;
         }
-        $this->setCurrent($id);
+        $this->Db->beginTransaction();
+        try {
+            // Freeze A at the exact successful A -> B transition, then point
+            // the Method at B in the same transaction.
+            if ($currentUploadId !== null) {
+                (new MethodSopHistory($this->Template))->freeze($currentUploadId);
+            }
+            $this->setCurrent($id);
+            $this->Db->commit();
+        } catch (\Throwable $e) {
+            $this->Db->rollBack();
+            throw $e;
+        }
         return $id;
     }
 
@@ -56,6 +70,7 @@ final class MethodSop extends AbstractRest
     public function patch(Action $action, array $params): array
     {
         $this->requireSopEditor();
+        $this->Template->assertContentUnlocked();
         $uploadId = (int) ($params['upload_id'] ?? 0);
         $this->assertPdfUpload($uploadId);
         // Explicit selection is only for the initial migration case. Once a
