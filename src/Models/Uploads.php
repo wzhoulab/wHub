@@ -42,6 +42,7 @@ use PDO;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 use function mb_substr;
 use function _;
@@ -250,6 +251,38 @@ final class Uploads extends AbstractRest
         }
         $param = $this->makeCreateUploadParam($this->uploadData, $preserveComment);
         return $target->Uploads->create($param);
+    }
+
+    /**
+     * Permanently remove one upload (DB row, stored file and thumbnail).
+     * Only for rollback cleanup of a just-created, non-Current upload; normal
+     * user deletion keeps using the recoverable destroy()/soft-delete path.
+     */
+    public function purgeOne(): bool
+    {
+        if ($this->id === null || $this->uploadData === array()) {
+            throw new ImproperActionException('No upload selected for permanent removal.');
+        }
+        $this->canWriteOrExplode();
+        $storageFs = Storage::from((int) $this->uploadData['storage'])->getStorage()->getFs();
+        $longName = (string) $this->uploadData['long_name'];
+        $sql = 'DELETE FROM uploads WHERE id = :id AND item_id = :item_id AND type = :type';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':id', $this->id, PDO::PARAM_INT);
+        $req->bindParam(':item_id', $this->Entity->id, PDO::PARAM_INT);
+        $req->bindValue(':type', $this->Entity->entityType->value);
+        $deleted = $this->Db->execute($req);
+        foreach (array($longName, $longName . '_th.jpg') as $file) {
+            try {
+                if ($storageFs->fileExists($file)) {
+                    $storageFs->delete($file);
+                }
+            } catch (Throwable) {
+                // Cleanup is best effort; the DB row is already gone.
+            }
+        }
+        $this->uploadData = array();
+        return $deleted;
     }
 
     /**

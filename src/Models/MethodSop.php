@@ -43,15 +43,18 @@ final class MethodSop extends AbstractRest
             throw new ImproperActionException('Only PDF files can be used as a Laboratory SOP.');
         }
         $currentUploadId = $this->currentUploadId();
-        $this->Template->bypassWritePermission = true;
+        $id = null;
+        $transactionOpen = false;
         try {
-            $Uploads = new Uploads($this->Template);
-            $id = $Uploads->create(new CreateUploadFromUploadedFile($file));
-        } finally {
-            $this->Template->bypassWritePermission = false;
-        }
-        $this->Db->beginTransaction();
-        try {
+            $this->Template->bypassWritePermission = true;
+            try {
+                $Uploads = new Uploads($this->Template);
+                $id = $Uploads->create(new CreateUploadFromUploadedFile($file));
+            } finally {
+                $this->Template->bypassWritePermission = false;
+            }
+            $this->Db->beginTransaction();
+            $transactionOpen = true;
             // Freeze A at the exact successful A -> B transition, then point
             // the Method at B in the same transaction.
             if ($currentUploadId !== null) {
@@ -59,8 +62,24 @@ final class MethodSop extends AbstractRest
             }
             $this->setCurrent($id);
             $this->Db->commit();
+            $transactionOpen = false;
         } catch (\Throwable $e) {
-            $this->Db->rollBack();
+            if ($transactionOpen) {
+                $this->Db->rollBack();
+            }
+            // The upload is created before the DB transaction (file storage is
+            // not transactional). Remove it only if the failed replacement
+            // did not leave it as the Current SOP.
+            if ($id !== null && $this->currentUploadId() !== $id) {
+                $this->Template->bypassWritePermission = true;
+                try {
+                    (new Uploads($this->Template, $id))->purgeOne();
+                } catch (\Throwable) {
+                    // Preserve the original replacement failure.
+                } finally {
+                    $this->Template->bypassWritePermission = false;
+                }
+            }
             throw $e;
         }
         return $id;
