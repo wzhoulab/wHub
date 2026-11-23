@@ -19,34 +19,28 @@
         <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-state='saved' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Unsaved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
         <button type='button' id='documentRetry' class='btn btn-sm btn-danger-ghost' hidden>{{ 'Retry'|trans }}</button>
       {% endif %}
-      {% if canShareExperiment %}
-        <button type='button' class='btn btn-ghost hub-project-archive-action hub-project-manage-sharing' data-action='toggle-modal' data-target='experimentShareModal'>
-          <svg class='hub-project-share-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Manage sharing'|trans }}
-        </button>
-      {% endif %}
+      {% set isFavorite = Entity.entityData.is_pinned|default(false) %}
+      <button type='button' class='experiment-doc-favorite{{ isFavorite ? ' is-active' }}' data-action='toggle-experiment-favorite' data-id='{{ Entity.id }}' data-pinned='{{ isFavorite ? '1' : '0' }}' aria-pressed='{{ isFavorite ? 'true' : 'false' }}' aria-label='{{ isFavorite ? 'Remove from favorites'|trans : 'Add to favorites'|trans }}' data-add-label='{{ 'Add to favorites'|trans }}' data-remove-label='{{ 'Remove from favorites'|trans }}'>
+        <svg class='experiment-doc-favorite-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-bookmark'></use></svg>
+        <span class='experiment-doc-favorite-tooltip' role='tooltip' aria-hidden='true'>{{ isFavorite ? 'Remove from favorites'|trans : 'Add to favorites'|trans }}</span>
+      </button>
       <div class='dropdown'>
         <button type='button' class='experiment-doc-more' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'More options'|trans }}'>
-          <svg class='experiment-doc-more-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis'></use></svg>
+          <svg class='experiment-doc-more-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis-vertical'></use></svg>
         </button>
         <div class='dropdown-menu dropdown-menu-right'>
-          <button type='button' class='dropdown-item' data-action='open-experiment-share-pdf' data-url='api/v2/experiments/{{ Entity.id }}?format=eln&amp;share=1&amp;share_pdf=1'><i class='fas fa-file-pdf fa-fw'></i> {{ 'Export PDF'|trans }}</button>
-          <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentDetailsModal'><i class='fas fa-circle-info fa-fw'></i> {{ 'Details'|trans }}</button>
-          <a class='dropdown-item' href='revisions.php?type=experiments&amp;item_id={{ Entity.id }}'><i class='fas fa-history fa-fw'></i> {{ 'See revisions'|trans }}</a>
-          <a class='dropdown-item' href='?id={{ Entity.id }}&amp;mode=changelog'><i class='fas fa-list fa-fw'></i> {{ 'See changelog'|trans }}</a>
+          {% if canShareExperiment %}
+            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentShareModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Share'|trans }}</button>
+          {% endif %}
+          <button type='button' class='dropdown-item' data-action='open-experiment-share-pdf' data-url='api/v2/experiments/{{ Entity.id }}?format=eln&amp;share=1&amp;share_pdf=1'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-file-down'></use></svg>{{ 'Export as PDF'|trans }}</button>
           {% if App.Users.isAdmin and Entity.entityData.state == 1 %}
             <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='ownerModal'><i class='fas fa-people-arrows fa-fw'></i> {{ 'Transfer ownership'|trans }}</button>
+            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='ownerModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-arrow-left-right'></use></svg>{{ 'Transfer ownership'|trans }}</button>
           {% endif %}
           {% if canAdminister %}
+            <button type='button' class='dropdown-item' data-action='do-requestable-action' data-target='lock'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-{{ Entity.entityData.locked ? 'lock-open' : 'lock' }}'></use></svg>{{ Entity.entityData.locked ? 'Unlock'|trans : 'Lock'|trans }}</button>
             <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item' data-action='do-requestable-action' data-target='lock'><i class='fas fa-lock fa-fw'></i> {{ Entity.entityData.locked ? 'Unlock'|trans : 'Lock'|trans }}</button>
-            {% if Entity.entityData.state == enum('Elabftw\\Enums\\State').Normal.value %}
-              <button type='button' class='dropdown-item hover-warning' data-action='do-requestable-action' data-target='archive'><i class='fas fa-box-archive fa-fw'></i> {{ 'Archive'|trans }}</button>
-            {% elseif Entity.entityData.state == enum('Elabftw\\Enums\\State').Archived.value %}
-              <button type='button' class='dropdown-item hover-warning' data-action='do-requestable-action' data-target='unarchive'><i class='fas fa-box-archive fa-fw'></i> {{ 'Unarchive'|trans }}</button>
-            {% endif %}
-            <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item hover-danger' data-action='toggle-modal' data-target='deleteSelectedEntitiesModal'><i class='fas fa-trash-alt fa-fw'></i> {{ 'Delete'|trans }}</button>
+            <button type='button' class='dropdown-item hover-danger' data-action='toggle-modal' data-target='deleteSelectedEntitiesModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
           {% endif %}
         </div>
       </div>

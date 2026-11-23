@@ -1071,7 +1071,6 @@ body:has(#experimentDocument) #entityToolbar {
 
 .experiment-doc-more-icon {
   height: 20px;
-  transform: rotate(90deg);
   width: 20px;
 }
 
@@ -1558,4 +1557,91 @@ body:has(#experimentDocument) #entityToolbar {
 
 .experiment-spreadsheet-formula-note {
   margin: 0.5rem 0.75rem 0;
+}
+
+/* Experiment-only header: bookmark favorite and five-item More menu. */
+.experiment-doc-favorite {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--medium);
+  display: inline-flex;
+  height: 29px;
+  justify-content: center;
+  padding: 0;
+  position: relative;
+  width: 29px;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--firstlevel);
+    color: var(--hub-sidebar-bg);
+    outline: 0;
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px rgb(61 79 122 / 20%);
+  }
+
+  &.is-active {
+    color: var(--hub-sidebar-bg);
+  }
+
+  &.is-active .experiment-doc-favorite-icon {
+    fill: currentColor;
+  }
+}
+
+.experiment-doc-favorite-icon {
+  height: 19px;
+  width: 19px;
+}
+
+.experiment-doc-favorite-tooltip {
+  background-color: #1e1e1e;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+  color: var(--chrome-fg);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  opacity: 0;
+  padding: 6px 10px;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  transform: translateY(-4px);
+  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s ease;
+  visibility: hidden;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.experiment-doc-favorite:hover .experiment-doc-favorite-tooltip,
+.experiment-doc-favorite:focus-visible .experiment-doc-favorite-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+}
+
+.experiment-doc-menu-icon {
+  flex: 0 0 18px;
+  height: 18px;
+  margin-right: 0.55rem;
+  width: 18px;
+}
+
+.experiment-doc-more-icon {
+  height: 20px;
+  width: 20px;
+}
+
+.experiment-doc-actions .dropdown-item.hover-danger {
+  color: var(--dangerred);
+}
+
+.experiment-doc-actions .dropdown-item.hover-danger:hover {
+  color: var(--strongest);
 }

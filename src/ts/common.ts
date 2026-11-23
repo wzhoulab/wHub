@@ -1206,6 +1206,30 @@ on('toggle-pin', (el: HTMLElement) => {
   });
 });
 
+on('toggle-experiment-favorite', (el: HTMLElement) => {
+  const id = entity.id ?? parseInt(el.dataset.id ?? '', 10);
+  if (isNaN(id)) return;
+  const wasFavorite = el.dataset.pinned === '1';
+  el.setAttribute('aria-busy', 'true');
+  (el as HTMLButtonElement).disabled = true;
+  ApiC.patch(`${entity.type}/${id}`, {action: Action.Pin})
+    .then(() => {
+      const isFavorite = !wasFavorite;
+      const label = isFavorite ? el.dataset.removeLabel : el.dataset.addLabel;
+      el.dataset.pinned = isFavorite ? '1' : '0';
+      el.classList.toggle('is-active', isFavorite);
+      el.setAttribute('aria-pressed', String(isFavorite));
+      el.setAttribute('aria-label', label ?? '');
+      const tooltip = el.querySelector<HTMLElement>('.experiment-doc-favorite-tooltip');
+      if (tooltip) tooltip.textContent = label ?? '';
+    })
+    .catch((error) => notify.error(error))
+    .finally(() => {
+      el.removeAttribute('aria-busy');
+      (el as HTMLButtonElement).disabled = false;
+    });
+});
+
 /*
  * Enable/disable dependent container based on its toggle
  * example usage:
