@@ -1035,8 +1035,39 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 .experiment-doc-actions .dropdown-menu {
-  margin-top: 5px;
+  background: var(--hub-flyout-bg);
+  border: 1px solid var(--hub-flyout-border);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px var(--hub-flyout-shadow);
+  color: var(--hub-flyout-fg);
+  font-size: 0.875rem;
+  margin-top: 8px;
+  max-height: calc(100vh - 80px);
+  max-width: calc(100vw - 16px);
+  min-width: 280px;
+  overflow-y: auto;
+  padding: 6px 0;
+  width: 280px;
   z-index: 1050;
+}
+
+.experiment-doc-actions .dropdown-menu .dropdown-item {
+  align-items: center;
+  color: var(--hub-flyout-fg);
+  display: flex;
+  padding: 0.55rem 1rem;
+  white-space: normal;
+}
+
+.experiment-doc-actions .dropdown-menu .dropdown-item:hover,
+.experiment-doc-actions .dropdown-menu .dropdown-item:focus {
+  background-color: var(--hub-flyout-hover);
+  color: var(--hub-flyout-fg);
+}
+
+.experiment-doc-actions .dropdown-menu .dropdown-divider {
+  border-top-color: var(--hub-flyout-border);
+  margin: 0.35rem 0;
 }
 
 .experiment-doc-actions .hub-project-manage-sharing {
@@ -1643,5 +1674,5 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 .experiment-doc-actions .dropdown-item.hover-danger:hover {
-  color: var(--strongest);
+  color: var(--hub-notification-dot);
 }
