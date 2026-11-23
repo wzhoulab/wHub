@@ -21,7 +21,7 @@
       {% endif %}
       {% set isFavorite = Entity.entityData.is_pinned|default(false) %}
       <button type='button' class='experiment-doc-favorite{{ isFavorite ? ' is-active' }}' data-action='toggle-experiment-favorite' data-id='{{ Entity.id }}' data-pinned='{{ isFavorite ? '1' : '0' }}' aria-pressed='{{ isFavorite ? 'true' : 'false' }}' aria-label='{{ isFavorite ? 'Remove from favorites'|trans : 'Add to favorites'|trans }}' data-add-label='{{ 'Add to favorites'|trans }}' data-remove-label='{{ 'Remove from favorites'|trans }}'>
-        <svg class='experiment-doc-favorite-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-bookmark'></use></svg>
+        <svg class='experiment-doc-favorite-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-{{ isFavorite ? 'bookmark-filled' : 'bookmark' }}'></use></svg>
         <span class='experiment-doc-favorite-tooltip' role='tooltip' aria-hidden='true'>{{ isFavorite ? 'Remove from favorites'|trans : 'Add to favorites'|trans }}</span>
       </button>
       <div class='dropdown'>

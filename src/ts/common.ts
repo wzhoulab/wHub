@@ -1220,6 +1220,7 @@ on('toggle-experiment-favorite', (el: HTMLElement) => {
       el.classList.toggle('is-active', isFavorite);
       el.setAttribute('aria-pressed', String(isFavorite));
       el.setAttribute('aria-label', label ?? '');
+      el.querySelector<SVGUseElement>('use')?.setAttribute('href', isFavorite ? '#hub-icon-bookmark-filled' : '#hub-icon-bookmark');
       const tooltip = el.querySelector<HTMLElement>('.experiment-doc-favorite-tooltip');
       if (tooltip) tooltip.textContent = label ?? '';
     })
