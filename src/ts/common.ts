@@ -236,13 +236,6 @@ function projectOverviewUrl(): string {
   return url.toString();
 }
 
-function projectEditUrl(): string {
-  const url = new URL(window.location.href);
-  url.searchParams.set('edit', '1');
-  url.searchParams.delete('add');
-  return url.toString();
-}
-
 function projectEditDirty(): boolean {
   const form = document.getElementById('projectEditForm') as HTMLFormElement | null;
   if (!form) return false;
@@ -352,7 +345,7 @@ on('save-project-members', async (el: HTMLElement, event: Event) => {
     include_all: include.has(input.value) ? 1 : 0,
   }));
   await ApiC.patch(`${Model.User}/me/projects/${form.dataset.id}`, { members: JSON.stringify(members), notifOnSaved: 0 });
-  window.location.href = projectEditUrl();
+  window.location.href = projectOverviewUrl();
 });
 
 on('transfer-project-owner', async (el: HTMLElement, event: Event) => {
@@ -366,6 +359,32 @@ on('transfer-project-owner', async (el: HTMLElement, event: Event) => {
     userid: Number(select.value),
     notifOnSaved: 0,
   });
+  window.location.href = 'experiments.php?mode=projects';
+});
+
+on('toggle-project-favorite', async (el: HTMLElement) => {
+  if (el.hasAttribute('disabled')) return;
+  el.setAttribute('disabled', 'disabled');
+  try {
+    const response = await ApiC.patch(`${Model.User}/me/projects/${el.dataset.id}`, { action: 'favorite', notifOnSaved: 0 });
+    const data = await response.json() as { is_favorite?: boolean };
+    const active = data.is_favorite === true;
+    el.classList.toggle('is-active', active);
+    el.dataset.favorite = active ? '1' : '0';
+    el.querySelector('use')?.setAttribute('href', active ? '#hub-icon-bookmark-filled' : '#hub-icon-bookmark');
+    const label = active ? i18next.t('Remove from favorites') : i18next.t('Add to favorites');
+    el.setAttribute('aria-label', label);
+    const tooltip = el.parentElement?.querySelector('.hub-project-favorite-tooltip');
+    if (tooltip) tooltip.textContent = label;
+  } finally {
+    el.removeAttribute('disabled');
+  }
+});
+
+on('delete-project', async (el: HTMLElement) => {
+  const name = el.dataset.name || '';
+  if (!window.confirm(`${i18next.t('Delete')} “${name}”? ${i18next.t('This permanently deletes the Project and is available only to team administrators.')}`)) return;
+  await ApiC.delete(`${Model.User}/me/projects/${el.dataset.id}`);
   window.location.href = 'experiments.php?mode=projects';
 });
 

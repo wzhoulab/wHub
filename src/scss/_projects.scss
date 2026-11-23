@@ -880,3 +880,127 @@
     font-size: 1.25rem;
   }
 }
+
+/* Project Overview More / Favorite and quick-access favorites. */
+.hub-project-overview-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.hub-project-favorite-wrap {
+  position: relative;
+}
+
+.hub-project-favorite {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--medium);
+  display: inline-flex;
+  height: 32px;
+  justify-content: center;
+  padding: 0;
+  width: 32px;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--superlight);
+    color: var(--hub-sidebar-bg);
+    outline: 0;
+  }
+
+  &.is-active {
+    color: var(--hub-sidebar-bg);
+  }
+}
+
+.hub-project-favorite-icon {
+  height: 20px;
+  width: 20px;
+}
+
+.hub-project-favorite-tooltip {
+  background-color: #1e1e1e;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+  color: var(--chrome-fg);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  opacity: 0;
+  padding: 0.32rem 0.5rem;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 7px);
+  transition: opacity 0.12s ease;
+  white-space: nowrap;
+  z-index: 20;
+}
+
+.hub-project-favorite-wrap:hover .hub-project-favorite-tooltip,
+.hub-project-favorite-wrap:focus-within .hub-project-favorite-tooltip {
+  opacity: 1;
+}
+
+.hub-project-more {
+  height: 32px;
+}
+
+.hub-project-favorites {
+  margin: 0 0 1.15rem;
+}
+
+.hub-project-favorites h2 {
+  color: var(--mediumstrong);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0 0 0.55rem;
+}
+
+.hub-project-favorites-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hub-project-favorite-card {
+  align-items: center;
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 6px;
+  color: var(--mediumstrong);
+  display: inline-flex;
+  gap: 0.4rem;
+  padding: 0.38rem 0.6rem;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--hub-sidebar-bg);
+    color: var(--hub-sidebar-bg);
+    text-decoration: none;
+  }
+}
+
+.hub-project-favorite-card-icon {
+  color: var(--hub-sidebar-bg);
+  height: 15px;
+  width: 15px;
+}
+
+.hub-project-favorite-card-state {
+  color: var(--medium);
+  font-size: 0.72rem;
+}
+
+@media (max-width: 575.98px) {
+  .hub-project-overview-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+}

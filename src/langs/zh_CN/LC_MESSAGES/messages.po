@@ -7604,3 +7604,15 @@ msgstr "实验室方法中还没有方法。"
 #: src/templates/method-overview.html
 msgid "Experiment Template (Personal)"
 msgstr "实验模板（个人）"
+
+#: src/templates/project.html src/ts/common.ts
+msgid "Add to favorites"
+msgstr "添加到收藏"
+
+#: src/templates/project.html src/ts/common.ts
+msgid "Remove from favorites"
+msgstr "从收藏中移除"
+
+#: src/templates/project.html src/ts/common.ts
+msgid "This permanently deletes the Project and is available only to team administrators."
+msgstr "此操作会永久删除该项目，且仅团队管理员可执行。"

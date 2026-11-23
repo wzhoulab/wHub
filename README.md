@@ -5,7 +5,7 @@
 > **wHub — Post Stage 4 development source.** This repository is an
 > eLabFTW 6.0.9 (AGPL-3.0-only) derivative for the wzhoulab lab. Accepted
 > Lab Notebook work covers Stages 4A–4J (Issues #22–#31); current stabilization
-> is Post Stage 4 (Issue #32). Dev only: schema 230 at
+> is Post Stage 4 (Issue #32). Dev only: schema 232 at
 > <https://elab.localhost:3148>. No tag, release or Live deployment is derived
 > from this source. Start with [`wzhoulab/README.md`](wzhoulab/README.md).
 > The original upstream README follows below for reference.

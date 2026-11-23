@@ -13,6 +13,8 @@ tables. The following schema numbers have wHub-owned meanings:
 | 228 | Project members |
 | 229 | Creator ownership (Experiment/Project creator) |
 | 230 | Method SOP pointer, version-linked comments and scoped grants |
+| 231 | Immutable Method SOP history |
+| 232 | Per-user Project favorites |
 
 These migrations are already applied on the isolated Dev database. Do not
 renumber them.
@@ -23,7 +25,7 @@ Upstream eLabFTW master at `e41861b32a30` reserves the same numbers for
 different changes (webhooks, category colours, recurring events, step/upload
 groups). A future upstream import therefore cannot assume that upstream
 `schema225.sql`–`schema228.sql` have been applied just because the wHub schema
-counter says 225–230.
+counter says 225–232.
 
 ## Gate
 
@@ -34,7 +36,7 @@ a wHub database, run:
 ./wzhoulab/dev/check-upstream-migration.sh
 ```
 
-The command intentionally exits **2** on a wHub 225–230 lineage. It is an
+The command intentionally exits **2** on a wHub 225–232 lineage. It is an
 **explicitly invoked preflight / stop instruction**, not an automatic migrator.
 `Update.php` only carries a warning comment; it does **not** call this script or
 automatically block an update.

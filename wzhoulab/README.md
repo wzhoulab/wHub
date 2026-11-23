@@ -14,7 +14,7 @@ deployment derived from this repository.
 - Current work: **Post Stage 4**, Issue #32.
 - Remote: `origin` → <https://github.com/wzhoulab/wHub> (private);
   `upstream` → <https://github.com/elabftw/elabftw>.
-- Dev: isolated Compose project `wzhoulab-hub-dev`, schema **231**,
+- Dev: isolated Compose project `wzhoulab-hub-dev`, schema **232**,
   <https://elab.localhost:3148>.
 - The Live instance at `/home/yangeforever/elabftw` is separate and untouched.
 - No tag, release or Live deployment is produced from this fork.

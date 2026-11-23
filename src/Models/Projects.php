@@ -14,6 +14,7 @@ namespace Elabftw\Models;
 
 use Elabftw\Enums\Action;
 use Elabftw\Enums\State;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Interfaces\QueryParamsInterface;
@@ -121,6 +122,8 @@ final class Projects extends AbstractRest
                 CONCAT(creator.firstname, " ", creator.lastname) AS creator_name,
                 owner_team.teams_id AS owner_team,
                 pm.include_all,
+                EXISTS(SELECT 1 FROM project_favorites AS pf2
+                    WHERE pf2.project_id = p.id AND pf2.userid = :userid) AS is_favorite,
                 CASE
                     WHEN p.userid = :userid THEN "owner"
                     WHEN pm.userid = :userid THEN "collaborator"
@@ -261,6 +264,9 @@ final class Projects extends AbstractRest
         $this->Users->isSelfOrExplode();
         $project = $this->readOne();
         $requestedAction = strtolower((string) ($params['action'] ?? ''));
+        if ($requestedAction === 'favorite') {
+            return $this->toggleFavorite();
+        }
         if ($requestedAction === 'transferowner') {
             $newOwnerId = (int) ($params['userid'] ?? 0);
             if ($newOwnerId <= 0) {
@@ -321,15 +327,70 @@ final class Projects extends AbstractRest
         return $this->readOne();
     }
 
-    /** Only a sysadmin or an Admin in the Project Owner's team may transfer. */
+    /** Current Owner may voluntarily transfer an Active Project; Admins retain administrative transfer. */
     public function canTransferOwnership(): bool
     {
         $project = $this->readOne();
+        if ((int) $project['state'] !== State::Normal->value) {
+            return false;
+        }
+        return (int) $project['userid'] === $this->Users->getUserid()
+            || $this->isAdminOfProjectTeam($project);
+    }
+
+    /** Project Delete is strictly Admin/Sysadmin, never bare ownership/can_manage. */
+    public function canDelete(): bool
+    {
+        $project = $this->readOne();
+        return $this->isAdminOfProjectTeam($project);
+    }
+
+    private function isAdminOfProjectTeam(array $project): bool
+    {
         if ($this->Users->isSysadmin()) {
             return true;
         }
-        $TeamsHelper = new TeamsHelper((int) $project['owner_team']);
-        return $TeamsHelper->isAdminInTeam($this->Users->getUserid());
+        $teamId = (int) ($project['owner_team'] ?? 0);
+        return $teamId > 0 && (new TeamsHelper($teamId))->isAdminInTeam($this->Users->getUserid());
+    }
+
+    /** Per-user Project bookmark toggling; readOne enforces Project access. */
+    public function toggleFavorite(): array
+    {
+        $project = $this->readOne();
+        $projectId = (int) $project['id'];
+        $userId = $this->Users->getUserid();
+        $exists = $this->Db->prepare('SELECT 1 FROM project_favorites WHERE userid = :userid AND project_id = :project_id');
+        $exists->bindValue(':userid', $userId, PDO::PARAM_INT);
+        $exists->bindValue(':project_id', $projectId, PDO::PARAM_INT);
+        $this->Db->execute($exists);
+        $isFavorite = $exists->fetchColumn() !== false;
+        if ($isFavorite) {
+            $req = $this->Db->prepare('DELETE FROM project_favorites WHERE userid = :userid AND project_id = :project_id');
+        } else {
+            $req = $this->Db->prepare('INSERT INTO project_favorites (userid, project_id) VALUES (:userid, :project_id)');
+        }
+        $req->bindValue(':userid', $userId, PDO::PARAM_INT);
+        $req->bindValue(':project_id', $projectId, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        return array('is_favorite' => !$isFavorite);
+    }
+
+    /** Authorized favorites only; readOne per ID prevents revoked access leakage. */
+    public function readFavorites(): array
+    {
+        $req = $this->Db->prepare('SELECT project_id FROM project_favorites WHERE userid = :userid ORDER BY created_at DESC, project_id DESC');
+        $req->bindValue(':userid', $this->Users->getUserid(), PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $projects = array();
+        foreach ($req->fetchAll() as $row) {
+            try {
+                $projects[] = (new self($this->Users, (int) $row['project_id']))->readOne();
+            } catch (ResourceNotFoundException) {
+                // A revoked/inaccessible favorite stays hidden.
+            }
+        }
+        return $projects;
     }
 
     /**
@@ -341,7 +402,7 @@ final class Projects extends AbstractRest
     {
         $project = $this->readOne();
         if (!$this->canTransferOwnership()) {
-            throw new ImproperActionException('Only an administrator of the Project team can transfer ownership.');
+            throw new ImproperActionException('Only the Current Owner or an administrator of the Project team can transfer ownership.');
         }
         if ((int) $project['state'] !== State::Normal->value) {
             throw new ImproperActionException('Restore the archived Project before transferring ownership.');
@@ -443,7 +504,19 @@ final class Projects extends AbstractRest
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
-        throw new ImproperActionException('Projects cannot be deleted. Archive them instead.');
+        $project = $this->readOne();
+        if (!$this->isAdminOfProjectTeam($project)) {
+            throw new ForbiddenException('Only a Sysadmin or an Admin of the Project team can delete a Project.');
+        }
+        $count = $this->Db->prepare('SELECT COUNT(*) FROM experiments WHERE project_id = :project_id');
+        $count->bindValue(':project_id', (int) $project['id'], PDO::PARAM_INT);
+        $this->Db->execute($count);
+        if ((int) $count->fetchColumn() > 0) {
+            throw new ImproperActionException('Move or remove all Experiments from this Project before deleting it.');
+        }
+        $req = $this->Db->prepare('DELETE FROM projects WHERE id = :id');
+        $req->bindValue(':id', (int) $project['id'], PDO::PARAM_INT);
+        return $this->Db->execute($req);
     }
 
     private function selectAll(string $membership, ?int $state, int $userid, bool $scoped): array
@@ -452,6 +525,8 @@ final class Projects extends AbstractRest
                 CONCAT(owner.firstname, " ", owner.lastname) AS owner_name,
                 CONCAT(creator.firstname, " ", creator.lastname) AS creator_name,
                 pm.include_all,
+                EXISTS(SELECT 1 FROM project_favorites AS pf2
+                    WHERE pf2.project_id = p.id AND pf2.userid = :userid) AS is_favorite,
                 CASE WHEN p.userid = :userid THEN "owner" ELSE "collaborator" END AS role
             FROM projects AS p
             INNER JOIN users AS owner ON (owner.userid = p.userid)

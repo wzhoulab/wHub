@@ -69,6 +69,7 @@ final class ProjectsController implements ControllerInterface
             'archived' => $archived,
             'scope' => $scope,
             'projectsArr' => $Projects->readAll($Projects->getQueryParams(new InputBag(array('archived' => $archived ? 1 : 0, 'scope' => $scope)))),
+            'favoriteProjectsArr' => $Projects->readFavorites(),
             'projectsReturnUrl' => $this->projectsListUrl(),
         );
     }
@@ -164,6 +165,8 @@ final class ProjectsController implements ControllerInterface
             'usersArr' => $this->app->Users->readAllActiveFromTeam(),
             'canManage' => $canManage,
             'canTransfer' => $Projects->canTransferOwnership(),
+            'canDeleteProject' => $Projects->canDelete(),
+            'isFavorite' => (bool) ($project['is_favorite'] ?? false),
             'editMode' => $editMode,
             'experimentsArr' => $experimentsArr,
             'categoryArr' => $this->app->experimentsCategoryArr,

@@ -32,9 +32,48 @@
           <span class='hub-project-state-pill'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
         </div>
       </div>
-      {% if canManage %}
-        <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action hub-project-edit-link'><svg class='hub-project-edit-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg>{{ 'Edit Project'|trans }}</a>
-      {% endif %}
+      <div class='hub-project-overview-actions'>
+        {% if canManage %}
+          <a href='{{ editUrl }}' class='btn btn-ghost hub-project-archive-action hub-project-edit-link'><svg class='hub-project-edit-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg>{{ 'Edit Project'|trans }}</a>
+        {% endif %}
+        <span class='hub-project-favorite-wrap'>
+          <button type='button' class='hub-project-favorite{{ isFavorite ? ' is-active' }}' data-action='toggle-project-favorite' data-id='{{ project.id }}' data-favorite='{{ isFavorite ? '1' : '0' }}' aria-label='{{ isFavorite ? 'Remove from favorites'|trans : 'Add to favorites'|trans }}'>
+            <svg class='hub-project-favorite-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-bookmark{{ isFavorite ? '-filled' : '' }}'></use></svg>
+          </button>
+          <span class='hub-project-favorite-tooltip'>{{ isFavorite ? 'Remove from favorites'|trans : 'Add to favorites'|trans }}</span>
+        </span>
+        {% if canManage or canDeleteProject or project.role == 'collaborator' %}
+          <div class='dropdown'>
+            <button type='button' class='experiment-doc-more hub-project-more' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'More options'|trans }}'>
+              <svg class='experiment-doc-more-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis-vertical'></use></svg>
+            </button>
+            <div class='dropdown-menu dropdown-menu-right experiment-doc-more-menu'>
+              {% if project.state == 1 %}
+                {% if canManage %}
+                  <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='shareProjectModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Share'|trans }}</button>
+                  {% if canTransfer %}<button type='button' class='dropdown-item' data-action='toggle-modal' data-target='transferProjectModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-arrow-left-right'></use></svg>{{ 'Transfer ownership'|trans }}</button>{% endif %}
+                  <button type='button' class='dropdown-item' data-action='archive-project' data-id='{{ project.id }}' data-state='2'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-archive'></use></svg>{{ 'Archive'|trans }}</button>
+                {% endif %}
+                {% if canDeleteProject %}
+                  <div class='dropdown-divider'></div>
+                  <button type='button' class='dropdown-item hover-danger' data-action='delete-project' data-id='{{ project.id }}' data-name='{{ project.name|e('html_attr') }}'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
+                {% endif %}
+                {% if project.role == 'collaborator' %}
+                  <button type='button' class='dropdown-item hover-danger' data-action='leave-project' data-id='{{ project.id }}'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-log-out'></use></svg>{{ 'Leave Project'|trans }}</button>
+                {% endif %}
+              {% else %}
+                {% if canManage %}
+                  <button type='button' class='dropdown-item' data-action='archive-project' data-id='{{ project.id }}' data-state='1'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-archive-restore'></use></svg>{{ 'Restore'|trans }}</button>
+                {% endif %}
+                {% if canDeleteProject %}
+                  <div class='dropdown-divider'></div>
+                  <button type='button' class='dropdown-item hover-danger' data-action='delete-project' data-id='{{ project.id }}' data-name='{{ project.name|e('html_attr') }}'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
     </div>
 
     <div class='hub-project-overview-description'>
@@ -49,11 +88,6 @@
       <span><strong>{{ 'Current Owner'|trans }}</strong> {{ project.owner_name }}</span>
       <span><strong>{{ 'Original Creator'|trans }}</strong> {{ project.creator_name|default('Unknown'|trans) }}</span>
       <span class='hub-project-collaborator-summary'><strong>{{ 'Collaborators'|trans }}</strong> {% if membersArr %}{% for member in membersArr %}{{ member.fullname }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ 'No collaborators yet.'|trans }}{% endif %}</span>
-      {% if project.role == 'collaborator' %}
-        <form class='hub-project-leave-form' data-action='leave-project' data-id='{{ project.id }}'>
-          <button type='submit' class='btn btn-ghost btn-sm hub-project-archive-action'>{{ 'Leave Project'|trans }}</button>
-        </form>
-      {% endif %}
     </div>
   {% else %}
     <div class='hub-project-edit-topline'>
@@ -76,26 +110,9 @@
       <div class='hub-project-edit-actions'>
         <button type='submit' class='btn btn-primary hub-primary-action'>{{ 'Save changes'|trans }}</button>
         <a href='{{ cancelEditUrl }}' class='btn btn-ghost hub-project-archive-action'>{{ 'Cancel'|trans }}</a>
-        {% if canManage %}
-          {% if project.state == 2 %}
-            <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='archive-project' data-id='{{ project.id }}' data-state='1'>{{ 'Restore'|trans }}</button>
-          {% else %}
-            <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='archive-project' data-id='{{ project.id }}' data-state='2'>{{ 'Archive'|trans }}</button>
-          {% endif %}
-        {% endif %}
-        {% if canTransfer and project.state == 1 %}
-          <button type='button' class='btn btn-ghost hub-project-archive-action' data-action='toggle-modal' data-target='transferProjectModal'>{{ 'Transfer Project ownership'|trans }}</button>
-        {% endif %}
       </div>
     </form>
 
-    <section class='hub-project-members-edit'>
-      <div class='hub-project-members-line'>
-        <strong class='hub-project-members-label'>{{ 'Collaborators'|trans }}</strong>
-        {% if canManage and project.state == 1 %}<button type='button' class='btn btn-ghost hub-project-archive-action hub-project-manage-sharing' data-action='toggle-modal' data-target='shareProjectModal'><svg class='hub-project-share-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Manage sharing'|trans }}</button>{% endif %}
-      </div>
-      <div class='hub-project-members-users'>{% if membersArr %}{% for member in membersArr %}{{ member.fullname }}{% if member.include_all %} ({{ 'Include All'|trans }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ 'No collaborators yet.'|trans }}{% endif %}</div>
-    </section>
   {% endif %}
 
   <section class='hub-project-directory' aria-labelledby='projectExperimentsTitle' data-project-edit-guard='{{ editMode ? '1' : '0' }}'>
@@ -203,7 +220,7 @@
     </div>
   {% endif %}
 
-  {% if editMode and canTransfer and project.state == 1 %}
+  {% if canTransfer and project.state == 1 %}
   <div class='modal fade' id='transferProjectModal' tabindex='-1' role='dialog' aria-labelledby='transferProjectModalLabel'>
     <div class='modal-dialog' role='document'>
       <div class='modal-content'>
@@ -231,7 +248,7 @@
   </div>
   {% endif %}
 
-  {% if editMode and canManage and project.state == 1 %}
+  {% if canManage and project.state == 1 %}
   <div class='modal fade' id='shareProjectModal' tabindex='-1' role='dialog' aria-labelledby='shareProjectModalLabel'>
     <div class='modal-dialog modal-lg' role='document'>
       <div class='modal-content'>

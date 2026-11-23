@@ -14,6 +14,7 @@ namespace Elabftw\Models;
 
 use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
@@ -37,6 +38,66 @@ final class ProjectsTest extends \PHPUnit\Framework\TestCase
     protected function tearDown(): void
     {
         $this->Db->rollBack();
+    }
+
+
+    public function testFavoriteToggleAndReadFavorites(): void
+    {
+        $id = $this->Projects->postAction(Action::Create, array('name' => 'Favorite test project'));
+        $this->Projects->setId($id);
+        $this->assertTrue($this->Projects->toggleFavorite()['is_favorite']);
+        $this->assertTrue((bool) $this->Projects->readOne()['is_favorite']);
+        $this->assertContains($id, array_column($this->Projects->readFavorites(), 'id'));
+        $this->assertFalse($this->Projects->toggleFavorite()['is_favorite']);
+        $this->assertNotContains($id, array_column($this->Projects->readFavorites(), 'id'));
+    }
+
+    public function testDeleteRequiresAdminAndRejectsNonEmptyProject(): void
+    {
+        $owner = new Users(2, 1);
+        $ownerProjects = new Projects($owner);
+        $id = $ownerProjects->postAction(Action::Create, array('name' => 'Delete permission test'));
+        $ownerProjects->setId($id);
+        $this->assertFalse($ownerProjects->canDelete());
+        try {
+            $ownerProjects->destroy();
+            $this->fail('Ordinary Project Owner was allowed to delete.');
+        } catch (ForbiddenException) {
+            // expected
+        }
+        $adminProjects = new Projects(new Users(1, 1), $id);
+        $this->assertTrue($adminProjects->canDelete());
+        $this->assertTrue($adminProjects->destroy());
+        $req = $this->Db->prepare('SELECT COUNT(*) FROM projects WHERE id = :id');
+        $req->bindValue(':id', $id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $this->assertSame(0, (int) $req->fetchColumn());
+    }
+
+    public function testCurrentOwnerMayTransferAndFormerOwnerCannot(): void
+    {
+        $owner = new Users(2, 1);
+        $ownerProjects = new Projects($owner);
+        $id = $ownerProjects->postAction(Action::Create, array('name' => 'Owner transfer test'));
+        $ownerProjects->setId($id);
+        $this->assertTrue($ownerProjects->canTransferOwnership());
+        // The test suite runs inside an outer transaction, so emulate the
+        // owner transition and verify the former Owner's permission instead
+        // of opening the nested transfer transaction.
+        $req = $this->Db->prepare('UPDATE projects SET userid = 1 WHERE id = :id');
+        $req->bindValue(':id', $id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $req = $this->Db->prepare('INSERT INTO project_members (project_id, userid, include_all, created_by) VALUES (:id, 2, 0, 1)');
+        $req->bindValue(':id', $id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $formerOwnerProjects = new Projects(new Users(2, 1), $id);
+        $this->assertFalse($formerOwnerProjects->canTransferOwnership());
+        try {
+            $formerOwnerProjects->transferOwnership(2);
+            $this->fail('Former Project Owner was allowed to transfer again.');
+        } catch (ImproperActionException) {
+            // expected
+        }
     }
 
     public function testTransferOwnershipRejectsArchivedTargetWithoutMutation(): void

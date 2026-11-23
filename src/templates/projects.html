@@ -25,6 +25,21 @@
     </div>
   </div>
 
+  {% if favoriteProjectsArr %}
+    <section class='hub-project-favorites' aria-labelledby='projectFavoritesTitle'>
+      <h2 id='projectFavoritesTitle'>{{ 'Favorites'|trans }}</h2>
+      <div class='hub-project-favorites-list'>
+        {% for project in favoriteProjectsArr %}
+          <a href='experiments.php?mode=project&amp;id={{ project.id }}&amp;return={{ projectsReturnUrl|url_encode }}' class='hub-project-favorite-card'>
+            <svg class='hub-project-favorite-card-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-bookmark-filled'></use></svg>
+            <span class='hub-project-favorite-card-name'>{{ project.name }}</span>
+            <span class='hub-project-favorite-card-state'>{{ project.state == 2 ? 'Archived'|trans : 'Active'|trans }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
   {% if projectsArr %}
     <div class='hub-project-list'>
       {% for project in projectsArr %}
