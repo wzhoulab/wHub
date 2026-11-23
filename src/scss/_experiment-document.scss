@@ -1639,7 +1639,7 @@ body:has(#experimentDocument) #entityToolbar {
 }
 
 .experiment-doc-actions .dropdown-item.hover-danger {
-  color: var(--dangerred);
+  color: var(--hub-notification-dot);
 }
 
 .experiment-doc-actions .dropdown-item.hover-danger:hover {
