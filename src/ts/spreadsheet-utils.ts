@@ -249,6 +249,34 @@ export async function sendSpreadsheetMessage(message: object): Promise<void> {
   port.postMessage(message);
 }
 
+/**
+ * Post a spreadsheet command and wait for its narrow application acknowledgement.
+ * Used for loading a persisted workbook: receipt is not proof that the iframe
+ * actually mounted the intended data.
+ */
+export async function sendSpreadsheetMessageAndWait(message: object, responseType: string): Promise<void> {
+  const port = await getSpreadsheetEditorPort();
+  const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  await new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      port.removeEventListener('message', onMessage);
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== responseType || event.data.requestId !== requestId) return;
+      cleanup();
+      resolve();
+    };
+    const timeout = window.setTimeout(() => {
+      cleanup();
+      reject(new Error('The Spreadsheet editor did not apply the saved workbook. Reload this page before saving; the persisted workbook is unchanged.'));
+    }, RESPONSE_TIMEOUT_MS);
+    port.addEventListener('message', onMessage);
+    port.start();
+    port.postMessage({ ...message, requestId });
+  });
+}
+
 const isCell = (value: unknown): value is Cell => {
   return value === null || ['string', 'number', 'boolean'].includes(typeof value);
 };

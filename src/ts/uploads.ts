@@ -17,6 +17,7 @@ import {
   requestSpreadsheetWorkbook,
   saveAsAttachment,
   sendSpreadsheetMessage,
+  sendSpreadsheetMessageAndWait,
 } from './spreadsheet-utils';
 import type { SpreadsheetWorkbook } from './spreadsheet-utils';
 import { ensureTogglableSectionIsOpen, relativeMoment, reloadElements } from './misc';
@@ -42,6 +43,8 @@ let spreadsheetSaving = false;
 let spreadsheetSavePromise: Promise<void> | null = null;
 let spreadsheetConnected = false;
 let spreadsheetLoadError = false;
+type SpreadsheetPhase = 'connecting' | 'loading' | 'ready' | 'error';
+let spreadsheetPhase: SpreadsheetPhase = 'connecting';
 const spreadsheetIframe = document.getElementById('spreadsheetIframe') as HTMLIFrameElement;
 const replaceSpreadsheetButton = document.getElementById('spreadsheetReplaceAttachment') as HTMLButtonElement;
 const saveSpreadsheetButton = document.getElementById('spreadsheetSaveAsAttachment') as HTMLButtonElement;
@@ -315,6 +318,10 @@ const withSpreadsheetData = async (callback: (
   revision: number,
   documentRevision: number,
 ) => Promise<void>): Promise<void> => {
+  if (spreadsheetPhase !== 'ready') {
+    notify.error(spreadsheetPhaseError().message);
+    return;
+  }
   if (spreadsheetSaving) return;
   spreadsheetSaving = true;
   saveSpreadsheetButton.disabled = true;
@@ -340,25 +347,55 @@ const isWorkbookLike = (value: unknown): value is SpreadsheetWorkbook => Array.i
     && typeof (worksheet as { name?: unknown }).name === 'string'
     && Array.isArray((worksheet as { data?: unknown }).data));
 
+const setSpreadsheetPhase = (phase: SpreadsheetPhase): void => {
+  spreadsheetPhase = phase;
+  document.documentElement.dataset.spreadsheetState = phase;
+  if (phase === 'ready') {
+    spreadsheetIframe.inert = false;
+    spreadsheetIframe.removeAttribute('aria-busy');
+    saveSpreadsheetButton.disabled = false;
+  } else {
+    spreadsheetIframe.inert = true;
+    spreadsheetIframe.setAttribute('aria-busy', 'true');
+    saveSpreadsheetButton.disabled = true;
+    replaceSpreadsheetButton.disabled = true;
+  }
+};
+
+const spreadsheetPhaseError = (): Error => new Error(
+  spreadsheetPhase === 'loading'
+    ? 'The Spreadsheet is still loading. Wait for it to finish before saving.'
+    : 'The saved Spreadsheet could not be loaded. Reload this page before saving; the persisted workbook is unchanged.',
+);
+
 const loadWorkingSpreadsheet = async (): Promise<void> => {
   if (!isExperimentSpreadsheet) return;
-  const current = await ApiC.getJson(`${entity.type}/${entity.id}`) as { metadata?: string | null };
+  let current: { metadata?: string | null };
+  try {
+    current = await ApiC.getJson(`${entity.type}/${entity.id}`, { notifOnError: 0 }) as { metadata?: string | null };
+  } catch {
+    throw new Error('The saved Spreadsheet could not be loaded. Reload this page before saving; the persisted workbook is unchanged.');
+  }
   const metadata = JSON.parse(current.metadata || '{}') as { wzhoulab_working_spreadsheet?: unknown };
   const savedWorkbook = metadata.wzhoulab_working_spreadsheet;
   if (savedWorkbook === undefined) return;
   if (!isWorkbookLike(savedWorkbook)) {
     throw new Error('The saved spreadsheet is unreadable.');
   }
-  await sendSpreadsheetMessage({
+  await sendSpreadsheetMessageAndWait({
     type: 'jss-load-workbook',
     detail: { workbook: savedWorkbook, name: 'Spreadsheet' },
-  });
+  }, 'jss-load-applied');
   spreadsheetDirty = false;
   setSpreadsheetSaveState('saved');
 };
 
 const saveWorkingSpreadsheet = async (): Promise<void> => {
   if (!isExperimentSpreadsheet) return;
+  if (spreadsheetPhase !== 'ready') {
+    notify.error(spreadsheetPhaseError().message);
+    return;
+  }
   if (spreadsheetSavePromise) return spreadsheetSavePromise;
   if (spreadsheetSaving) return;
   spreadsheetSavePromise = (async (): Promise<void> => {
@@ -467,7 +504,7 @@ replaceSpreadsheetButton?.addEventListener('click', () => {
 });
 
 if (spreadsheetIframe) {
-  document.documentElement.dataset.spreadsheetState = 'connecting';
+  setSpreadsheetPhase('connecting');
   void listenForSpreadsheetMessages(event => {
     if (event.data?.type === 'jss-dirty' && typeof event.data.dirty === 'boolean') {
       if (event.data.dirty) spreadsheetRevision += 1;
@@ -487,14 +524,17 @@ if (spreadsheetIframe) {
   }).then(() => {
     spreadsheetConnected = true;
     document.documentElement.dataset.spreadsheetListener = '1';
-    document.documentElement.dataset.spreadsheetState = 'loading';
+    setSpreadsheetPhase('loading');
     return loadWorkingSpreadsheet();
   }).then(() => {
-    document.documentElement.dataset.spreadsheetState = 'ready';
+    spreadsheetLoadError = false;
+    setSpreadsheetPhase('ready');
   }).catch(error => {
     spreadsheetLoadError = true;
-    document.documentElement.dataset.spreadsheetState = 'error';
+    setSpreadsheetPhase('error');
     setSpreadsheetSaveState('unsaved');
+    saveSpreadsheetButton.disabled = true;
+    replaceSpreadsheetButton.disabled = true;
     notify.error(error instanceof Error ? error.message : 'Spreadsheet editor is not available.');
   });
 }

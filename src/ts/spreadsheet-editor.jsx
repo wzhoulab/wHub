@@ -36,6 +36,7 @@ function SpreadsheetEditor() {
   const [minColumns, setMinColumns] = useState(() => Math.max(12, Math.ceil(window.innerWidth / 100)));
   const isDirtyRef = useRef(false);
   const portRef = useRef(null);
+  const loadRequestRef = useRef(null);
   const workbookRef = useRef(workbook);
   const workbookReaderRef = useRef(null);
   const commitRef = useRef(null);
@@ -166,6 +167,7 @@ function SpreadsheetEditor() {
       if (event.data?.type === 'jss-load-workbook') {
         const { workbook: nextWorkbook } = event.data.detail || {};
         if (!isWorkbook(nextWorkbook)) return;
+        loadRequestRef.current = event.data.requestId || null;
         workbookRef.current = nextWorkbook;
         setWorkbook(nextWorkbook);
         setSpreadsheetRevision(revision => revision + 1);
@@ -285,6 +287,25 @@ function SpreadsheetEditor() {
     tb.items.push(fullscreenBtn, clearBtn);
     return tb;
   };
+  // Acknowledge a persisted-workbook load only after the keyed editor has
+  // committed the replacement. The ack lives in the parent because loading
+  // increments spreadsheetRevision and remounts SpreadsheetInner.
+  useEffect(() => {
+    const requestId = loadRequestRef.current;
+    if (!requestId) return undefined;
+    loadRequestRef.current = null;
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        portRef.current?.postMessage({ type: 'jss-load-applied', requestId });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [spreadsheetRevision]);
+
   return (
     <>
       <input hidden type='file' accept='.xlsx,.csv,.ods' onChange={handleImportFile} id='importFileInput' name='file' />
