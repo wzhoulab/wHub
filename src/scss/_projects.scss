@@ -1154,16 +1154,16 @@
   }
 
   .wzhub-destructive-submit {
-    background: var(--hub-notification-dot);
-    border: 1px solid var(--hub-notification-dot);
+    background: var(--hub-sidebar-bg);
+    border: 1px solid var(--hub-sidebar-bg);
     color: var(--white);
     font-weight: 600;
     min-width: 88px;
 
     &:hover,
     &:focus {
-      background: #c94f3c;
-      border-color: #c94f3c;
+      background: var(--hub-notification-dot);
+      border-color: var(--hub-notification-dot);
       color: var(--white);
     }
 
