@@ -464,7 +464,11 @@ if (spreadsheetIframe) {
     } else if (event.data?.type === 'jss-save-request') {
       void saveWorkingSpreadsheet();
     }
-  }).then(() => loadWorkingSpreadsheet()).catch(error => {
+  }).then(() => {
+    document.documentElement.dataset.spreadsheetReady = '1';
+    return loadWorkingSpreadsheet();
+  }).catch(error => {
+    document.documentElement.dataset.spreadsheetReady = 'error';
     setSpreadsheetSaveState('unsaved');
     notify.error(error instanceof Error ? error.message : 'Spreadsheet editor is not available.');
   });

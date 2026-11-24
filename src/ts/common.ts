@@ -2804,7 +2804,12 @@ function setupExperimentDocument(): void {
 
   let lockBusy = false;
   const flushSpreadsheet = (): Promise<void> => {
-    if (!document.getElementById('spreadsheetSaveState')) return Promise.resolve();
+    // If the module/iframe has not initialized, no workbook edit can have
+    // occurred yet. Do not block Lock on a non-existent listener.
+    if (!document.getElementById('spreadsheetSaveState')
+      || document.documentElement.dataset.spreadsheetReady !== '1') {
+      return Promise.resolve();
+    }
     return new Promise<void>((resolve, reject) => {
       document.dispatchEvent(new CustomEvent('elabftw:spreadsheet-flush', {
         detail: { resolve, reject },
