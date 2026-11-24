@@ -38,6 +38,7 @@ let spreadsheetDirty = false;
 let spreadsheetRevision = 0;
 let spreadsheetDocumentRevision = 0;
 let spreadsheetSaving = false;
+let spreadsheetSavePromise: Promise<void> | null = null;
 const spreadsheetIframe = document.getElementById('spreadsheetIframe') as HTMLIFrameElement;
 const replaceSpreadsheetButton = document.getElementById('spreadsheetReplaceAttachment') as HTMLButtonElement;
 const saveSpreadsheetButton = document.getElementById('spreadsheetSaveAsAttachment') as HTMLButtonElement;
@@ -361,37 +362,63 @@ const loadWorkingSpreadsheet = async (): Promise<void> => {
 };
 
 const saveWorkingSpreadsheet = async (): Promise<void> => {
-  if (!isExperimentSpreadsheet || spreadsheetSaving) return;
-  spreadsheetSaving = true;
-  saveSpreadsheetButton.disabled = true;
-  replaceSpreadsheetButton.disabled = true;
-  setSpreadsheetSaveState('saving');
-  const revision = spreadsheetRevision;
+  if (!isExperimentSpreadsheet) return;
+  if (spreadsheetSavePromise) return spreadsheetSavePromise;
+  if (spreadsheetSaving) return;
+  spreadsheetSavePromise = (async (): Promise<void> => {
+    spreadsheetSaving = true;
+    saveSpreadsheetButton.disabled = true;
+    replaceSpreadsheetButton.disabled = true;
+    setSpreadsheetSaveState('saving');
+    const revision = spreadsheetRevision;
+    try {
+      const workbook = await requestSpreadsheetWorkbook();
+      if (revision !== spreadsheetRevision) {
+        setSpreadsheetSaveState('unsaved');
+        return;
+      }
+      await updateExperimentMetadata(entity.type, entity.id, (metadata) => {
+        metadata.wzhoulab_working_spreadsheet = workbook;
+      });
+      if (revision !== spreadsheetRevision) {
+        setSpreadsheetSaveState('unsaved');
+        return;
+      }
+      spreadsheetDirty = false;
+      setSpreadsheetSaveState('saved');
+      await sendSpreadsheetMessage({ type: 'jss-saved' });
+    } catch (error) {
+      setSpreadsheetSaveState('unsaved');
+      notify.error(error instanceof Error ? error.message : 'Could not save the spreadsheet.');
+    } finally {
+      spreadsheetSaving = false;
+      saveSpreadsheetButton.disabled = false;
+      replaceSpreadsheetButton.disabled = !spreadsheetUpload;
+    }
+  })();
   try {
-    const workbook = await requestSpreadsheetWorkbook();
-    if (revision !== spreadsheetRevision) {
-      setSpreadsheetSaveState('unsaved');
-      return;
-    }
-    await updateExperimentMetadata(entity.type, entity.id, (metadata) => {
-      metadata.wzhoulab_working_spreadsheet = workbook;
-    });
-    if (revision !== spreadsheetRevision) {
-      setSpreadsheetSaveState('unsaved');
-      return;
-    }
-    spreadsheetDirty = false;
-    setSpreadsheetSaveState('saved');
-    await sendSpreadsheetMessage({ type: 'jss-saved' });
-  } catch (error) {
-    setSpreadsheetSaveState('unsaved');
-    notify.error(error instanceof Error ? error.message : 'Could not save the spreadsheet.');
+    await spreadsheetSavePromise;
   } finally {
-    spreadsheetSaving = false;
-    saveSpreadsheetButton.disabled = false;
-    replaceSpreadsheetButton.disabled = !spreadsheetUpload;
+    spreadsheetSavePromise = null;
   }
 };
+
+const flushWorkingSpreadsheet = async (): Promise<void> => {
+  if (!isExperimentSpreadsheet) return;
+  if (spreadsheetSavePromise) {
+    await spreadsheetSavePromise;
+  } else if (spreadsheetDirty) {
+    await saveWorkingSpreadsheet();
+  }
+  if (spreadsheetDirty) {
+    throw new Error('The working spreadsheet could not be saved.');
+  }
+};
+
+document.addEventListener('elabftw:spreadsheet-flush', (event) => {
+  const detail = (event as CustomEvent<{resolve: () => void; reject: (error: unknown) => void}>).detail;
+  flushWorkingSpreadsheet().then(detail.resolve, detail.reject);
+});
 
 document.getElementById('spreadsheetSaveAsAttachment')?.addEventListener('click', () => {
   void withSpreadsheetData(async (workbook, revision, documentRevision) => {

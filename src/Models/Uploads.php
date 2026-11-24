@@ -373,6 +373,9 @@ final class Uploads extends AbstractRest
     #[Override]
     public function postAction(Action $action, array $reqBody): int
     {
+        // Reject before touch()/storage work so a locked Experiment records no
+        // attachment mutation at all.
+        $this->Entity->canOrExplode(AccessType::Write);
         $this->Entity->touch();
         $realName = ($action === Action::Replace || $action === Action::Create)
             ? Guard::getNonEmptyStringValueOfRequiredParam('real_name', $reqBody)

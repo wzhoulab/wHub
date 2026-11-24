@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  <div class='hub-title-row'><h1 id='pageTitle'>{{ 'Lab Notebook'|trans }}</h1><button type='button' data-action='toggle-create-modal' data-type='experiments' class='btn btn-primary hub-primary-action'>+ {{ 'New experiment'|trans }}</button></div>
+{% endblock %}
+
+{% block body %}
+  {% include 'experiments-tabs.html' %}
+  <div id='experimentDocument' data-editable='0'></div>
+  {% include 'experiment-document-toolbar.html' with {'showDocumentTitle': true, 'documentReadOnly': true} %}
+
+  <section id='main_section' aria-label='{{ 'Experiment document'|trans }}'>
+    <div class='experiment-doc-body-readonly'>
+      {% if Entity.entityData.body_html is not empty %}
+        <div class='experiment-doc-body-content'>{{ Entity.entityData.body_html|raw }}</div>
+      {% else %}
+        <p class='hub-project-empty'>{{ 'This experiment has no main text.'|trans }}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% include 'spreadsheet-view.html' %}
+
+  <section id='experimentResultsSection' class='experiment-doc-section' aria-labelledby='experimentResultsTitle'>
+    <h3 id='experimentResultsTitle' class='experiment-doc-section-title'>{{ 'Results & Attachments'|trans }}</h3>
+    <p id='experimentAttachmentsEmpty' class='smallgray'>{{ 'No results or attachments yet.'|trans }}</p>
+    {% include 'uploads.html' %}
+    {% include 'experiment-preview-modal.html' %}
+    {% include 'experiment-local-folder-modal.html' %}
+    <div id='experimentLocalRefs' class='experiment-local-refs d-none' data-metadata='{{ Entity.entityData.metadata|default('')|e('html_attr') }}' data-editable='0'></div>
+  </section>
+
+  {% include 'experiment-comments.html' %}
+{% endblock %}

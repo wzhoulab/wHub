@@ -1,14 +1,21 @@
 {% if experimentDocument|default(false) %}
-<section class='experiment-doc-section experiment-doc-section--spreadsheet-view' aria-labelledby='experimentSpreadsheetViewTitle'>
-  <h3 id='experimentSpreadsheetViewTitle' class='experiment-doc-section-title'>{{ 'Spreadsheet'|trans }}</h3>
-  {% if readOnlySpreadsheet.state == 'ready' %}
-    <p class='smallgray'>{{ 'Read-only view of the saved working spreadsheet.'|trans }} {{ 'Blank cells are empty strings; ∅ marks null/no value. Formulas are shown as stored and are not recalculated.'|trans }}</p>
-    <div class='experiment-spreadsheet-view'>
+<section class='experiment-doc-section experiment-doc-section--spreadsheet experiment-doc-section--spreadsheet-view' aria-labelledby='experimentSpreadsheetViewTitle'>
+  <div class='experiment-doc-section-head'>
+    <h3 id='experimentSpreadsheetViewTitle' class='experiment-doc-section-title'>{{ 'Spreadsheet'|trans }}</h3>
+    <span class='experiment-sheet-readonly-badge'>{{ 'Read-only'|trans }}</span>
+  </div>
+  {% if readOnlySpreadsheet.state == 'ready' and readOnlySpreadsheet.sheets|length > 0 %}
+    <p class='smallgray experiment-spreadsheet-legend'>{{ 'Read-only view of the saved working spreadsheet.'|trans }} {{ 'Blank cells are empty strings; ∅ marks null/no value. Formulas are shown as stored and are not recalculated.'|trans }}</p>
+    <div class='experiment-spreadsheet-tabs' role='tablist' aria-label='{{ 'Worksheets'|trans }}'>
       {% for sheet in readOnlySpreadsheet.sheets %}
-        <details class='experiment-spreadsheet-sheet'{% if loop.first %} open{% endif %}>
-          <summary>{{ sheet.name }} <span class='smallgray'>({{ sheet.rows|length }} {{ 'rows'|trans }})</span></summary>
+        <button type='button' class='experiment-spreadsheet-tab{{ loop.first ? ' is-active' }}' role='tab' aria-selected='{{ loop.first ? 'true' : 'false' }}' data-action='experiment-readonly-sheet' data-sheet-index='{{ loop.index0 }}'>{{ sheet.name }}</button>
+      {% endfor %}
+    </div>
+    <div class='experiment-spreadsheet-panels'>
+      {% for sheet in readOnlySpreadsheet.sheets %}
+        <div class='experiment-spreadsheet-panel' role='tabpanel' data-sheet-panel='{{ loop.index0 }}' {% if not loop.first %}hidden{% endif %}>
+          {% if sheet.hasFormulas %}<p class='smallgray experiment-spreadsheet-formula-note'>{{ 'Formula cells show the stored formula; this read-only view does not recalculate them.'|trans }}</p>{% endif %}
           {% if sheet.rows|length > 0 %}
-            {% if sheet.hasFormulas %}<p class='smallgray experiment-spreadsheet-formula-note'>{{ 'Formula cells show the stored formula; this read-only view does not recalculate them.'|trans }}</p>{% endif %}
             <div class='experiment-spreadsheet-scroll'>
               <table class='experiment-spreadsheet-table'>
                 <thead>
@@ -32,15 +39,15 @@
               </table>
             </div>
           {% else %}
-            <p class='smallgray'>{{ 'This sheet is empty.'|trans }}</p>
+            <p class='hub-project-empty'>{{ 'This sheet is empty.'|trans }}</p>
           {% endif %}
-        </details>
+        </div>
       {% endfor %}
     </div>
   {% elseif readOnlySpreadsheet.state == 'invalid' %}
-    <p class='smallgray'>{{ 'The saved spreadsheet data is unavailable.'|trans }}</p>
+    <p class='hub-project-empty'>{{ 'The saved spreadsheet data is unavailable.'|trans }}</p>
   {% else %}
-    <p class='smallgray'>{{ 'No saved spreadsheet.'|trans }}</p>
+    <p class='hub-project-empty'>{{ 'No saved spreadsheet.'|trans }}</p>
   {% endif %}
 </section>
 {% endif %}

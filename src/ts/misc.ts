@@ -872,7 +872,7 @@ export async function saveStringAsFile(filename: string, content: string|Promise
 }
 
 // Shared function to UPDATE ENTITY BODY via save shortcut and/or save button, or autosave
-export async function updateEntityBody(redirect = true, notify = false): Promise<void> {
+export async function updateEntityBody(redirect = true, notify = false, throwOnError = false): Promise<void> {
   const editor = getEditor();
   const entity = getEntity();
 
@@ -897,6 +897,9 @@ export async function updateEntityBody(redirect = true, notify = false): Promise
     localStorage.setItem('date', new Date().toLocaleString());
     if (error.status === 401) {
       location.reload();
+    }
+    if (throwOnError) {
+      throw error;
     }
   });
 }

@@ -60,6 +60,8 @@ final class Experiments extends AbstractConcreteEntity
 
     public EntityType $entityType = EntityType::Experiments;
 
+    private bool $allowLockedAction = false;
+
     private bool $preserveUserGrants = false;
 
     #[Override]
@@ -237,12 +239,33 @@ final class Experiments extends AbstractConcreteEntity
         return $newId;
     }
 
+    /**
+     * Record Lock freezes scientific content, but not comments/favorites or
+     * the authenticated Lock/Unlock action itself.
+     */
+    #[Override]
+    public function canOrExplode(AccessType $rw): void
+    {
+        parent::canOrExplode($rw);
+        if ($rw === AccessType::Write
+            && !$this->allowLockedAction
+            && (int) ($this->entityData['locked'] ?? 0) === 1
+            && (int) ($this->entityData['state'] ?? State::Normal->value) === State::Normal->value) {
+            throw new ImproperActionException('This Experiment is locked. Unlock it before changing its content.');
+        }
+    }
+
     /** Reject assignment to an archived/foreign Project on edit. */
     #[Override]
     public function update(ContentParamsInterface $params): bool
     {
         if ($params->getTarget() === 'creator_userid') {
             throw new ImproperActionException('Original Creator is immutable.');
+        }
+        if (!$this->allowLockedAction
+            && (int) ($this->entityData['locked'] ?? 0) === 1
+            && (int) ($this->entityData['state'] ?? State::Normal->value) === State::Normal->value) {
+            throw new ImproperActionException('This Experiment is locked. Unlock it before changing its content.');
         }
         $target = $params->getTarget();
         $isOwnerOrAdmin = (int) $this->entityData['userid'] === $this->Users->getUserid() || $this->Users->isAdmin;
@@ -315,7 +338,47 @@ final class Experiments extends AbstractConcreteEntity
         if (!$isOwnerOrAdmin && in_array($action, $adminOnlyActions, true)) {
             throw new ForbiddenException('Only the Experiment Owner or an Admin can perform this administrative action.');
         }
+        if (in_array($action, array(Action::Lock, Action::ForceLock, Action::ForceUnlock), true)) {
+            // A locked record reports write=false to everyone except the
+            // locker/admin. The explicit owner/locker/admin checks in
+            // checkToggleLockPermissions() authorize this one operation.
+            $previousBypass = $this->bypassWritePermission;
+            $this->allowLockedAction = true;
+            $this->bypassWritePermission = true;
+            try {
+                return parent::patch($action, $params);
+            } finally {
+                $this->allowLockedAction = false;
+                $this->bypassWritePermission = $previousBypass;
+            }
+        }
         return parent::patch($action, $params);
+    }
+
+    /** The Owner, an Admin or the user who applied the lock may unlock. */
+    #[Override]
+    protected function checkToggleLockPermissions(): void
+    {
+        $this->getPermissions();
+        if ($this->Users->isAdmin) {
+            return;
+        }
+        $isOwner = (int) $this->entityData['userid'] === $this->Users->userid;
+        $isLocker = (int) ($this->entityData['lockedby'] ?? 0) === $this->Users->userid;
+        if (!$isOwner && !$isLocker) {
+            throw new ImproperActionException(_("You don't have the rights to lock/unlock this."));
+        }
+    }
+
+    #[Override]
+    protected function checkUnlockPermissions(): void
+    {
+        if ($this->Users->isAdmin
+            || (int) $this->entityData['userid'] === $this->Users->userid
+            || (int) ($this->entityData['lockedby'] ?? 0) === $this->Users->userid) {
+            return;
+        }
+        parent::checkUnlockPermissions();
     }
 
     /** Redact a private Project association from a shared Experiment. */

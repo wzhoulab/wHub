@@ -307,13 +307,16 @@ abstract class AbstractEntityController implements ControllerInterface
         if ($this->Entity->entityType === EntityType::Templates) {
             return $this->methodOverview();
         }
-        // Stage 4B: the Experiment document is a single editable page for its
-        // owner; authorized readers keep the read-only rendering.
+        // Stage 4B/4K: Normal Experiments always use the unified document.
+        // Authorized writers get the active editor; locked and other
+        // authorized read-only users get the same layout without controls.
         if ($this->Entity->entityType === EntityType::Experiments
-            && !$this->Entity->isReadOnly
             && (int) $this->Entity->entityData['state'] === \Elabftw\Enums\State::Normal->value) {
             $this->recordViewActivity();
-            return $this->edit();
+            if (!$this->Entity->isReadOnly) {
+                return $this->edit();
+            }
+            return $this->experimentReadOnly();
         }
         $this->recordViewActivity();
         $RequestActions = new RequestActions($this->App->Users, $this->Entity);
@@ -348,6 +351,34 @@ abstract class AbstractEntityController implements ControllerInterface
         $Response = new Response();
         $Response->prepare($this->App->Request);
         $Response->setContent($this->App->render('view.html', $renderArr));
+
+        return $Response;
+    }
+
+    /** Unified Experiment document for locked or other authorized read-only readers. */
+    private function experimentReadOnly(): Response
+    {
+        $renderArr = array(
+            'Entity' => $this->Entity,
+            'pageTitle' => $this->getPageTitle(),
+            'mode' => 'view',
+            'hideTitle' => true,
+            'backUrl' => WorkspaceReturnPath::sanitize($this->App->Request->query->getString('return')),
+            'experimentDocument' => true,
+            'documentReadOnly' => true,
+            'showDocumentTitle' => true,
+            'readOnlySpreadsheet' => $this->getReadOnlySpreadsheet(),
+            'canShareExperiment' => false,
+            'currentProject' => $this->getCurrentProject(),
+            'usersArr' => $this->App->Users->readAllActiveFromTeam(),
+            'teamTagsArr' => array(),
+            'visibilityArr' => $this->visibilityArr,
+            'requestableActionArr' => $this->requestableActionArr,
+        );
+
+        $Response = new Response();
+        $Response->prepare($this->App->Request);
+        $Response->setContent($this->App->render('experiment-readonly.html', $renderArr));
 
         return $Response;
     }

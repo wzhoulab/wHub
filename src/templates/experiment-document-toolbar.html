@@ -1,7 +1,10 @@
 {# Stage 4B unified Experiment document controls. Requires Entity and usersArr. #}
 {% set documentReadOnly = documentReadOnly|default(false) %}
-{% set canAdminister = not documentReadOnly and (Entity.entityData.userid == App.Users.userid or App.Users.isAdmin) %}
-{% set canShareExperiment = canShareExperiment|default(canAdminister) %}
+{% set isOwner = Entity.entityData.userid == App.Users.userid %}
+{% set canManageRecord = isOwner or App.Users.isAdmin %}
+{% set isLocked = Entity.entityData.locked == 1 %}
+{% set canUnlockRecord = isLocked and canManageRecord %}
+{% set canShareExperiment = canShareExperiment|default(canManageRecord and not documentReadOnly) %}
 <div id='experimentDocumentToolbar' class='experiment-doc-toolbar'>
   <div class='experiment-doc-title-row'>
     <a class='experiment-doc-back' href='{{ backUrl|default('experiments.php') }}' aria-label='{{ 'Back to Experiments'|trans }}'>
@@ -10,14 +13,20 @@
     </a>
     {% if showDocumentTitle|default(false) %}
       <!-- [html-validate-disable-block prefer-native-element: suppress error from malle] -->
-      <h1 class='experiment-doc-title'><span id='documentTitle' class='breakable malleable-title malleable rounded py-1' data-target='title' data-endpoint='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>{{ Entity.entityData.title }}</span><span class='experiment-doc-id'>#{{ Entity.id }}</span></h1>
+      <h1 class='experiment-doc-title'><span id='documentTitle' class='breakable{{ not documentReadOnly ? ' malleable-title malleable' }} rounded py-1' data-target='title' data-endpoint='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>{{ Entity.entityData.title }}</span><span class='experiment-doc-id'>#{{ Entity.id }}</span></h1>
     {% else %}
       <span class='experiment-doc-id'>#{{ Entity.id }}</span>
     {% endif %}
     <div class='experiment-doc-actions'>
-      {% if not Entity.isReadOnly and not documentReadOnly %}
+      {% if not documentReadOnly %}
         <span id='documentSaveState' class='experiment-doc-save-state' role='status' aria-live='polite' data-state='saved' data-saving='{{ 'Saving'|trans }}' data-saved='{{ 'Saved'|trans }}' data-failed='{{ 'Unsaved'|trans }}'><span class='experiment-doc-save-indicator' aria-hidden='true'></span><span class='experiment-doc-save-label'>{{ 'Saved'|trans }}</span></span>
         <button type='button' id='documentRetry' class='btn btn-sm btn-danger-ghost' hidden>{{ 'Retry'|trans }}</button>
+      {% elseif isLocked %}
+        {% set lockedByName = Entity.entityData.lockedby ? Entity.entityData.lockedby|userid2fullname : 'Unknown'|trans %}
+        {% set lockedAt = Entity.entityData.locked_at ? Entity.entityData.locked_at|date('Y-m-d H:i') : '—' %}
+        <span class='experiment-doc-lock-status' tabindex='0' role='status' aria-label='{{ 'Locked by %s on %s'|trans|format(lockedByName, lockedAt) }}' data-tooltip='{{ 'Locked by %s on %s'|trans|format(lockedByName, lockedAt) }}'><svg aria-hidden='true' focusable='false'><use href='#hub-icon-lock'></use></svg>{{ 'Locked'|trans }}</span>
+      {% else %}
+        <span class='experiment-doc-readonly-status'>{{ 'Read-only'|trans }}</span>
       {% endif %}
       {% set isFavorite = Entity.entityData.is_pinned|default(false) %}
       <button type='button' class='experiment-doc-favorite{{ isFavorite ? ' is-active' }}' data-action='toggle-experiment-favorite' data-id='{{ Entity.id }}' data-pinned='{{ isFavorite ? '1' : '0' }}' aria-pressed='{{ isFavorite ? 'true' : 'false' }}' aria-label='{{ isFavorite ? 'Remove from favorites'|trans : 'Add to favorites'|trans }}' data-add-label='{{ 'Add to favorites'|trans }}' data-remove-label='{{ 'Remove from favorites'|trans }}'>
@@ -29,18 +38,32 @@
           <svg class='experiment-doc-more-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-ellipsis-vertical'></use></svg>
         </button>
         <div class='dropdown-menu dropdown-menu-right experiment-doc-more-menu'>
-          {% if canShareExperiment %}
-            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentShareModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Share'|trans }}</button>
-          {% endif %}
-          <button type='button' class='dropdown-item' data-action='open-experiment-share-pdf' data-url='api/v2/experiments/{{ Entity.id }}?format=eln&amp;share=1&amp;share_pdf=1'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-file-down'></use></svg>{{ 'Export as PDF'|trans }}</button>
-          {% if App.Users.isAdmin and Entity.entityData.state == 1 %}
-            <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='ownerModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-arrow-left-right'></use></svg>{{ 'Transfer ownership'|trans }}</button>
-          {% endif %}
-          {% if canAdminister %}
-            <button type='button' class='dropdown-item' data-action='do-requestable-action' data-target='lock'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-{{ Entity.entityData.locked ? 'lock-open' : 'lock' }}'></use></svg>{{ Entity.entityData.locked ? 'Unlock'|trans : 'Lock'|trans }}</button>
-            <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item hover-danger' data-action='open-destructive-dialog' data-kind='experiment' data-id='{{ Entity.id }}' data-title='{{ Entity.entityData.title|e('html_attr') }}' data-redirect='experiments.php'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
+          {% if isLocked %}
+            <button type='button' class='dropdown-item' data-action='open-experiment-share-pdf' data-url='api/v2/experiments/{{ Entity.id }}?format=eln&amp;share=1&amp;share_pdf=1'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-file-down'></use></svg>{{ 'Export as PDF'|trans }}</button>
+            {% if canUnlockRecord %}
+              <div class='dropdown-divider'></div>
+              <button type='button' class='dropdown-item' data-action='unlock-experiment-document'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-lock-open'></use></svg>{{ 'Unlock'|trans }}</button>
+            {% endif %}
+          {% else %}
+            {% if canShareExperiment %}
+              <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentShareModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Share'|trans }}</button>
+            {% endif %}
+            <button type='button' class='dropdown-item' data-action='open-experiment-share-pdf' data-url='api/v2/experiments/{{ Entity.id }}?format=eln&amp;share=1&amp;share_pdf=1'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-file-down'></use></svg>{{ 'Export as PDF'|trans }}</button>
+            {% set hasTransfer = App.Users.isAdmin and Entity.entityData.state == 1 %}
+            {% set hasLock = canManageRecord %}
+            {% if hasTransfer or hasLock %}
+              <div class='dropdown-divider'></div>
+            {% endif %}
+            {% if hasTransfer %}
+              <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='ownerModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-arrow-left-right'></use></svg>{{ 'Transfer ownership'|trans }}</button>
+            {% endif %}
+            {% if hasLock %}
+              <button type='button' class='dropdown-item' data-action='{{ documentReadOnly ? 'do-requestable-action' : 'lock-experiment-document' }}' data-target='lock'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-lock'></use></svg>{{ 'Lock'|trans }}</button>
+            {% endif %}
+            {% if canManageRecord %}
+              <div class='dropdown-divider'></div>
+              <button type='button' class='dropdown-item hover-danger' data-action='open-destructive-dialog' data-kind='experiment' data-id='{{ Entity.id }}' data-title='{{ Entity.entityData.title|e('html_attr') }}' data-redirect='experiments.php'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
+            {% endif %}
           {% endif %}
         </div>
       </div>
@@ -48,36 +71,55 @@
   </div>
   <div class='experiment-doc-meta-row'>
     {% if showDocumentTitle|default(false) %}
-      <div class='experiment-doc-filter'>
-        <label for='experimentProject'>{{ 'Project'|trans }}</label>
-        {% if Entity.entityData.userid == App.Users.userid or App.Users.isAdmin %}
-          <select id='experimentProject' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='project_id'>
-            <option value=''>{{ 'No project'|trans }}</option>
-            {% for project in App.projectsArr %}<option value='{{ project.id }}' {{ Entity.entityData.project_id == project.id ? 'selected' }}>{{ project.name }}</option>{% endfor %}
-            {% if currentProject and currentProject.state == 2 %}<option value='{{ currentProject.id }}' selected>{{ currentProject.name }} ({{ 'Archived'|trans }})</option>{% endif %}
+      {% if documentReadOnly %}
+        <div class='experiment-doc-filter experiment-doc-filter-readonly'>
+          <span class='experiment-doc-filter-label'>{{ 'Project'|trans }}</span>
+          <strong>{{ currentProject ? currentProject.name : 'No project'|trans }}{% if currentProject and currentProject.state == 2 %} ({{ 'Archived'|trans }}){% endif %}</strong>
+        </div>
+        <div class='experiment-doc-filter experiment-doc-filter-readonly'>
+          <span class='experiment-doc-filter-label'>{{ 'Category'|trans }}</span>
+          <strong>{{ Entity.entityData.category_title|default('Uncategorized'|trans) }}</strong>
+        </div>
+        <div class='experiment-doc-filter experiment-doc-filter-readonly'>
+          <span class='experiment-doc-filter-label'>{{ 'Status'|trans }}</span>
+          <strong>{{ Entity.entityData.status_title|default('No status'|trans) }}</strong>
+        </div>
+        <div class='experiment-doc-filter experiment-doc-filter-readonly'>
+          <span class='experiment-doc-filter-label'>{{ 'Started on'|trans }}</span>
+          <strong>{{ Entity.entityData.date|date('Y-m-d') }}</strong>
+        </div>
+      {% else %}
+        <div class='experiment-doc-filter'>
+          <label for='experimentProject'>{{ 'Project'|trans }}</label>
+          {% if isOwner or App.Users.isAdmin %}
+            <select id='experimentProject' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='project_id'>
+              <option value=''>{{ 'No project'|trans }}</option>
+              {% for project in App.projectsArr %}<option value='{{ project.id }}' {{ Entity.entityData.project_id == project.id ? 'selected' }}>{{ project.name }}</option>{% endfor %}
+              {% if currentProject and currentProject.state == 2 %}<option value='{{ currentProject.id }}' selected>{{ currentProject.name }} ({{ 'Archived'|trans }})</option>{% endif %}
+            </select>
+          {% else %}
+            <strong>{{ currentProject.name|default('—') }}</strong>
+          {% endif %}
+        </div>
+        <div class='experiment-doc-filter'>
+          <label for='experimentCategory'>{{ 'Category'|trans }}</label>
+          <select id='experimentCategory' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='category'>
+            <option value=''>{{ 'Uncategorized'|trans }}</option>
+            {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
           </select>
-        {% else %}
-          <strong>{{ currentProject.name|default('—') }}</strong>
-        {% endif %}
-      </div>
-      <div class='experiment-doc-filter'>
-        <label for='experimentCategory'>{{ 'Category'|trans }}</label>
-        <select id='experimentCategory' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='category'>
-          <option value=''>{{ 'Uncategorized'|trans }}</option>
-          {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
-        </select>
-      </div>
-      <div class='experiment-doc-filter'>
-        <label for='experimentStatus'>{{ 'Status'|trans }}</label>
-        <select id='experimentStatus' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='status'>
-          <option value=''>{{ 'No status'|trans }}</option>
-          {% for status in statusArr|filter(s => s.is_current_team == 1) %}<option value='{{ status.id }}' {{ Entity.entityData.status == status.id ? 'selected' }}>{{ status.title }}</option>{% endfor %}
-        </select>
-      </div>
-      <div class='experiment-doc-filter'>
-        <label for='date_input'>{{ 'Started on'|trans }}</label>
-        <input id='date_input' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='date' type='date' value='{{ Entity.entityData.date|date('Y-m-d') }}' />
-      </div>
+        </div>
+        <div class='experiment-doc-filter'>
+          <label for='experimentStatus'>{{ 'Status'|trans }}</label>
+          <select id='experimentStatus' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='status'>
+            <option value=''>{{ 'No status'|trans }}</option>
+            {% for status in statusArr|filter(s => s.is_current_team == 1) %}<option value='{{ status.id }}' {{ Entity.entityData.status == status.id ? 'selected' }}>{{ status.title }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class='experiment-doc-filter'>
+          <label for='date_input'>{{ 'Started on'|trans }}</label>
+          <input id='date_input' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='date' type='date' value='{{ Entity.entityData.date|date('Y-m-d') }}' />
+        </div>
+      {% endif %}
     {% endif %}
   </div>
 </div>

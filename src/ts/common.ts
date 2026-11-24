@@ -1460,6 +1460,20 @@ on('toggle-pin', (el: HTMLElement) => {
   });
 });
 
+on('experiment-readonly-sheet', (el: HTMLElement) => {
+  const section = el.closest<HTMLElement>('.experiment-doc-section--spreadsheet-view');
+  if (!section) return;
+  const index = el.dataset.sheetIndex ?? '0';
+  section.querySelectorAll<HTMLElement>('.experiment-spreadsheet-tab').forEach((tab) => {
+    const active = tab.dataset.sheetIndex === index;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  section.querySelectorAll<HTMLElement>('[data-sheet-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.sheetPanel !== index;
+  });
+});
+
 on('toggle-experiment-favorite', (el: HTMLElement) => {
   const id = entity.id ?? parseInt(el.dataset.id ?? '', 10);
   if (isNaN(id)) return;
@@ -2608,6 +2622,75 @@ function bindMoreFiltersOutsideClick(): void {
   });
 }
 
+on('open-experiment-share-pdf', async (el: HTMLElement): Promise<void> => {
+  // Open the tab synchronously from the click, then deliver the PDF as a local
+  // Blob URL so download managers (IDM) never intercept the API request.
+  const viewer = window.open('', '_blank');
+  if (!viewer || viewer === window) return;
+  viewer.document.write('<p style="font-family:sans-serif;padding:2rem">Opening PDF…</p>');
+  viewer.document.close();
+  try {
+    const response = await fetch(el.dataset.url ?? '', { credentials: 'same-origin' });
+    if (!response.ok) throw new Error(`PDF request failed (${response.status}).`);
+    const payload = await response.json() as { content?: string };
+    if (!payload.content) throw new Error('PDF response was empty.');
+    const binary = atob(payload.content);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const pdfUrl = URL.createObjectURL(blob);
+    viewer.location.href = pdfUrl;
+    // Attach after the blank tab has navigated to the PDF, otherwise the
+    // blank document's own pagehide would revoke the URL too early.
+    window.setTimeout(() => {
+      try {
+        viewer.addEventListener('pagehide', () => URL.revokeObjectURL(pdfUrl), { once: true });
+      } catch {
+        // The tab was already closed; the browser can reclaim the blob.
+      }
+    }, 1500);
+  } catch (error) {
+    viewer.document.body.textContent = error instanceof Error ? error.message : 'Could not open PDF.';
+  }
+});
+
+on('edit-experiment-comment', async (el: HTMLElement): Promise<void> => {
+  const next = window.prompt('Edit comment', el.dataset.comment ?? '');
+  if (next !== null && next.trim() !== '') {
+    await ApiC.patch(`${entity.type}/${entity.id}/${Model.Comment}/${el.dataset.id}`, { comment: next });
+    window.location.reload();
+  }
+});
+
+on('unlock-experiment-document', async (el: HTMLButtonElement): Promise<void> => {
+  if (el.hasAttribute('disabled')) return;
+  el.setAttribute('disabled', 'disabled');
+  try {
+    await ApiC.patch(`experiments/${entity.id}`, {action: Action.Lock, notifOnSaved: 0});
+    window.location.href = `?mode=view&id=${entity.id}`;
+  } catch (error) {
+    el.removeAttribute('disabled');
+    notify.error(error instanceof Error ? error.message : 'Could not unlock the Experiment.');
+  }
+});
+
+on('destroy-experiment-comment', async (el: HTMLElement): Promise<void> => {
+  if (!window.confirm(i18next.t('generic-delete-warning'))) return;
+  const comment = el.closest<HTMLElement>('.method-comment');
+  if (!comment) return;
+  await ApiC.delete(`${entity.type}/${entity.id}/${Model.Comment}/${el.dataset.id}`);
+  comment.remove();
+  const commentsDiv = document.getElementById('commentsDiv');
+  if (commentsDiv && !commentsDiv.querySelector('.method-comment')) {
+    const empty = document.createElement('p');
+    empty.className = 'hub-project-empty';
+    empty.textContent = i18next.t('No comments in this discussion yet.');
+    commentsDiv.querySelector('.method-comment-compose')?.before(empty);
+  }
+});
+
+
+
 /**
  * Stage 4B unified Experiment document save state and individual sharing.
  */
@@ -2715,61 +2798,55 @@ function setupExperimentDocument(): void {
     }
   });
 
-  on('open-experiment-share-pdf', async (el: HTMLElement): Promise<void> => {
-    // Open the tab synchronously from the click, then deliver the PDF as a local
-    // Blob URL so download managers (IDM) never intercept the API request.
-    const viewer = window.open('', '_blank');
-    if (!viewer || viewer === window) return;
-    viewer.document.write('<p style="font-family:sans-serif;padding:2rem">Opening PDF…</p>');
-    viewer.document.close();
+
+
+
+
+  let lockBusy = false;
+  const flushSpreadsheet = (): Promise<void> => {
+    if (!document.getElementById('spreadsheetSaveState')) return Promise.resolve();
+    return new Promise<void>((resolve, reject) => {
+      document.dispatchEvent(new CustomEvent('elabftw:spreadsheet-flush', {
+        detail: { resolve, reject },
+      }));
+    });
+  };
+
+  on('lock-experiment-document', async (el: HTMLElement): Promise<void> => {
+    if (lockBusy || failedRetries.length > 0) {
+      if (failedRetries.length > 0) notify.error('Retry the unsaved changes before locking.');
+      return;
+    }
+    lockBusy = true;
+    const original = el.innerHTML;
+    el.setAttribute('disabled', 'disabled');
+    el.textContent = 'Locking...';
     try {
-      const response = await fetch(el.dataset.url ?? '', { credentials: 'same-origin' });
-      if (!response.ok) throw new Error(`PDF request failed (${response.status}).`);
-      const payload = await response.json() as { content?: string };
-      if (!payload.content) throw new Error('PDF response was empty.');
-      const binary = atob(payload.content);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-      const blob = new Blob([bytes], { type: 'application/pdf' });
-      const pdfUrl = URL.createObjectURL(blob);
-      viewer.location.href = pdfUrl;
-      // Attach after the blank tab has navigated to the PDF, otherwise the
-      // blank document's own pagehide would revoke the URL too early.
-      window.setTimeout(() => {
-        try {
-          viewer.addEventListener('pagehide', () => URL.revokeObjectURL(pdfUrl), { once: true });
-        } catch {
-          // The tab was already closed; the browser can reclaim the blob.
-        }
-      }, 1500);
+      // Let an active inline title/metadata editor commit on blur first, then
+      // await the actual queued PATCHes rather than using a timeout.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      await new Promise(resolve => window.setTimeout(resolve, 0));
+      await ApiC.flushWrites();
+      const editorDirty = (window as unknown as {tinymce?: {activeEditor?: {isDirty?: () => boolean}}}).tinymce?.activeEditor?.isDirty?.() === true;
+      if (editorDirty || dirtyFields.has('body')) {
+        await updateEntityBody(false, false, true);
+      }
+      await ApiC.flushWrites();
+      await flushSpreadsheet();
+      await ApiC.flushWrites();
+      if (failedRetries.length > 0 || dirtyFields.size > 0) {
+        throw new Error('Some changes could not be saved. Retry before locking.');
+      }
+      await ApiC.patch(`experiments/${entity.id}`, {action: Action.Lock, notifOnSaved: 0});
+      window.location.href = `?mode=view&id=${entity.id}`;
     } catch (error) {
-      viewer.document.body.textContent = error instanceof Error ? error.message : 'Could not open PDF.';
+      el.innerHTML = original;
+      el.removeAttribute('disabled');
+      notify.error(error instanceof Error ? error.message : 'Could not lock the Experiment.');
+    } finally {
+      lockBusy = false;
     }
   });
-
-  on('edit-experiment-comment', async (el: HTMLElement): Promise<void> => {
-    const next = window.prompt('Edit comment', el.dataset.comment ?? '');
-    if (next !== null && next.trim() !== '') {
-      await ApiC.patch(`${entity.type}/${entity.id}/${Model.Comment}/${el.dataset.id}`, { comment: next });
-      window.location.reload();
-    }
-  });
-
-  on('destroy-experiment-comment', async (el: HTMLElement): Promise<void> => {
-    if (!window.confirm(i18next.t('generic-delete-warning'))) return;
-    const comment = el.closest<HTMLElement>('.method-comment');
-    if (!comment) return;
-    await ApiC.delete(`${entity.type}/${entity.id}/${Model.Comment}/${el.dataset.id}`);
-    comment.remove();
-    const commentsDiv = document.getElementById('commentsDiv');
-    if (commentsDiv && !commentsDiv.querySelector('.method-comment')) {
-      const empty = document.createElement('p');
-      empty.className = 'hub-project-empty';
-      empty.textContent = i18next.t('No comments in this discussion yet.');
-      commentsDiv.querySelector('.method-comment-compose')?.before(empty);
-    }
-  });
-
   on('save-experiment-share', async (el: HTMLElement, event: Event): Promise<void> => {
     event.preventDefault();
     const form = el.closest('form') as HTMLFormElement;

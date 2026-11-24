@@ -56,6 +56,20 @@ class ExperimentsTest extends \PHPUnit\Framework\TestCase
         $this->Experiments = $this->getFreshExperimentWithGivenUser($this->Users);
     }
 
+    public function testLockRejectsContentMutationAndOwnerCanUnlock(): void
+    {
+        $this->Experiments->lock();
+        try {
+            $this->Experiments->update(new EntityParams('body', '<p>locked mutation</p>'));
+            $this->fail('Locked Experiment accepted a body mutation.');
+        } catch (ImproperActionException) {
+            // expected
+        } finally {
+            $this->Experiments->patch(Action::Lock, array());
+        }
+        $this->assertSame(0, $this->Experiments->readOne()['locked']);
+    }
+
     public function testCreateAndDestroy(): void
     {
         $new = $this->Experiments->create();

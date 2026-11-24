@@ -74,6 +74,11 @@ export class Api {
     return this.send(Method.DELETE, query, params);
   }
 
+  /** Await all Experiment writes currently queued by this page. */
+  async flushWrites(): Promise<void> {
+    await Promise.all([...this.writeQueues.values()]);
+  }
+
   // private method: use patch/post/delete instead
   private async send(method: Method, query: string, params: ApiParams = {}): Promise<Response> {
     const isFormData = params instanceof FormData;

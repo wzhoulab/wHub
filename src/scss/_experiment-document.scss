@@ -1676,3 +1676,233 @@ body:has(#experimentDocument) #entityToolbar {
 .experiment-doc-more-menu .dropdown-item.hover-danger:hover {
   color: var(--hub-notification-dot);
 }
+
+/* Stage 4K unified Experiment document: locked/read-only states. */
+.experiment-doc-lock-status {
+  align-items: center;
+  background: #eff2fa;
+  border: 1px solid var(--hub-flyout-border);
+  border-radius: 999px;
+  color: var(--hub-sidebar-bg);
+  cursor: help;
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 600;
+  gap: 0.3rem;
+  padding: 0.22rem 0.55rem;
+  position: relative;
+  white-space: nowrap;
+
+  svg {
+    height: 13px;
+    width: 13px;
+  }
+
+  &::after {
+    background: #1e1e1e;
+    border: 1px solid rgb(255 255 255 / 16%);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+    color: var(--chrome-fg);
+    content: attr(data-tooltip);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.35;
+    opacity: 0;
+    padding: 6px 10px;
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    transition: opacity 120ms ease;
+    white-space: nowrap;
+    z-index: 1200;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hub-sidebar-bg);
+    outline-offset: 2px;
+  }
+}
+
+.experiment-doc-readonly-status {
+  color: var(--medium);
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.experiment-doc-filter-readonly {
+  align-items: center;
+  display: grid;
+  gap: 0.25rem;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.experiment-doc-filter-label {
+  color: var(--medium);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.experiment-doc-filter-readonly strong {
+  align-items: center;
+  color: var(--mediumstrong);
+  display: flex;
+  font-size: 0.86rem;
+  font-weight: 500;
+  min-height: 32px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.experiment-doc-body-readonly {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+  max-height: clamp(360px, 62vh, 760px);
+  min-height: 240px;
+  overflow: auto;
+  padding: 1.15rem 1.25rem;
+}
+
+.experiment-doc-body-content {
+  color: var(--mediumstrong);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--mediumstrong);
+    line-height: 1.35;
+  }
+
+  img {
+    height: auto;
+    max-width: 100%;
+  }
+
+  table {
+    border-collapse: collapse;
+    max-width: 100%;
+    width: auto;
+  }
+
+  th,
+  td {
+    border: 1px solid var(--firstlevel);
+    padding: 0.35rem 0.5rem;
+  }
+}
+
+.experiment-sheet-readonly-badge {
+  background: var(--lightest);
+  border: 1px solid var(--firstlevel);
+  border-radius: 999px;
+  color: var(--medium);
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 0.16rem 0.5rem;
+}
+
+.experiment-spreadsheet-legend {
+  margin: 0.1rem 0 0.7rem;
+}
+
+.experiment-spreadsheet-tabs {
+  border-bottom: 1px solid var(--firstlevel);
+  display: flex;
+  gap: 0.2rem;
+  overflow-x: auto;
+  padding: 0 0.2rem;
+}
+
+.experiment-spreadsheet-tab {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--medium);
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  font-weight: 500;
+  margin-bottom: -1px;
+  padding: 0.5rem 0.75rem;
+
+  &:hover {
+    background: var(--superlight);
+    color: var(--mediumstrong);
+  }
+
+  &.is-active {
+    border-bottom-color: var(--hub-sidebar-bg);
+    color: var(--hub-sidebar-bg);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hub-sidebar-bg);
+    outline-offset: -2px;
+  }
+}
+
+.experiment-spreadsheet-panel {
+  padding-top: 0.5rem;
+}
+
+.experiment-spreadsheet-panel .experiment-spreadsheet-scroll {
+  max-height: 460px;
+}
+
+.experiment-doc-section--spreadsheet-view .experiment-spreadsheet-table {
+  font-size: 0.82rem;
+}
+
+.experiment-doc-section--spreadsheet-view .experiment-spreadsheet-table th,
+.experiment-doc-section--spreadsheet-view .experiment-spreadsheet-table td {
+  min-width: 5.5rem;
+  padding: 0.3rem 0.5rem;
+}
+
+.experiment-spreadsheet-table thead th {
+  background: var(--lightest);
+  top: 0;
+}
+
+.experiment-spreadsheet-table tbody th {
+  background: var(--lightest);
+}
+
+@media (max-width: 575.98px) {
+  .experiment-doc-body-readonly {
+    max-height: 58vh;
+    padding: 0.9rem;
+  }
+
+  .experiment-doc-lock-status::after {
+    max-width: 240px;
+    white-space: normal;
+  }
+}
+
+.dark-mode .experiment-doc-lock-status {
+  background: var(--hub-flyout-unread-bg);
+  color: var(--chrome-fg);
+}
