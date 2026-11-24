@@ -8,7 +8,6 @@ import { ApiC } from './api';
 import { getEditor } from './Editor.class';
 import { on } from './handlers';
 import { Action } from './interfaces';
-import i18next from './i18n';
 import { showModal, showModalAndFocusFirstInput } from './common';
 
 const root = document.getElementById('methodDetail');
@@ -124,11 +123,6 @@ if (root) {
   on('toggle-method-lock', async () => {
     await ApiC.patch(`experiments_templates/${methodId}`, { action: Action.Lock });
     window.location.reload();
-  });
-  on('delete-method', async (el: HTMLElement) => {
-    if (!window.confirm(i18next.t('generic-delete-warning'))) return;
-    await ApiC.delete(`experiments_templates/${methodId}`);
-    window.location.href = `templates.php?scope=${encodeURIComponent(el.dataset.scope ?? 'team')}`;
   });
   on('copy-method', async (el: HTMLElement) => {
     if (el.hasAttribute('disabled')) return;

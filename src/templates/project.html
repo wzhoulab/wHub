@@ -56,10 +56,10 @@
                 {% endif %}
                 {% if canDeleteProject %}
                   <div class='dropdown-divider'></div>
-                  <button type='button' class='dropdown-item hover-danger' data-action='delete-project' data-id='{{ project.id }}' data-name='{{ project.name|e('html_attr') }}'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
+                  <button type='button' class='dropdown-item hover-danger' data-action='open-destructive-dialog' data-kind='project' data-id='{{ project.id }}' data-title='{{ project.name|e('html_attr') }}' data-count='{{ experimentCount }}' data-redirect='experiments.php?mode=projects'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
                 {% endif %}
                 {% if project.role == 'collaborator' %}
-                  <button type='button' class='dropdown-item hover-danger' data-action='leave-project' data-id='{{ project.id }}'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-log-out'></use></svg>{{ 'Leave Project'|trans }}</button>
+                  <button type='button' class='dropdown-item hover-danger' data-action='open-destructive-dialog' data-kind='leave-project' data-id='{{ project.id }}' data-title='{{ project.name|e('html_attr') }}' data-redirect='experiments.php?mode=projects&amp;scope=shared'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-log-out'></use></svg>{{ 'Leave Project'|trans }}</button>
                 {% endif %}
               {% else %}
                 {% if canManage %}
@@ -67,7 +67,7 @@
                 {% endif %}
                 {% if canDeleteProject %}
                   <div class='dropdown-divider'></div>
-                  <button type='button' class='dropdown-item hover-danger' data-action='delete-project' data-id='{{ project.id }}' data-name='{{ project.name|e('html_attr') }}'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
+                  <button type='button' class='dropdown-item hover-danger' data-action='open-destructive-dialog' data-kind='project' data-id='{{ project.id }}' data-title='{{ project.name|e('html_attr') }}' data-count='{{ experimentCount }}' data-redirect='experiments.php?mode=projects'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
                 {% endif %}
               {% endif %}
             </div>
@@ -285,4 +285,5 @@
     </div>
   </div>
   {% endif %}
+{% include 'destructive-action-modal.html' %}
 {% endblock body %}

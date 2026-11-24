@@ -187,7 +187,10 @@ final class Projects extends AbstractRest
             $normalized = array_intersect_key($normalized, array_flip($allowed));
         }
         $projectId = (int) $project['id'];
-        $this->Db->beginTransaction();
+        $ownsTransaction = !$this->Db->inTransaction();
+        if ($ownsTransaction) {
+            $this->Db->beginTransaction();
+        }
         try {
             if ($normalized === array()) {
                 $req = $this->Db->prepare('DELETE FROM project_members WHERE project_id = :project_id');
@@ -247,6 +250,15 @@ final class Projects extends AbstractRest
         $req->bindParam(':userid', $userId, PDO::PARAM_INT);
         $this->Db->execute($req);
         return true;
+    }
+
+    /** Total associated Experiments, independent of current filters/ACL display. */
+    public function countExperiments(): int
+    {
+        $req = $this->Db->prepare('SELECT COUNT(*) FROM experiments WHERE project_id = :project_id');
+        $req->bindValue(':project_id', (int) ($this->id ?? 0), PDO::PARAM_INT);
+        $this->Db->execute($req);
+        return (int) $req->fetchColumn();
     }
 
     public function hasMembers(int $projectId): bool
@@ -508,15 +520,37 @@ final class Projects extends AbstractRest
         if (!$this->isAdminOfProjectTeam($project)) {
             throw new ForbiddenException('Only a Sysadmin or an Admin of the Project team can delete a Project.');
         }
-        $count = $this->Db->prepare('SELECT COUNT(*) FROM experiments WHERE project_id = :project_id');
-        $count->bindValue(':project_id', (int) $project['id'], PDO::PARAM_INT);
-        $this->Db->execute($count);
-        if ((int) $count->fetchColumn() > 0) {
-            throw new ImproperActionException('Move or remove all Experiments from this Project before deleting it.');
+        $projectId = (int) $project['id'];
+        $ownsTransaction = !$this->Db->inTransaction();
+        if ($ownsTransaction) {
+            $this->Db->beginTransaction();
         }
-        $req = $this->Db->prepare('DELETE FROM projects WHERE id = :id');
-        $req->bindValue(':id', (int) $project['id'], PDO::PARAM_INT);
-        return $this->Db->execute($req);
+        try {
+            // Lock the Project row so concurrent FK associations wait. Then
+            // detach Experiments (never delete or mutate them) and remove the
+            // Project in one transaction.
+            $lock = $this->Db->prepare('SELECT id FROM projects WHERE id = :id FOR UPDATE');
+            $lock->bindValue(':id', $projectId, PDO::PARAM_INT);
+            $this->Db->execute($lock);
+            if ($lock->fetchColumn() === false) {
+                throw new ResourceNotFoundException();
+            }
+            $detach = $this->Db->prepare('UPDATE experiments SET project_id = NULL, project_shared = 0 WHERE project_id = :project_id');
+            $detach->bindValue(':project_id', $projectId, PDO::PARAM_INT);
+            $this->Db->execute($detach);
+            $req = $this->Db->prepare('DELETE FROM projects WHERE id = :id');
+            $req->bindValue(':id', $projectId, PDO::PARAM_INT);
+            $this->Db->execute($req);
+            if ($ownsTransaction) {
+                $this->Db->commit();
+            }
+        } catch (Throwable $e) {
+            if ($ownsTransaction) {
+                $this->Db->rollBack();
+            }
+            throw $e;
+        }
+        return true;
     }
 
     private function selectAll(string $membership, ?int $state, int $userid, bool $scoped): array

@@ -36,7 +36,7 @@
             <div class='dropdown-divider'></div>
             <button type='button' class='dropdown-item' data-action='toggle-method-lock'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-{{ Entity.entityData.locked ? 'lock-open' : 'lock' }}'></use></svg>{{ Entity.entityData.locked ? 'Unlock'|trans : 'Lock'|trans }}</button>
             <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item hover-danger' data-action='delete-method' data-scope='{{ scope }}'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
+            <button type='button' class='dropdown-item hover-danger' data-action='open-destructive-dialog' data-kind='method' data-id='{{ Entity.id }}' data-title='{{ Entity.entityData.title|e('html_attr') }}' data-method-kind='{{ isTeamMethod ? 'Lab Method'|trans : 'Personal Method'|trans }}' data-redirect='templates.php?scope={{ scope }}'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
           {% endif %}
         </div>
       </div>
@@ -207,4 +207,5 @@
   </div>
 </div>
 {% endif %}
+{% include 'destructive-action-modal.html' %}
 {% endblock body %}

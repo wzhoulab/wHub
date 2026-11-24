@@ -40,7 +40,7 @@
           {% if canAdminister %}
             <button type='button' class='dropdown-item' data-action='do-requestable-action' data-target='lock'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-{{ Entity.entityData.locked ? 'lock-open' : 'lock' }}'></use></svg>{{ Entity.entityData.locked ? 'Unlock'|trans : 'Lock'|trans }}</button>
             <div class='dropdown-divider'></div>
-            <button type='button' class='dropdown-item hover-danger' data-action='toggle-modal' data-target='deleteSelectedEntitiesModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
+            <button type='button' class='dropdown-item hover-danger' data-action='open-destructive-dialog' data-kind='experiment' data-id='{{ Entity.id }}' data-title='{{ Entity.entityData.title|e('html_attr') }}' data-redirect='experiments.php'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
           {% endif %}
         </div>
       </div>
@@ -81,6 +81,8 @@
     {% endif %}
   </div>
 </div>
+
+{% include 'destructive-action-modal.html' %}
 
 {% if canShareExperiment %}
   <div class='modal fade' id='experimentShareModal' tabindex='-1' role='dialog' aria-labelledby='experimentShareModalLabel'>

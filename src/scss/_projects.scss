@@ -1004,3 +1004,176 @@
     width: 100%;
   }
 }
+
+/* Shared wHub destructive action dialog (Project / Experiment / Method / Leave). */
+.wzhub-destructive-modal {
+  .modal-dialog {
+    max-width: 500px;
+    width: calc(100% - 2rem);
+  }
+
+  .modal-content {
+    border: 0;
+    border-radius: 10px;
+    box-shadow: 0 20px 60px rgb(12 24 53 / 30%);
+    overflow: hidden;
+  }
+
+  .modal-header {
+    border-bottom: 1px solid var(--firstlevel);
+    padding: 1rem 1.25rem;
+  }
+
+  .modal-title {
+    align-items: center;
+    color: var(--mediumstrong);
+    display: flex;
+    font-size: 1.05rem;
+    font-weight: 600;
+    gap: 0.55rem;
+    line-height: 1.3;
+    margin: 0;
+    min-width: 0;
+  }
+
+  .wzhub-destructive-icon {
+    color: var(--hub-notification-dot);
+    flex: 0 0 20px;
+    height: 20px;
+    width: 20px;
+  }
+
+  .modal-body {
+    color: var(--mediumstrong);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    padding: 1rem 1.25rem;
+  }
+
+  .wzhub-destructive-question {
+    margin: 0 0 0.65rem;
+  }
+
+  .wzhub-destructive-record-title {
+    background: var(--firstlevel);
+    border-radius: 6px;
+    color: var(--mediumstrong);
+    font-weight: 600;
+    margin: 0 0 0.8rem;
+    overflow-wrap: anywhere;
+    padding: 0.65rem 0.8rem;
+    white-space: pre-wrap;
+  }
+
+  .wzhub-destructive-copy p {
+    margin: 0.45rem 0;
+  }
+
+  .wzhub-destructive-copy p:last-child {
+    margin-bottom: 0;
+  }
+
+  .wzhub-destructive-confirm {
+    border-top: 1px solid var(--firstlevel);
+    margin-top: 0.9rem;
+    padding-top: 0.85rem;
+
+    label {
+      color: var(--mediumstrong);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+    }
+
+    input {
+      background: var(--white);
+      border-color: var(--firstlevel);
+      color: var(--mediumstrong);
+      font-size: 0.875rem;
+    }
+  }
+
+  .wzhub-destructive-hint,
+  .wzhub-destructive-match,
+  .wzhub-destructive-error {
+    font-size: 0.78rem;
+    margin: 0.35rem 0 0;
+  }
+
+  .wzhub-destructive-hint {
+    color: var(--medium);
+  }
+
+  .wzhub-destructive-match {
+    align-items: center;
+    color: var(--green);
+    display: flex;
+    gap: 0.25rem;
+
+    svg {
+      color: currentColor;
+      height: 14px;
+      width: 14px;
+    }
+  }
+
+  .wzhub-destructive-error {
+    color: var(--dangerred);
+    font-weight: 500;
+  }
+
+  .modal-footer {
+    border-top: 1px solid var(--firstlevel);
+    gap: 0.5rem;
+    justify-content: flex-end;
+    padding: 0.85rem 1.25rem;
+  }
+
+  .wzhub-destructive-cancel {
+    background: var(--white);
+    border: 1px solid var(--firstlevel);
+    color: var(--mediumstrong);
+    font-weight: 500;
+
+    &:hover {
+      background: var(--firstlevel);
+      color: var(--mediumstrong);
+    }
+
+    &:focus,
+    &:focus-visible {
+      background: var(--white);
+      box-shadow: 0 0 0 2px rgb(61 79 122 / 20%);
+      color: var(--mediumstrong);
+    }
+  }
+
+  .wzhub-destructive-submit {
+    background: var(--hub-notification-dot);
+    border: 1px solid var(--hub-notification-dot);
+    color: var(--white);
+    font-weight: 600;
+    min-width: 88px;
+
+    &:hover,
+    &:focus {
+      background: #c94f3c;
+      border-color: #c94f3c;
+      color: var(--white);
+    }
+
+    &:disabled,
+    &.disabled {
+      background: #9aa0a6;
+      border-color: #9aa0a6;
+      color: var(--white);
+      opacity: 1;
+    }
+  }
+}
+
+@media (max-width: 575.98px) {
+  .wzhub-destructive-modal .modal-body {
+    font-size: 0.84rem;
+  }
+}

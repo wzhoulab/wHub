@@ -166,6 +166,7 @@ final class ProjectsController implements ControllerInterface
             'canManage' => $canManage,
             'canTransfer' => $Projects->canTransferOwnership(),
             'canDeleteProject' => $Projects->canDelete(),
+            'experimentCount' => $Projects->countExperiments(),
             'isFavorite' => (bool) ($project['is_favorite'] ?? false),
             'editMode' => $editMode,
             'experimentsArr' => $experimentsArr,

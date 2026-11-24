@@ -17,6 +17,7 @@ use Elabftw\Enums\Action;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Users\Users;
+use Elabftw\Models\Experiments;
 use Elabftw\Traits\TestsUtilsTrait;
 use PDO;
 
@@ -52,12 +53,20 @@ final class ProjectsTest extends \PHPUnit\Framework\TestCase
         $this->assertNotContains($id, array_column($this->Projects->readFavorites(), 'id'));
     }
 
-    public function testDeleteRequiresAdminAndRejectsNonEmptyProject(): void
+    public function testDeleteRequiresAdminAndDetachesExperiments(): void
     {
         $owner = new Users(2, 1);
         $ownerProjects = new Projects($owner);
-        $id = $ownerProjects->postAction(Action::Create, array('name' => 'Delete permission test'));
+        $id = $ownerProjects->postAction(Action::Create, array('name' => 'Delete nonempty test'));
         $ownerProjects->setId($id);
+        $experiment = new Experiments($owner);
+        $experimentId = $experiment->create(
+            title: 'Preserved through Project delete',
+            body: '<p>SCIENTIFIC-BODY</p>',
+        );
+        $experiment->setId($experimentId);
+        $experiment->patch(Action::Update, array('project_id' => $id));
+        $this->assertSame(1, $ownerProjects->countExperiments());
         $this->assertFalse($ownerProjects->canDelete());
         try {
             $ownerProjects->destroy();
@@ -72,6 +81,13 @@ final class ProjectsTest extends \PHPUnit\Framework\TestCase
         $req->bindValue(':id', $id, PDO::PARAM_INT);
         $this->Db->execute($req);
         $this->assertSame(0, (int) $req->fetchColumn());
+        $req = $this->Db->prepare('SELECT project_id, project_shared, body FROM experiments WHERE id = :id');
+        $req->bindValue(':id', $experimentId, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $preserved = $req->fetch();
+        $this->assertNull($preserved['project_id']);
+        $this->assertSame(0, (int) $preserved['project_shared']);
+        $this->assertSame('<p>SCIENTIFIC-BODY</p>', $preserved['body']);
     }
 
     public function testCurrentOwnerMayTransferAndFormerOwnerCannot(): void

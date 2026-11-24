@@ -1,0 +1,47 @@
+{# Shared wHub destructive-action dialog for Project / Experiment / Method / Leave. #}
+<div class='modal fade wzhub-destructive-modal' id='wzhubDestructiveModal' tabindex='-1' role='dialog' aria-labelledby='wzhubDestructiveTitle' aria-describedby='wzhubDestructiveQuestion'>
+  <div class='modal-dialog modal-dialog-centered' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='wzhubDestructiveTitle'>
+          <svg id='wzhubDestructiveIcon' class='wzhub-destructive-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>
+          <span id='wzhubDestructiveTitleText'></span>
+        </h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+      </div>
+      <div class='modal-body'>
+        <p id='wzhubDestructiveQuestion' class='wzhub-destructive-question'></p>
+        <div id='wzhubDestructiveRecordTitle' class='wzhub-destructive-record-title' dir='auto'></div>
+
+        <div class='wzhub-destructive-copy' data-destructive-kind='project'>
+          <p><strong data-destructive-count>0</strong> <span data-destructive-count-label>{{ 'associated experiments'|trans }}</span></p>
+          <p>{{ 'This action permanently deletes the project.'|trans }}</p>
+          <p data-destructive-preserve>{{ 'All associated experiments will be preserved and become unassigned. Their contents, ownership and attachments will not be affected.'|trans }}</p>
+          <p>{{ 'Project-derived access will be removed. Independent experiment sharing is unchanged.'|trans }}</p>
+        </div>
+        <div class='wzhub-destructive-copy' data-destructive-kind='experiment' hidden>
+          <p>{{ 'This experiment will be moved to the Deleted entries list and can be restored from there.'|trans }}</p>
+        </div>
+        <div class='wzhub-destructive-copy' data-destructive-kind='method' hidden>
+          <p><span data-destructive-method-kind></span> {{ 'will be removed from the normal Methods listing.'|trans }}</p>
+          <p>{{ 'Existing experiments created from this method are not affected.'|trans }}</p>
+        </div>
+        <div class='wzhub-destructive-copy' data-destructive-kind='leave-project' hidden>
+          <p>{{ 'You will lose access granted through project membership. Your own experiments will not be deleted.'|trans }}</p>
+        </div>
+
+        <div id='wzhubDestructiveConfirmGroup' class='wzhub-destructive-confirm'>
+          <label for='wzhubDestructiveConfirmInput'>{{ 'Type the full title to confirm deletion.'|trans }}</label>
+          <input id='wzhubDestructiveConfirmInput' class='form-control' type='text' autocomplete='off' spellcheck='false' placeholder='{{ 'Enter the full title'|trans }}' />
+          <p class='wzhub-destructive-hint'>{{ 'The title must match exactly.'|trans }}</p>
+          <p class='wzhub-destructive-match' id='wzhubDestructiveMatch' hidden><svg aria-hidden='true' focusable='false'><use href='#hub-icon-check'></use></svg>{{ 'Title matches'|trans }}</p>
+        </div>
+        <p id='wzhubDestructiveError' class='wzhub-destructive-error' role='alert' hidden></p>
+      </div>
+      <div class='modal-footer'>
+        <button type='button' id='wzhubDestructiveCancel' class='btn wzhub-destructive-cancel' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' id='wzhubDestructiveConfirm' class='btn wzhub-destructive-submit' data-action='wzhub-destructive-confirm' disabled>{{ 'Delete'|trans }}</button>
+      </div>
+    </div>
+  </div>
+</div>
