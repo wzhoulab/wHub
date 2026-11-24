@@ -2839,9 +2839,9 @@ function setupExperimentDocument(): void {
     lockTransitionActive = true;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const title = document.getElementById('documentTitle');
-    const controls = [...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+    const controls = Array.from(document.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
       '#experimentProject, #experimentCategory, #experimentStatus, #date_input',
-    )];
+    ));
     const bodyArea = document.getElementById('body_area') as HTMLTextAreaElement | null;
     const tiny = (window as unknown as {
       tinymce?: {activeEditor?: {mode?: {get?: () => string; set?: (mode: string) => void}}};
