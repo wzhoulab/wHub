@@ -1142,35 +1142,49 @@
 
     &:hover {
       background: var(--firstlevel);
+      box-shadow: none;
       color: var(--mediumstrong);
     }
 
     &:focus,
     &:focus-visible {
       background: var(--white);
-      box-shadow: 0 0 0 2px rgb(61 79 122 / 20%);
+      box-shadow: none;
       color: var(--mediumstrong);
+      outline: 2px solid rgb(61 79 122 / 30%);
+      outline-offset: 2px;
     }
   }
 
   .wzhub-destructive-submit {
-    background: var(--hub-sidebar-bg);
-    border: 1px solid var(--hub-sidebar-bg);
+    background: var(--hub-notification-dot);
+    border: 1px solid var(--hub-notification-dot);
     color: var(--white);
     font-weight: 600;
     min-width: 88px;
 
-    &:hover,
-    &:focus {
-      background: var(--hub-notification-dot);
-      border-color: var(--hub-notification-dot);
+    &:hover {
+      background: #cb6954;
+      border-color: #cb6954;
+      box-shadow: none;
       color: var(--white);
+    }
+
+    &:focus,
+    &:focus-visible {
+      background: #cb6954;
+      border-color: #cb6954;
+      box-shadow: none;
+      color: var(--white);
+      outline: 2px solid rgb(48 60 115 / 45%);
+      outline-offset: 2px;
     }
 
     &:disabled,
     &.disabled {
       background: #9aa0a6;
       border-color: #9aa0a6;
+      box-shadow: none;
       color: var(--white);
       opacity: 1;
     }
