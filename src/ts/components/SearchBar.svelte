@@ -74,7 +74,7 @@
   });
 </script>
 
-<div class='input-group w-100 search-bar-input-group'>
+<div class='input-group w-100 search-bar-input-group wzh-search-field'>
   <div class='search-highlight-input'>
     <div
       class='highlight-layer'

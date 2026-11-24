@@ -75,11 +75,14 @@
   width: 0;
 }
 
-/* Shared Lucide search icon for the right-hand search buttons across the app. */
+/* Shared Lucide search icon for the right-hand search buttons across the app.
+   Slightly heavier than the 2px general set so the smaller 16px glyph reads at
+   the same weight as the accepted 18px wHub action icons. */
 .lucide-search-icon {
   color: currentColor;
   display: inline-block;
   height: 16px;
+  stroke-width: 2.25;
   vertical-align: -0.2em;
   width: 16px;
 }

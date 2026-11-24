@@ -84,3 +84,84 @@
 .search-highlight-input .syntax-input::placeholder {
   color: var(--secondary-color, #6c757d);
 }
+
+/* wHub Search Field v1: one continuous light field with an integrated submit. */
+.wzh-search-field {
+  background-color: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 6px;
+  box-shadow: none;
+  display: flex;
+  min-height: 38px;
+  overflow: hidden;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--hub-sidebar-bg) 28%, var(--firstlevel));
+  }
+
+  &:focus-within {
+    border-color: var(--hub-sidebar-bg);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--hub-sidebar-bg) 14%, transparent);
+  }
+
+  .form-control {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    min-width: 0;
+  }
+
+  .form-control:focus {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .form-control::placeholder {
+    color: var(--medium);
+    opacity: 1;
+  }
+
+  .input-group-append {
+    display: flex;
+    flex: 0 0 auto;
+  }
+
+  .input-group-append .btn {
+    background-color: transparent;
+    border: 0;
+    border-left: 1px solid var(--firstlevel);
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--medium);
+    margin: 0;
+    min-width: 42px;
+    padding: 0 0.7rem;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .input-group-append .btn:hover {
+    background-color: var(--hub-scope-active-bg, #eef2fb);
+    color: var(--hub-sidebar-bg);
+  }
+
+  .input-group-append .btn:active {
+    background-color: color-mix(in srgb, var(--hub-sidebar-bg) 12%, var(--white));
+    color: var(--hub-sidebar-bg);
+  }
+
+  .input-group-append .btn:focus-visible {
+    background-color: var(--hub-scope-active-bg, #eef2fb);
+    box-shadow: inset 0 0 0 2px var(--hub-sidebar-bg);
+    color: var(--hub-sidebar-bg);
+    outline: 0;
+  }
+
+  &.is-disabled,
+  &:has(.form-control:disabled) {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}

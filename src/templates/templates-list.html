@@ -33,7 +33,7 @@
       <input type='hidden' name='order' value='{{ currentOrder }}' />
       <input type='hidden' name='sort' value='{{ currentSort }}' />
       {% if selectedCategory %}<input type='hidden' name='category' value='{{ selectedCategory }}' />{% endif %}
-      <div class='input-group'>
+      <div class='input-group wzh-search-field'>
         <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search methods and templates'|trans }}' aria-label='{{ 'Search methods and templates'|trans }}' />
         <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
       </div>
