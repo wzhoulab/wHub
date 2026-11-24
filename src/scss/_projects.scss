@@ -1055,14 +1055,19 @@
   }
 
   .wzhub-destructive-record-title {
-    background: var(--firstlevel);
-    border-radius: 6px;
+    background: #eff2fa;
+    border: 1px solid var(--hub-flyout-border);
+    border-radius: 8px;
     color: var(--mediumstrong);
     font-weight: 600;
     margin: 0 0 0.8rem;
     overflow-wrap: anywhere;
     padding: 0.65rem 0.8rem;
     white-space: pre-wrap;
+  }
+
+  .dark-mode & .wzhub-destructive-record-title {
+    background: var(--hub-flyout-unread-bg);
   }
 
   .wzhub-destructive-copy p {
