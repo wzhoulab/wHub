@@ -49,8 +49,8 @@
               <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='experimentShareModal'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-share-2'></use></svg>{{ 'Share'|trans }}</button>
             {% endif %}
             <button type='button' class='dropdown-item' data-action='open-experiment-share-pdf' data-url='api/v2/experiments/{{ Entity.id }}?format=eln&amp;share=1&amp;share_pdf=1'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-file-down'></use></svg>{{ 'Export as PDF'|trans }}</button>
-            {% set hasTransfer = App.Users.isAdmin and Entity.entityData.state == 1 %}
-            {% set hasLock = canManageRecord %}
+            {% set hasTransfer = App.Users.isAdmin and Entity.entityData.state == 1 and not documentReadOnly %}
+            {% set hasLock = canManageRecord and not documentReadOnly %}
             {% if hasTransfer or hasLock %}
               <div class='dropdown-divider'></div>
             {% endif %}
@@ -60,7 +60,7 @@
             {% if hasLock %}
               <button type='button' class='dropdown-item' data-action='{{ documentReadOnly ? 'do-requestable-action' : 'lock-experiment-document' }}' data-target='lock'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-lock'></use></svg>{{ 'Lock'|trans }}</button>
             {% endif %}
-            {% if canManageRecord %}
+            {% if canManageRecord and not documentReadOnly %}
               <div class='dropdown-divider'></div>
               <button type='button' class='dropdown-item hover-danger' data-action='open-destructive-dialog' data-kind='experiment' data-id='{{ Entity.id }}' data-title='{{ Entity.entityData.title|e('html_attr') }}' data-redirect='experiments.php'><svg class='experiment-doc-menu-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg>{{ 'Delete'|trans }}</button>
             {% endif %}
