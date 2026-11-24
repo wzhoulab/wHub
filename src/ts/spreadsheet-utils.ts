@@ -286,6 +286,28 @@ const isValidWorkbook = (value: unknown): value is SpreadsheetWorkbook => {
   return true;
 };
 
+export async function commitSpreadsheetEdit(): Promise<void> {
+  const port = await getSpreadsheetEditorPort();
+  const requestId = crypto.randomUUID();
+  return new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      port.removeEventListener('message', onMessage);
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== 'jss-commit-done' || event.data.requestId !== requestId) return;
+      cleanup();
+      resolve();
+    };
+    const timeout = window.setTimeout(() => {
+      cleanup();
+      reject(new Error('Spreadsheet editor did not acknowledge the active cell.'));
+    }, RESPONSE_TIMEOUT_MS);
+    port.addEventListener('message', onMessage);
+    port.postMessage({ type: 'jss-commit', requestId });
+  });
+}
+
 export async function requestSpreadsheetWorkbook(): Promise<SpreadsheetWorkbook> {
   const port = await getSpreadsheetEditorPort();
   const requestId = crypto.randomUUID();

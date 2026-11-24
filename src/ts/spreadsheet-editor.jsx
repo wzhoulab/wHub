@@ -38,6 +38,7 @@ function SpreadsheetEditor() {
   const portRef = useRef(null);
   const workbookRef = useRef(workbook);
   const workbookReaderRef = useRef(null);
+  const commitRef = useRef(null);
 
   // Replace the jspreadsheet Material/Font Awesome toolbar glyphs with Lucide.
   useEffect(() => {
@@ -171,7 +172,14 @@ function SpreadsheetEditor() {
         setUnsavedWarning(false);
       } else if (event.data?.type === 'jss-saved') {
         setUnsavedWarning(false);
+      } else if (event.data?.type === 'jss-commit' && typeof event.data.requestId === 'string') {
+        commitRef.current?.();
+        portRef.current?.postMessage({
+          type: 'jss-commit-done',
+          requestId: event.data.requestId,
+        });
       } else if (event.data?.type === 'jss-workbook-request' && typeof event.data.requestId === 'string') {
+        commitRef.current?.();
         portRef.current?.postMessage({
           type: 'jss-workbook-response',
           requestId: event.data.requestId,
@@ -285,6 +293,7 @@ function SpreadsheetEditor() {
         key={spreadsheetRevision}
         workbook={workbook}
         workbookReaderRef={workbookReaderRef}
+        commitRef={commitRef}
         buildToolbar={buildToolbar}
         onSpreadsheetChange={markUnsaved}
         onRenameWorksheet={renameWorksheet}
@@ -298,7 +307,7 @@ const isWorkbook = (value) => Array.isArray(value)
   && value.length > 0
   && value.every(worksheet => typeof worksheet?.name === 'string' && Array.isArray(worksheet.data));
 
-function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreadsheetChange, onRenameWorksheet, onCloseWorksheet, minColumns }) {
+function SpreadsheetInner({ workbook, workbookReaderRef, commitRef, buildToolbar, onSpreadsheetChange, onRenameWorksheet, onCloseWorksheet, minColumns }) {
   const spreadsheetRef = useRef(null);
   const getMinRows = () => Math.max(12, Math.ceil((window.innerHeight - 110) / 25));
   const ensureWorksheetSize = (worksheet) => {
@@ -329,6 +338,20 @@ function SpreadsheetInner({ workbook, workbookReaderRef, buildToolbar, onSpreads
     }, 100);
     return () => window.clearInterval(timer);
   }, [minColumns, workbook]);
+
+  useEffect(() => {
+    commitRef.current = () => {
+      // Closing a cell editor through the public closeEditor() method requires
+      // the exact editing cell and can throw while the editor is still being
+      // mounted. Blurring the active editor commits its input through the
+      // normal jspreadsheet edit lifecycle instead.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement) active.blur();
+    };
+    return () => {
+      commitRef.current = null;
+    };
+  }, [commitRef, workbook]);
 
   useEffect(() => {
     workbookReaderRef.current = () => {

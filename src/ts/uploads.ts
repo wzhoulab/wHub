@@ -10,6 +10,7 @@ import { Action as MalleAction, Malle } from '@deltablot/malle';
 import '@fancyapps/fancybox/dist/jquery.fancybox.js';
 import { Action, Model } from './interfaces';
 import {
+  commitSpreadsheetEdit,
   listenForSpreadsheetMessages,
   loadInSpreadsheetEditor,
   replaceAttachment,
@@ -39,6 +40,8 @@ let spreadsheetRevision = 0;
 let spreadsheetDocumentRevision = 0;
 let spreadsheetSaving = false;
 let spreadsheetSavePromise: Promise<void> | null = null;
+let spreadsheetConnected = false;
+let spreadsheetLoadError = false;
 const spreadsheetIframe = document.getElementById('spreadsheetIframe') as HTMLIFrameElement;
 const replaceSpreadsheetButton = document.getElementById('spreadsheetReplaceAttachment') as HTMLButtonElement;
 const saveSpreadsheetButton = document.getElementById('spreadsheetSaveAsAttachment') as HTMLButtonElement;
@@ -339,26 +342,19 @@ const isWorkbookLike = (value: unknown): value is SpreadsheetWorkbook => Array.i
 
 const loadWorkingSpreadsheet = async (): Promise<void> => {
   if (!isExperimentSpreadsheet) return;
-  try {
-    const current = await ApiC.getJson(`${entity.type}/${entity.id}`) as { metadata?: string | null };
-    const metadata = JSON.parse(current.metadata || '{}') as { wzhoulab_working_spreadsheet?: unknown };
-    const savedWorkbook = metadata.wzhoulab_working_spreadsheet;
-    if (savedWorkbook === undefined) return;
-    if (!isWorkbookLike(savedWorkbook)) {
-      setSpreadsheetSaveState('unsaved');
-      notify.error('The saved spreadsheet is unreadable.');
-      return;
-    }
-    await sendSpreadsheetMessage({
-      type: 'jss-load-workbook',
-      detail: { workbook: savedWorkbook, name: 'Spreadsheet' },
-    });
-    spreadsheetDirty = false;
-    setSpreadsheetSaveState('saved');
-  } catch (error) {
-    setSpreadsheetSaveState('unsaved');
-    notify.error(error instanceof Error ? error.message : 'Could not restore the saved spreadsheet.');
+  const current = await ApiC.getJson(`${entity.type}/${entity.id}`) as { metadata?: string | null };
+  const metadata = JSON.parse(current.metadata || '{}') as { wzhoulab_working_spreadsheet?: unknown };
+  const savedWorkbook = metadata.wzhoulab_working_spreadsheet;
+  if (savedWorkbook === undefined) return;
+  if (!isWorkbookLike(savedWorkbook)) {
+    throw new Error('The saved spreadsheet is unreadable.');
   }
+  await sendSpreadsheetMessage({
+    type: 'jss-load-workbook',
+    detail: { workbook: savedWorkbook, name: 'Spreadsheet' },
+  });
+  spreadsheetDirty = false;
+  setSpreadsheetSaveState('saved');
 };
 
 const saveWorkingSpreadsheet = async (): Promise<void> => {
@@ -405,6 +401,29 @@ const saveWorkingSpreadsheet = async (): Promise<void> => {
 
 const flushWorkingSpreadsheet = async (): Promise<void> => {
   if (!isExperimentSpreadsheet) return;
+  if (!spreadsheetConnected) return;
+  if (document.documentElement.dataset.spreadsheetState === 'loading') {
+    throw new Error('The Spreadsheet is still initializing. Wait for it to finish, then lock again.');
+  }
+  if (spreadsheetLoadError) {
+    // The default editor is still interactive after a load error. Commit an
+    // active cell first so an unacknowledged edit cannot be mistaken for an
+    // untouched worksheet.
+    try {
+      await commitSpreadsheetEdit();
+    } catch {
+      throw new Error('The active Spreadsheet cell could not be confirmed. Retry after the editor is available.');
+    }
+    if (spreadsheetDirty) {
+      throw new Error('The saved Spreadsheet could not be loaded, so unsaved cell changes cannot be safely persisted.');
+    }
+    return;
+  }
+  if (spreadsheetSaving && !spreadsheetSavePromise) {
+    throw new Error('A spreadsheet operation is still in progress. Wait for it to finish, then lock again.');
+  }
+  // Commit an active cell editor before snapshotting the workbook.
+  await commitSpreadsheetEdit();
   if (spreadsheetSavePromise) {
     await spreadsheetSavePromise;
   } else if (spreadsheetDirty) {
@@ -448,6 +467,7 @@ replaceSpreadsheetButton?.addEventListener('click', () => {
 });
 
 if (spreadsheetIframe) {
+  document.documentElement.dataset.spreadsheetState = 'connecting';
   void listenForSpreadsheetMessages(event => {
     if (event.data?.type === 'jss-dirty' && typeof event.data.dirty === 'boolean') {
       if (event.data.dirty) spreadsheetRevision += 1;
@@ -465,10 +485,15 @@ if (spreadsheetIframe) {
       void saveWorkingSpreadsheet();
     }
   }).then(() => {
-    document.documentElement.dataset.spreadsheetReady = '1';
+    spreadsheetConnected = true;
+    document.documentElement.dataset.spreadsheetListener = '1';
+    document.documentElement.dataset.spreadsheetState = 'loading';
     return loadWorkingSpreadsheet();
+  }).then(() => {
+    document.documentElement.dataset.spreadsheetState = 'ready';
   }).catch(error => {
-    document.documentElement.dataset.spreadsheetReady = 'error';
+    spreadsheetLoadError = true;
+    document.documentElement.dataset.spreadsheetState = 'error';
     setSpreadsheetSaveState('unsaved');
     notify.error(error instanceof Error ? error.message : 'Spreadsheet editor is not available.');
   });

@@ -2804,17 +2804,113 @@ function setupExperimentDocument(): void {
 
   let lockBusy = false;
   const flushSpreadsheet = (): Promise<void> => {
-    // If the module/iframe has not initialized, no workbook edit can have
-    // occurred yet. Do not block Lock on a non-existent listener.
-    if (!document.getElementById('spreadsheetSaveState')
-      || document.documentElement.dataset.spreadsheetReady !== '1') {
-      return Promise.resolve();
+    if (!document.getElementById('spreadsheetSaveState')) return Promise.resolve();
+    if (document.documentElement.dataset.spreadsheetListener !== '1') {
+      return document.getElementById('spreadsheetIframe')
+        ? Promise.reject(new Error('The Spreadsheet is still initializing. Wait for it to finish, then lock again.'))
+        : Promise.resolve();
+    }
+    const sheetState = document.documentElement.dataset.spreadsheetState;
+    if (sheetState === 'connecting' || sheetState === 'loading') {
+      return Promise.reject(new Error('The Spreadsheet is still initializing. Wait for it to finish, then lock again.'));
     }
     return new Promise<void>((resolve, reject) => {
       document.dispatchEvent(new CustomEvent('elabftw:spreadsheet-flush', {
         detail: { resolve, reject },
       }));
     });
+  };
+
+  let lockTransitionActive = false;
+  let lockTransitionSnapshot: {
+    titleClass: string;
+    titleTabindex: string | null;
+    titleAriaDisabled: string | null;
+    controls: Array<{ element: HTMLInputElement | HTMLSelectElement; disabled: boolean }>;
+    bodyReadOnly: boolean;
+    editorMode: string;
+    iframeInert: boolean;
+    iframeTabindex: number;
+    iframePointerEvents: string;
+  } | null = null;
+
+  const freezeLockTransition = (): void => {
+    if (lockTransitionActive) return;
+    lockTransitionActive = true;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    const title = document.getElementById('documentTitle');
+    const controls = [...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+      '#experimentProject, #experimentCategory, #experimentStatus, #date_input',
+    )];
+    const bodyArea = document.getElementById('body_area') as HTMLTextAreaElement | null;
+    const tiny = (window as unknown as {
+      tinymce?: {activeEditor?: {mode?: {get?: () => string; set?: (mode: string) => void}}};
+    }).tinymce?.activeEditor;
+    const iframe = document.getElementById('spreadsheetIframe') as HTMLIFrameElement | null;
+    lockTransitionSnapshot = {
+      titleClass: title?.className ?? '',
+      titleTabindex: title?.getAttribute('tabindex') ?? null,
+      titleAriaDisabled: title?.getAttribute('aria-disabled') ?? null,
+      controls: controls.map(control => ({element: control, disabled: control.disabled})),
+      bodyReadOnly: bodyArea?.readOnly ?? false,
+      editorMode: tiny?.mode?.get?.() ?? 'design',
+      iframeInert: iframe?.inert ?? false,
+      iframeTabindex: iframe?.tabIndex ?? 0,
+      iframePointerEvents: iframe?.style.pointerEvents ?? '',
+    };
+    title?.classList.remove('malleable-title', 'malleable');
+    title?.setAttribute('aria-disabled', 'true');
+    title?.removeAttribute('tabindex');
+    controls.forEach(control => { control.disabled = true; });
+    if (bodyArea) bodyArea.readOnly = true;
+    tiny?.mode?.set?.('readonly');
+    if (iframe) {
+      iframe.inert = true;
+      iframe.tabIndex = -1;
+      iframe.style.pointerEvents = 'none';
+    }
+    // Prevent new conflicting content/attachment actions while the saves and
+    // Lock request are in flight. Comments stay outside this freeze.
+    for (const id of ['main_section', 'spreadsheetEditor', 'experimentResultsSection']) {
+      const section = document.getElementById(id);
+      if (section instanceof HTMLElement) section.inert = true;
+    }
+    const actions = document.querySelector<HTMLElement>('#experimentDocumentToolbar .experiment-doc-actions');
+    if (actions) actions.inert = true;
+  };
+
+  const restoreLockTransition = (): void => {
+    if (!lockTransitionActive) return;
+    lockTransitionActive = false;
+    const snapshot = lockTransitionSnapshot;
+    lockTransitionSnapshot = null;
+    const title = document.getElementById('documentTitle');
+    const bodyArea = document.getElementById('body_area') as HTMLTextAreaElement | null;
+    const tiny = (window as unknown as {
+      tinymce?: {activeEditor?: {mode?: {set?: (mode: string) => void}}};
+    }).tinymce?.activeEditor;
+    const iframe = document.getElementById('spreadsheetIframe') as HTMLIFrameElement | null;
+    if (title && snapshot) {
+      title.className = snapshot.titleClass;
+      if (snapshot.titleTabindex === null) title.removeAttribute('tabindex');
+      else title.setAttribute('tabindex', snapshot.titleTabindex);
+      if (snapshot.titleAriaDisabled === null) title.removeAttribute('aria-disabled');
+      else title.setAttribute('aria-disabled', snapshot.titleAriaDisabled);
+    }
+    snapshot?.controls.forEach(({element, disabled}) => { element.disabled = disabled; });
+    if (bodyArea && snapshot) bodyArea.readOnly = snapshot.bodyReadOnly;
+    tiny?.mode?.set?.(snapshot?.editorMode ?? 'design');
+    if (iframe && snapshot) {
+      iframe.inert = snapshot.iframeInert;
+      iframe.tabIndex = snapshot.iframeTabindex;
+      iframe.style.pointerEvents = snapshot.iframePointerEvents;
+    }
+    for (const id of ['main_section', 'spreadsheetEditor', 'experimentResultsSection']) {
+      const section = document.getElementById(id);
+      if (section instanceof HTMLElement) section.inert = false;
+    }
+    const actions = document.querySelector<HTMLElement>('#experimentDocumentToolbar .experiment-doc-actions');
+    if (actions) actions.inert = false;
   };
 
   on('lock-experiment-document', async (el: HTMLElement): Promise<void> => {
@@ -2826,12 +2922,19 @@ function setupExperimentDocument(): void {
     const original = el.innerHTML;
     el.setAttribute('disabled', 'disabled');
     el.textContent = 'Locking...';
+    freezeLockTransition();
     try {
-      // Let an active inline title/metadata editor commit on blur first, then
-      // await the actual queued PATCHes rather than using a timeout.
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      // Let the active inline editor commit on blur, then await the actual
+      // queued PATCHes rather than using a timeout.
       await new Promise(resolve => window.setTimeout(resolve, 0));
       await ApiC.flushWrites();
+      const dropzone = (document.getElementById('elabftw-dropzone') as HTMLElement & {
+        dropzone?: {getQueuedFiles?: () => File[]; getUploadingFiles?: () => File[]};
+      } | null)?.dropzone;
+      const pendingUploads = (dropzone?.getQueuedFiles?.().length ?? 0) + (dropzone?.getUploadingFiles?.().length ?? 0);
+      if (pendingUploads > 0) {
+        throw new Error('Wait for pending file uploads to finish before locking.');
+      }
       const editorDirty = (window as unknown as {tinymce?: {activeEditor?: {isDirty?: () => boolean}}}).tinymce?.activeEditor?.isDirty?.() === true;
       if (editorDirty || dirtyFields.has('body')) {
         await updateEntityBody(false, false, true);
@@ -2845,6 +2948,7 @@ function setupExperimentDocument(): void {
       await ApiC.patch(`experiments/${entity.id}`, {action: Action.Lock, notifOnSaved: 0});
       window.location.href = `?mode=view&id=${entity.id}`;
     } catch (error) {
+      restoreLockTransition();
       el.innerHTML = original;
       el.removeAttribute('disabled');
       notify.error(error instanceof Error ? error.message : 'Could not lock the Experiment.');
