@@ -400,6 +400,7 @@ let destructiveConfirmLabel = 'Delete';
 let destructivePendingLabel = 'Deleting...';
 let destructiveBusy = false;
 let destructiveOpening = false;
+let destructiveCloseRequested = false;
 
 
 const readDestructiveRecord = async (kind: string, id: string): Promise<{title: string; count?: number}> => {
@@ -475,6 +476,7 @@ on('open-destructive-dialog', async (el: HTMLElement) => {
     destructiveExpectedTitle = title;
     destructiveTrigger = el;
     destructiveBusy = false;
+    destructiveCloseRequested = false;
     destructiveConfirmLabel = kind === 'leave-project' ? 'Leave' : 'Delete';
     destructivePendingLabel = kind === 'leave-project' ? 'Leaving...' : 'Deleting...';
     if (destructiveTitleText) destructiveTitleText.textContent = config.title;
@@ -523,35 +525,31 @@ if (destructiveModal) {
   $(destructiveModal).on('hide.bs.modal', (event) => {
     if (destructiveBusy) event.preventDefault();
   });
+  $(destructiveModal).on('shown.bs.modal', () => {
+    // A Cancel/×/Esc clicked during the opening transition is queued until
+    // Bootstrap owns the shown state. Defer one tick so its backdrop transition
+    // has completed; never force-remove backdrops globally.
+    if (destructiveCloseRequested && !destructiveBusy) {
+      window.setTimeout(() => {
+        if (destructiveCloseRequested && !destructiveBusy) {
+          $(destructiveModal).data('bs.modal')?.hide();
+        }
+      }, 0);
+    }
+  });
   $(destructiveModal).on('hidden.bs.modal', () => {
+    destructiveCloseRequested = false;
     resetDestructiveDialog();
     destructiveTrigger?.focus();
     destructiveTrigger = null;
   });
 }
 
-const forceCloseDestructiveDialog = (): void => {
-  if (!destructiveModal) return;
-  destructiveModal.classList.remove('show');
-  destructiveModal.style.display = 'none';
-  destructiveModal.setAttribute('aria-hidden', 'true');
-  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.remove());
-  document.body.classList.remove('modal-open');
-  document.body.style.removeProperty('padding-right');
-  $(destructiveModal).trigger('hidden.bs.modal');
-  $(destructiveModal).removeData('bs.modal');
-};
-
 const closeDestructiveDialog = (): void => {
   if (!destructiveModal || destructiveBusy) return;
+  destructiveCloseRequested = true;
   const instance = $(destructiveModal).data('bs.modal');
   instance?.hide();
-  // Some injected modals do not complete Bootstrap's hide transition; fall
-  // back only to this modal's cleanup, keeping the normal instance for a fresh
-  // open after dismissal.
-  window.setTimeout(() => {
-    if (destructiveModal?.classList.contains('show')) forceCloseDestructiveDialog();
-  }, 350);
 };
 destructiveModal?.querySelectorAll<HTMLElement>('[data-dismiss="modal"]').forEach((button) => {
   button.addEventListener('click', (event) => {
