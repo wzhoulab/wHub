@@ -5,7 +5,6 @@
     <span class='experiment-sheet-readonly-badge'>{{ 'Read-only'|trans }}</span>
   </div>
   {% if readOnlySpreadsheet.state == 'ready' and readOnlySpreadsheet.sheets|length > 0 %}
-    <p class='smallgray experiment-spreadsheet-legend'>{{ 'Read-only view of the saved working spreadsheet.'|trans }} {{ 'Blank cells are empty strings; ∅ marks null/no value. Formulas are shown as stored and are not recalculated.'|trans }}</p>
     <div class='experiment-spreadsheet-tabs' role='tablist' aria-label='{{ 'Worksheets'|trans }}'>
       {% for sheet in readOnlySpreadsheet.sheets %}
         <button type='button' class='experiment-spreadsheet-tab{{ loop.first ? ' is-active' }}' role='tab' aria-selected='{{ loop.first ? 'true' : 'false' }}' data-action='experiment-readonly-sheet' data-sheet-index='{{ loop.index0 }}'>{{ sheet.name }}</button>
@@ -39,7 +38,7 @@
               </table>
             </div>
           {% else %}
-            <p class='hub-project-empty'>{{ 'This sheet is empty.'|trans }}</p>
+            <p class='hub-project-empty experiment-spreadsheet-empty'>{{ 'This sheet is empty.'|trans }}</p>
           {% endif %}
         </div>
       {% endfor %}

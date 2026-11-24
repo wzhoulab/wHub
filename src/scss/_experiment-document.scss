@@ -1684,7 +1684,6 @@ body:has(#experimentDocument) #entityToolbar {
   border: 1px solid var(--hub-flyout-border);
   border-radius: 999px;
   color: var(--hub-sidebar-bg);
-  cursor: help;
   display: inline-flex;
   font-size: 0.78rem;
   font-weight: 600;
@@ -1696,32 +1695,6 @@ body:has(#experimentDocument) #entityToolbar {
   svg {
     height: 13px;
     width: 13px;
-  }
-
-  &::after {
-    background: #1e1e1e;
-    border: 1px solid rgb(255 255 255 / 16%);
-    border-radius: 6px;
-    box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
-    color: var(--chrome-fg);
-    content: attr(data-tooltip);
-    font-size: 0.75rem;
-    font-weight: 400;
-    line-height: 1.35;
-    opacity: 0;
-    padding: 6px 10px;
-    pointer-events: none;
-    position: absolute;
-    right: 0;
-    top: calc(100% + 8px);
-    transition: opacity 120ms ease;
-    white-space: nowrap;
-    z-index: 1200;
-  }
-
-  &:hover::after,
-  &:focus-visible::after {
-    opacity: 1;
   }
 
   &:focus-visible {
@@ -1823,10 +1796,6 @@ body:has(#experimentDocument) #entityToolbar {
   padding: 0.16rem 0.5rem;
 }
 
-.experiment-spreadsheet-legend {
-  margin: 0.1rem 0 0.7rem;
-}
-
 .experiment-spreadsheet-tabs {
   border-bottom: 1px solid var(--firstlevel);
   display: flex;
@@ -1867,6 +1836,11 @@ body:has(#experimentDocument) #entityToolbar {
   padding-top: 0.5rem;
 }
 
+.experiment-spreadsheet-empty {
+  padding: 1.1rem 0.75rem;
+  text-align: center;
+}
+
 .experiment-spreadsheet-panel .experiment-spreadsheet-scroll {
   max-height: 460px;
 }
@@ -1896,10 +1870,6 @@ body:has(#experimentDocument) #entityToolbar {
     padding: 0.9rem;
   }
 
-  .experiment-doc-lock-status::after {
-    max-width: 240px;
-    white-space: normal;
-  }
 }
 
 .dark-mode .experiment-doc-lock-status {

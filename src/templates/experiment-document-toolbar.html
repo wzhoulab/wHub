@@ -24,7 +24,7 @@
       {% elseif isLocked %}
         {% set lockedByName = Entity.entityData.lockedby ? Entity.entityData.lockedby|userid2fullname : 'Unknown'|trans %}
         {% set lockedAt = Entity.entityData.locked_at ? Entity.entityData.locked_at|date('Y-m-d H:i') : '—' %}
-        <span class='experiment-doc-lock-status' tabindex='0' role='status' aria-label='{{ 'Locked by %s on %s'|trans|format(lockedByName, lockedAt) }}' data-tooltip='{{ 'Locked by %s on %s'|trans|format(lockedByName, lockedAt) }}'><svg aria-hidden='true' focusable='false'><use href='#hub-icon-lock'></use></svg>{{ 'Locked'|trans }}</span>
+        <span class='experiment-doc-lock-status' tabindex='0' role='status' aria-label='{{ 'Locked by %s on %s'|trans|format(lockedByName, lockedAt) }}'><svg aria-hidden='true' focusable='false'><use href='#hub-icon-lock'></use></svg>{{ 'Locked'|trans }}</span>
       {% else %}
         <span class='experiment-doc-readonly-status'>{{ 'Read-only'|trans }}</span>
       {% endif %}
