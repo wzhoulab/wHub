@@ -399,6 +399,28 @@ let destructiveExpectedTitle = '';
 let destructiveConfirmLabel = 'Delete';
 let destructivePendingLabel = 'Deleting...';
 let destructiveBusy = false;
+let destructiveOpening = false;
+
+
+const readDestructiveRecord = async (kind: string, id: string): Promise<{title: string; count?: number}> => {
+  const path = kind === 'project' || kind === 'leave-project'
+    ? `${Model.User}/me/projects/${id}`
+    : kind === 'method' ? `experiments_templates/${id}` : `experiments/${id}`;
+  const data = await ApiC.getJson<Record<string, unknown>>(path);
+  const title = kind === 'project' || kind === 'leave-project'
+    ? String(data.name ?? '')
+    : String(data.title ?? '');
+  if (title === '') throw new Error('Could not read the current record title.');
+  return {title, count: Number(data.experiment_count ?? NaN)};
+};
+
+const setDestructiveControlsBusy = (busy: boolean): void => {
+  destructiveBusy = busy;
+  if (destructiveCancel) destructiveCancel.disabled = busy;
+  destructiveModal?.querySelectorAll<HTMLButtonElement>('[data-dismiss="modal"]').forEach((button) => {
+    button.disabled = busy;
+  });
+};
 
 const destructiveConfig = {
   project: {title: 'Delete project', question: 'Are you sure you want to delete this project?'},
@@ -433,45 +455,64 @@ const resetDestructiveDialog = (): void => {
   if (destructiveConfirmGroup) destructiveConfirmGroup.hidden = false;
 };
 
-on('open-destructive-dialog', (el: HTMLElement) => {
-  if (!destructiveModal) return;
+on('open-destructive-dialog', async (el: HTMLElement) => {
+  if (!destructiveModal || destructiveBusy || destructiveOpening) return;
+  destructiveOpening = true;
   const kind = el.dataset.kind ?? 'experiment';
-  const config = destructiveConfig[kind as keyof typeof destructiveConfig] ?? destructiveConfig.experiment;
-  destructiveKind = kind;
-  destructiveExpectedTitle = el.dataset.title ?? '';
-  destructiveTrigger = el;
-  destructiveBusy = false;
-  destructiveConfirmLabel = kind === 'leave-project' ? 'Leave' : 'Delete';
-  destructivePendingLabel = kind === 'leave-project' ? 'Leaving...' : 'Deleting...';
-  if (destructiveTitleText) destructiveTitleText.textContent = config.title;
-  if (destructiveQuestion) destructiveQuestion.textContent = config.question;
-  if (destructiveRecordTitle) destructiveRecordTitle.textContent = destructiveExpectedTitle;
-  if (destructiveIconUse) destructiveIconUse.setAttribute('href', kind === 'leave-project' ? '#hub-icon-log-out' : '#hub-icon-trash-2');
-  destructiveModal.querySelectorAll<HTMLElement>('[data-destructive-kind]').forEach((section) => {
-    section.hidden = section.dataset.destructiveKind !== kind;
-  });
-  const count = Number(el.dataset.count ?? 0);
-  const countOutput = destructiveModal.querySelector<HTMLElement>('[data-destructive-count]');
-  const countLabel = destructiveModal.querySelector<HTMLElement>('[data-destructive-count-label]');
-  if (countOutput) countOutput.textContent = String(count);
-  if (countLabel) countLabel.textContent = count === 1 ? 'associated experiment' : 'associated experiments';
-  const preserve = destructiveModal.querySelector<HTMLElement>('[data-destructive-preserve]');
-  if (preserve) preserve.hidden = count === 0;
-  const methodKind = destructiveModal.querySelector<HTMLElement>('[data-destructive-method-kind]');
-  if (methodKind) methodKind.textContent = el.dataset.methodKind ?? '';
-  if (destructiveConfirmGroup) destructiveConfirmGroup.hidden = kind === 'leave-project';
-  if (destructiveInput) destructiveInput.value = '';
-  if (destructiveError) {
-    destructiveError.hidden = true;
-    destructiveError.textContent = '';
+  const id = el.dataset.id ?? '';
+  let title = el.dataset.title ?? '';
+  let count = Number(el.dataset.count ?? 0);
+  try {
+    if (kind !== 'leave-project') {
+      const current = await readDestructiveRecord(kind, id);
+      title = current.title;
+      if (Number.isFinite(current.count)) count = Number(current.count);
+      el.dataset.title = title;
+      if (kind === 'project') el.dataset.count = String(count);
+    }
+    const config = destructiveConfig[kind as keyof typeof destructiveConfig] ?? destructiveConfig.experiment;
+    destructiveKind = kind;
+    destructiveExpectedTitle = title;
+    destructiveTrigger = el;
+    destructiveBusy = false;
+    destructiveConfirmLabel = kind === 'leave-project' ? 'Leave' : 'Delete';
+    destructivePendingLabel = kind === 'leave-project' ? 'Leaving...' : 'Deleting...';
+    if (destructiveTitleText) destructiveTitleText.textContent = config.title;
+    if (destructiveQuestion) destructiveQuestion.textContent = config.question;
+    if (destructiveRecordTitle) destructiveRecordTitle.textContent = title;
+    if (destructiveIconUse) destructiveIconUse.setAttribute('href', kind === 'leave-project' ? '#hub-icon-log-out' : '#hub-icon-trash-2');
+    destructiveModal.querySelectorAll<HTMLElement>('[data-destructive-kind]').forEach((section) => {
+      section.hidden = section.dataset.destructiveKind !== kind;
+    });
+    const countOutput = destructiveModal.querySelector<HTMLElement>('[data-destructive-count]');
+    const countLabel = destructiveModal.querySelector<HTMLElement>('[data-destructive-count-label]');
+    if (countOutput) countOutput.textContent = String(count);
+    if (countLabel) countLabel.textContent = count === 1 ? 'associated experiment' : 'associated experiments';
+    const preserve = destructiveModal.querySelector<HTMLElement>('[data-destructive-preserve]');
+    if (preserve) preserve.hidden = count === 0;
+    const methodKind = destructiveModal.querySelector<HTMLElement>('[data-destructive-method-kind]');
+    if (methodKind) methodKind.textContent = el.dataset.methodKind ?? '';
+    if (destructiveConfirmGroup) destructiveConfirmGroup.hidden = kind === 'leave-project';
+    if (destructiveInput) destructiveInput.value = '';
+    if (destructiveError) {
+      destructiveError.hidden = true;
+      destructiveError.textContent = '';
+    }
+    if (destructiveMatch) destructiveMatch.hidden = true;
+    if (destructiveConfirm) {
+      destructiveConfirm.textContent = destructiveConfirmLabel;
+      destructiveConfirm.disabled = kind !== 'leave-project';
+    }
+    destructiveModal.querySelectorAll<HTMLButtonElement>('[data-dismiss="modal"]').forEach((button) => {
+      button.disabled = false;
+    });
+    showModal('#wzhubDestructiveModal');
+    window.setTimeout(() => destructiveCancel?.focus(), 180);
+  } catch (error) {
+    notify.error(error);
+  } finally {
+    destructiveOpening = false;
   }
-  if (destructiveMatch) destructiveMatch.hidden = true;
-  if (destructiveConfirm) {
-    destructiveConfirm.textContent = destructiveConfirmLabel;
-    destructiveConfirm.disabled = kind !== 'leave-project';
-  }
-  showModal('#wzhubDestructiveModal');
-  window.setTimeout(() => destructiveCancel?.focus(), 180);
 });
 
 destructiveInput?.addEventListener('input', updateDestructiveConfirm);
@@ -479,6 +520,9 @@ destructiveInput?.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') event.preventDefault();
 });
 if (destructiveModal) {
+  $(destructiveModal).on('hide.bs.modal', (event) => {
+    if (destructiveBusy) event.preventDefault();
+  });
   $(destructiveModal).on('hidden.bs.modal', () => {
     resetDestructiveDialog();
     destructiveTrigger?.focus();
@@ -486,10 +530,8 @@ if (destructiveModal) {
   });
 }
 
-const closeDestructiveDialog = (): void => {
+const forceCloseDestructiveDialog = (): void => {
   if (!destructiveModal) return;
-  // Bootstrap's hide transition can be a no-op for this newly injected modal;
-  // close deterministically and clear its instance so the next open is fresh.
   destructiveModal.classList.remove('show');
   destructiveModal.style.display = 'none';
   destructiveModal.setAttribute('aria-hidden', 'true');
@@ -498,6 +540,18 @@ const closeDestructiveDialog = (): void => {
   document.body.style.removeProperty('padding-right');
   $(destructiveModal).trigger('hidden.bs.modal');
   $(destructiveModal).removeData('bs.modal');
+};
+
+const closeDestructiveDialog = (): void => {
+  if (!destructiveModal || destructiveBusy) return;
+  const instance = $(destructiveModal).data('bs.modal');
+  instance?.hide();
+  // Some injected modals do not complete Bootstrap's hide transition; fall
+  // back only to this modal's cleanup, keeping the normal instance for a fresh
+  // open after dismissal.
+  window.setTimeout(() => {
+    if (destructiveModal?.classList.contains('show')) forceCloseDestructiveDialog();
+  }, 350);
 };
 destructiveModal?.querySelectorAll<HTMLElement>('[data-dismiss="modal"]').forEach((button) => {
   button.addEventListener('click', (event) => {
@@ -517,6 +571,7 @@ on('wzhub-destructive-confirm', async () => {
   destructiveBusy = true;
   destructiveConfirm.disabled = true;
   destructiveConfirm.textContent = destructivePendingLabel;
+  setDestructiveControlsBusy(true);
   if (destructiveError) {
     destructiveError.hidden = true;
     destructiveError.textContent = '';
@@ -524,6 +579,33 @@ on('wzhub-destructive-confirm', async () => {
   const id = destructiveTrigger.dataset.id ?? '';
   const redirect = destructiveTrigger.dataset.redirect ?? '';
   try {
+    if (destructiveKind !== 'leave-project') {
+      const current = await readDestructiveRecord(destructiveKind, id);
+      if (current.title !== destructiveExpectedTitle) {
+        destructiveExpectedTitle = current.title;
+        destructiveTrigger.dataset.title = current.title;
+        if (destructiveRecordTitle) destructiveRecordTitle.textContent = current.title;
+        if (destructiveInput) destructiveInput.value = '';
+        if (destructiveMatch) destructiveMatch.hidden = true;
+        destructiveConfirm.textContent = destructiveConfirmLabel;
+        destructiveConfirm.disabled = true;
+        setDestructiveControlsBusy(false);
+        if (destructiveError) {
+          destructiveError.hidden = false;
+          destructiveError.textContent = 'The record title changed. Enter the current full title to confirm.';
+        }
+        return;
+      }
+      if (destructiveKind === 'project' && Number.isFinite(current.count)) {
+        const count = Number(current.count);
+        const countOutput = destructiveModal?.querySelector<HTMLElement>('[data-destructive-count]');
+        const countLabel = destructiveModal?.querySelector<HTMLElement>('[data-destructive-count-label]');
+        if (countOutput) countOutput.textContent = String(count);
+        if (countLabel) countLabel.textContent = count === 1 ? 'associated experiment' : 'associated experiments';
+        const preserve = destructiveModal?.querySelector<HTMLElement>('[data-destructive-preserve]');
+        if (preserve) preserve.hidden = count === 0;
+      }
+    }
     if (destructiveKind === 'leave-project') {
       await ApiC.patch(`${Model.User}/me/projects/${id}`, { action: 'leave', notifOnSaved: 0 });
       sessionStorage.setItem('flash_leftProject', 'You left the project.');
@@ -539,7 +621,7 @@ on('wzhub-destructive-confirm', async () => {
     }
     window.location.href = redirect;
   } catch (error) {
-    destructiveBusy = false;
+    setDestructiveControlsBusy(false);
     destructiveConfirm.textContent = destructiveConfirmLabel;
     destructiveConfirm.disabled = destructiveKind !== 'leave-project' && destructiveInput?.value !== destructiveExpectedTitle;
     if (destructiveError) {

@@ -124,6 +124,8 @@ final class Projects extends AbstractRest
                 pm.include_all,
                 EXISTS(SELECT 1 FROM project_favorites AS pf2
                     WHERE pf2.project_id = p.id AND pf2.userid = :userid) AS is_favorite,
+                (SELECT COUNT(*) FROM experiments AS project_experiment_count
+                    WHERE project_experiment_count.project_id = p.id) AS experiment_count,
                 CASE
                     WHEN p.userid = :userid THEN "owner"
                     WHEN pm.userid = :userid THEN "collaborator"
@@ -561,6 +563,8 @@ final class Projects extends AbstractRest
                 pm.include_all,
                 EXISTS(SELECT 1 FROM project_favorites AS pf2
                     WHERE pf2.project_id = p.id AND pf2.userid = :userid) AS is_favorite,
+                (SELECT COUNT(*) FROM experiments AS project_experiment_count
+                    WHERE project_experiment_count.project_id = p.id) AS experiment_count,
                 CASE WHEN p.userid = :userid THEN "owner" ELSE "collaborator" END AS role
             FROM projects AS p
             INNER JOIN users AS owner ON (owner.userid = p.userid)

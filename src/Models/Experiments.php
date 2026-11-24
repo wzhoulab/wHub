@@ -29,6 +29,7 @@ use Elabftw\Interfaces\ContentParamsInterface;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Services\Filter;
 use Exception;
+use Throwable;
 use Elabftw\Traits\InsertTagsTrait;
 use PDO;
 use Override;
@@ -255,16 +256,41 @@ final class Experiments extends AbstractConcreteEntity
             if ($projectId !== null && (int) $projectId > 0) {
                 $Projects = new Projects($this->Users);
                 $Projects->assertAssignable((int) $projectId);
-                $shared = $Projects->hasMembers((int) $projectId) ? 1 : 0;
             }
-            $updated = parent::update($params);
-            if ($updated && $this->id !== null) {
-                $req = $this->Db->prepare('UPDATE experiments SET project_shared = :shared WHERE id = :id');
-                $req->bindValue(':shared', $shared, PDO::PARAM_INT);
-                $req->bindParam(':id', $this->id, PDO::PARAM_INT);
-                $this->Db->execute($req);
+            $ownsTransaction = !$this->Db->inTransaction();
+            if ($ownsTransaction) {
+                $this->Db->beginTransaction();
             }
-            return $updated;
+            try {
+                if ($projectId !== null && (int) $projectId > 0) {
+                    // Serialize association against Project deletion. Without
+                    // this lock project_id and project_shared can be written on
+                    // opposite sides of a concurrent Project delete.
+                    $lock = $this->Db->prepare('SELECT id FROM projects WHERE id = :id FOR UPDATE');
+                    $lock->bindValue(':id', (int) $projectId, PDO::PARAM_INT);
+                    $this->Db->execute($lock);
+                    if ($lock->fetchColumn() === false) {
+                        throw new ImproperActionException('This Project is no longer available.');
+                    }
+                    $shared = (new Projects($this->Users, (int) $projectId))->hasMembers((int) $projectId) ? 1 : 0;
+                }
+                $updated = parent::update($params);
+                if ($updated && $this->id !== null) {
+                    $req = $this->Db->prepare('UPDATE experiments SET project_shared = :shared WHERE id = :id');
+                    $req->bindValue(':shared', $shared, PDO::PARAM_INT);
+                    $req->bindParam(':id', $this->id, PDO::PARAM_INT);
+                    $this->Db->execute($req);
+                }
+                if ($ownsTransaction) {
+                    $this->Db->commit();
+                }
+                return $updated;
+            } catch (Throwable $e) {
+                if ($ownsTransaction) {
+                    $this->Db->rollBack();
+                }
+                throw $e;
+            }
         }
         return parent::update($params);
     }
