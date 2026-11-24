@@ -15,9 +15,7 @@
 
         <div class='wzhub-destructive-copy' data-destructive-kind='project'>
           <p><strong data-destructive-count>0</strong> <span data-destructive-count-label>{{ 'associated experiments'|trans }}</span></p>
-          <p>{{ 'This action permanently deletes the project.'|trans }}</p>
-          <p data-destructive-preserve>{{ 'All associated experiments will be preserved and become unassigned. Their contents, ownership and attachments will not be affected.'|trans }}</p>
-          <p>{{ 'Project-derived access will be removed. Independent experiment sharing is unchanged.'|trans }}</p>
+          <p>{{ 'This action permanently deletes the project.'|trans }} <span data-destructive-preserve>{{ 'All associated experiments will be preserved and become unassigned.'|trans }}</span></p>
         </div>
         <div class='wzhub-destructive-copy' data-destructive-kind='experiment' hidden>
           <p>{{ 'This experiment will be moved to the Deleted entries list and can be restored from there.'|trans }}</p>
