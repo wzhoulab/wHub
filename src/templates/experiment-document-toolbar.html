@@ -78,11 +78,11 @@
         </div>
         <div class='experiment-doc-filter experiment-doc-filter-readonly'>
           <span class='experiment-doc-filter-label'>{{ 'Category'|trans }}</span>
-          <strong>{{ Entity.entityData.category_title|default('Uncategorized'|trans) }}</strong>
+          {% if Entity.entityData.category %}<span class='hub-category-chip' style='--bg: #{{ Entity.entityData.category_color|default('bdbdbd') }}'>{{ Entity.entityData.category_title }}</span>{% else %}<strong>{{ 'Uncategorized'|trans }}</strong>{% endif %}
         </div>
         <div class='experiment-doc-filter experiment-doc-filter-readonly'>
           <span class='experiment-doc-filter-label'>{{ 'Status'|trans }}</span>
-          <strong>{{ Entity.entityData.status_title|default('No status'|trans) }}</strong>
+          {% if Entity.entityData.status %}<span class='hub-status-indicator' style='--bg: #{{ Entity.entityData.status_color|default('bdbdbd') }}'><span class='hub-status-dot' aria-hidden='true'></span>{{ Entity.entityData.status_title }}</span>{% else %}<strong>{{ 'No status'|trans }}</strong>{% endif %}
         </div>
         <div class='experiment-doc-filter experiment-doc-filter-readonly'>
           <span class='experiment-doc-filter-label'>{{ 'Started on'|trans }}</span>
@@ -105,14 +105,32 @@
           <label for='experimentCategory'>{{ 'Category'|trans }}</label>
           <select id='experimentCategory' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='category'>
             <option value=''>{{ 'Uncategorized'|trans }}</option>
-            {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+            {% set currentCategoryVisible = categoryArr|filter(c => c.id == Entity.entityData.category)|length > 0 %}
+            {% if Entity.entityData.category and not currentCategoryVisible %}
+              <option value='{{ Entity.entityData.category }}' selected disabled>{{ Entity.entityData.category_title }} ({{ 'Private'|trans }})</option>
+            {% endif %}
+            <optgroup label='{{ 'Lab'|trans }}'>
+              {% for category in categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 0) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+            </optgroup>
+            {% if categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 1)|length %}<optgroup label='{{ 'My categories'|trans }}'>
+              {% for category in categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 1) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+            </optgroup>{% endif %}
           </select>
         </div>
         <div class='experiment-doc-filter'>
           <label for='experimentStatus'>{{ 'Status'|trans }}</label>
           <select id='experimentStatus' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.id }}' data-target='status'>
             <option value=''>{{ 'No status'|trans }}</option>
-            {% for status in statusArr|filter(s => s.is_current_team == 1) %}<option value='{{ status.id }}' {{ Entity.entityData.status == status.id ? 'selected' }}>{{ status.title }}</option>{% endfor %}
+            {% set currentStatusVisible = statusArr|filter(s => s.id == Entity.entityData.status)|length > 0 %}
+            {% if Entity.entityData.status and not currentStatusVisible %}
+              <option value='{{ Entity.entityData.status }}' selected disabled>{{ Entity.entityData.status_title }} ({{ 'Private'|trans }})</option>
+            {% endif %}
+            {% if statusArr|filter(s => s.is_current_team == 1 and s.visibility == 0)|length %}<optgroup label='{{ 'Lab'|trans }}'>
+              {% for status in statusArr|filter(s => s.is_current_team == 1 and s.visibility == 0) %}<option value='{{ status.id }}' {{ Entity.entityData.status == status.id ? 'selected' }}>{{ status.title }}</option>{% endfor %}
+            </optgroup>{% endif %}
+            {% if statusArr|filter(s => s.is_current_team == 1 and s.visibility == 1)|length %}<optgroup label='{{ 'My statuses'|trans }}'>
+              {% for status in statusArr|filter(s => s.is_current_team == 1 and s.visibility == 1) %}<option value='{{ status.id }}' {{ Entity.entityData.status == status.id ? 'selected' }}>{{ status.title }}</option>{% endfor %}
+            </optgroup>{% endif %}
           </select>
         </div>
         <div class='experiment-doc-filter'>
@@ -193,7 +211,7 @@
         <div><strong>{{ 'Original Creator'|trans }}</strong><span>{{ Entity.entityData.creator_userid ? Entity.entityData.creator_userid|userid2fullname : 'Unknown'|trans }}</span></div>
         <div><strong>{{ 'Team'|trans }}</strong><span>{{ Entity.entityData.team_name }}</span></div>
         <div><strong>{{ 'Status'|trans }}</strong><span>{{ Entity.entityData.status_title ?: '—' }}</span></div>
-        <div><strong>{{ 'Type'|trans }}</strong><span>{{ Entity.entityData.category_title ?: '—' }}</span></div>
+        <div><strong>{{ 'Category'|trans }}</strong><span>{{ Entity.entityData.category_title ?: '—' }}</span></div>
         <div><strong>{{ 'Project'|trans }}</strong><span>{{ currentProject.name|default('—') }}</span></div>
         <div><strong>{{ 'Started on'|trans }}</strong><span>{{ Entity.entityData.date|date('Y-m-d') }}</span></div>
         <div><strong>{{ 'Created'|trans }}</strong><span>{{ Entity.entityData.created_at }}</span></div>

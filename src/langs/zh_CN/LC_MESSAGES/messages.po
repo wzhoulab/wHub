@@ -7616,3 +7616,55 @@ msgstr "从收藏中移除"
 #: src/templates/project.html src/ts/common.ts
 msgid "This permanently deletes the Project and is available only to team administrators."
 msgstr "此操作会永久删除该项目，且仅团队管理员可执行。"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "Methodology Categories"
+msgstr "方法学类别"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "Experiment Statuses"
+msgstr "实验状态"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "My categories"
+msgstr "我的类别"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "My statuses"
+msgstr "我的状态"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "Default order"
+msgstr "默认排序"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "Running experiments first, then last modified"
+msgstr "Running 实验优先，然后按最后修改排序"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "New category"
+msgstr "新建类别"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "New status"
+msgstr "新建状态"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "System"
+msgstr "系统"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "Delete status"
+msgstr "删除状态"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "Delete category"
+msgstr "删除类别"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "A classification name is required."
+msgstr "分类名称不能为空。"
+
+#: src/templates/classification-manager.html src/ts/classification-manager.ts
+msgid "Could not delete this classification."
+msgstr "无法删除该分类。"

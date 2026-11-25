@@ -1,0 +1,94 @@
+{% set isStatus = classificationKind == 'status' %}
+{% set title = isStatus ? 'Experiment Statuses'|trans : 'Methodology Categories'|trans %}
+<div id='classificationManager' class='hub-classification-manager' data-kind='{{ classificationKind }}' data-admin='{{ classificationAdmin ? '1' : '0' }}' data-team='{{ teamName|e('html_attr') }}'>
+  <div class='hub-classification-head'>
+    <div>
+      <a href='experiments.php' class='hub-classification-back'><i class='fas fa-arrow-left fa-fw'></i>{{ 'Lab Notebook'|trans }}</a>
+      <h2>{{ title }}</h2>
+      <p class='hub-classification-intro'>
+        {% if isStatus %}
+          {{ 'Statuses describe experiment progress. Lab statuses are shared with the team; My statuses are private to their creator. Running is the protected system status.'|trans }}
+        {% else %}
+          {{ 'Categories describe methodology. Lab categories are shared with the team; My categories are private to their creator.'|trans }}
+        {% endif %}
+      </p>
+    </div>
+    <button type='button' id='classificationNew' class='btn btn-primary hub-primary-action'>+ {{ isStatus ? 'New status'|trans : 'New category'|trans }}</button>
+  </div>
+
+  <div class='table-responsive hub-classification-table-wrap'>
+    <table class='table hub-classification-table'>
+      <thead>
+        <tr>
+          <th scope='col'>{{ 'Name'|trans }}</th>
+          <th scope='col'>{{ 'Color'|trans }}</th>
+          <th scope='col'>{{ 'Preview'|trans }}</th>
+          <th scope='col'>{{ 'Visibility'|trans }}</th>
+          <th scope='col' class='text-right'>{{ 'Actions'|trans }}</th>
+        </tr>
+      </thead>
+      <tbody id='classificationRows'>
+        {% for row in classificationRows %}
+          <tr data-id='{{ row.id }}'
+              data-title='{{ row.title|e('html_attr') }}'
+              data-color='{{ row.color|e('html_attr') }}'
+              data-visibility='{{ row.visibility }}'
+              data-userid='{{ row.userid|default('') }}'
+              data-running='{{ row.is_running }}'
+              data-legacy='{{ row.is_legacy ? '1' : '0' }}'
+              data-can-edit='{{ row.can_edit ? '1' : '0' }}'
+              data-can-delete='{{ row.can_delete ? '1' : '0' }}'
+              data-can-publish='{{ row.can_publish ? '1' : '0' }}'>
+            <td class='hub-classification-name'>
+              <span class='hub-classification-name-text'>{{ row.title }}</span>
+              {% if row.is_running %}<span class='hub-classification-system'>{{ 'System'|trans }}</span>{% endif %}
+            </td>
+            <td><span class='hub-classification-swatch' style='--bg: #{{ row.color|e('html_attr') }}' aria-hidden='true'></span><code>#{{ row.color }}</code></td>
+            <td class='hub-classification-preview'>
+              {% if isStatus %}
+                <span class='hub-status-indicator' style='--bg: #{{ row.color }}'><span class='hub-status-dot' aria-hidden='true'></span>{{ row.title }}</span>
+              {% else %}
+                <span class='hub-category-chip' style='--bg: #{{ row.color }}'>{{ row.title }}</span>
+              {% endif %}
+            </td>
+            <td class='hub-classification-visibility'>{{ row.visibility == 1 ? 'Private'|trans : 'Lab'|trans }}</td>
+            <td class='text-right hub-classification-actions'>
+              {% if row.can_edit %}
+                <button type='button' class='btn btn-ghost btn-sm hub-classification-edit' data-action='classification-edit' aria-label='{{ 'Edit'|trans }} {{ row.title|e('html_attr') }}' title='{{ 'Edit'|trans }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg></button>
+              {% endif %}
+              {% if row.can_delete %}
+                <button type='button' class='btn btn-ghost btn-sm hub-classification-delete' data-action='classification-delete' aria-label='{{ 'Delete'|trans }} {{ row.title|e('html_attr') }}' title='{{ 'Delete'|trans }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class='modal fade' id='classificationDeleteModal' tabindex='-1' role='dialog' aria-labelledby='classificationDeleteTitle'>
+  <div class='modal-dialog modal-dialog-centered' role='document'>
+    <div class='modal-content hub-classification-delete-modal'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='classificationDeleteTitle'>{{ isStatus ? 'Delete status'|trans : 'Delete category'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+      </div>
+      <div class='modal-body'>
+        <p id='classificationDeleteQuestion'></p>
+        <p class='hub-classification-delete-consequence'>
+          {% if isStatus %}
+            {{ 'Experiments using this status will become No status. Other labels and scientific content are unchanged.'|trans }}
+          {% else %}
+            {{ 'Experiments and Methods using this category will become Uncategorized. Other labels and scientific content are unchanged.'|trans }}
+          {% endif %}
+        </p>
+        <p id='classificationDeleteError' class='text-danger' role='alert' hidden></p>
+      </div>
+      <div class='modal-footer'>
+        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' id='classificationDeleteConfirm' class='btn btn-danger'>{{ 'Delete'|trans }}</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -16,6 +16,7 @@ use Elabftw\Models\ExperimentsStatus;
 use Override;
 
 use function _;
+use function array_merge;
 
 /**
  * For experiments-status.php
@@ -31,12 +32,25 @@ final class ExperimentsStatusController extends AbstractStatusController
     #[Override]
     protected function getPageTitle(): string
     {
-        return _('Experiment status');
+        return _('Experiment Statuses');
     }
 
     #[Override]
     protected function getModel(): ExperimentsStatus
     {
         return new ExperimentsStatus($this->app->Teams);
+    }
+
+    #[Override]
+    protected function getData(): array
+    {
+        $Status = $this->getModel();
+        return array_merge(parent::getData(), array(
+            'classificationRows' => $Status->readManagerRows(),
+            'classificationKind' => 'status',
+            'classificationAdmin' => $Status->isAdminUser(),
+            'teamName' => (string) $this->app->Teams->teamArr['name'],
+            'hideTitle' => true,
+        ));
     }
 }

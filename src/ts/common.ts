@@ -1246,8 +1246,16 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
       if ((option?.textContent?.trim() ?? '') === currentText) {
         option.selected = true;
         select.value = option.value;
-        break;
+        return true;
       }
+    }
+    // An attached Private definition may belong to another user. Keep it
+    // visible/current without offering it as a newly assignable choice.
+    if (currentId && currentText) {
+      const attached = new Option(`${currentText} (${i18next.t('Private')})`, currentId, true, true);
+      attached.disabled = true;
+      select.add(attached);
+      select.value = currentId;
     }
     return true;
   };
@@ -1259,11 +1267,13 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
   // MALLEABLE STATUS
   new Malle({
     after: (elem: HTMLElement, _: Event, value: string) => {
-      const icon = document.createElement('i');
-      icon.classList.add('fas', 'fa-circle', 'mr-1');
+      elem.querySelectorAll('.hub-status-dot, i.fa-circle').forEach((node) => node.remove());
+      const dot = document.createElement('span');
+      dot.classList.add('hub-status-dot');
+      dot.setAttribute('aria-hidden', 'true');
       const splitValue = value.split('|');
-      icon.style.color = `#${splitValue[1]}`;
-      elem.insertBefore(icon, elem.firstChild);
+      dot.style.setProperty('--bg', `#${splitValue[1]}`);
+      elem.insertBefore(dot, elem.firstChild);
       return true;
     },
     onEdit: selectCurrentCatStatOption,

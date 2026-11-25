@@ -35,7 +35,7 @@
           <span class='hub-home-card-title'>{{ experiment.title }}</span>
           <span class='hub-home-card-meta'>
             {% if experiment.category_title %}
-              <span style='--bg: #{{ experiment.category_color }}' class='catstat-btn category-btn mr-2'>{{ experiment.category_title }}</span>
+              <span style='--bg: #{{ experiment.category_color }}' class='hub-category-chip mr-2'>{{ experiment.category_title }}</span>
             {% endif %}
             <span>{{ experiment.activity_date }}</span>
           </span>
@@ -58,7 +58,7 @@
           <span class='hub-home-card-title'>{{ experiment.title }}</span>
           <span class='hub-home-card-meta'>
             {% if experiment.status_title %}
-              <span style='--bg: #{{ experiment.status_color }}' class='catstat-btn status-btn mr-2'><i class='fas fa-circle fa-fw'></i> {{ experiment.status_title }}</span>
+              <span style='--bg: #{{ experiment.status_color }}' class='hub-status-indicator mr-2'><span class='hub-status-dot' aria-hidden='true'></span>{{ experiment.status_title }}</span>
             {% endif %}
             <span>{{ 'Created at'|trans }} <span title='{{ experiment.created_at }}' class='relative-moment'></span></span>
           </span>
@@ -142,7 +142,7 @@
           <span class='hub-home-card-title'>{{ item.title }}</span>
           <span class='hub-home-card-meta'>
             {% if item.category_title %}
-              <span style='--bg: #{{ item.category_color }}' class='catstat-btn category-btn mr-2'>{{ item.category_title }}</span>
+              <span style='--bg: #{{ item.category_color }}' class='hub-category-chip mr-2'>{{ item.category_title }}</span>
             {% endif %}
             <span>{{ item.activity_date }}</span>
           </span>

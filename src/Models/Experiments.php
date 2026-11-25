@@ -109,6 +109,8 @@ final class Experiments extends AbstractConcreteEntity
         if (empty($body)) {
             $body = null;
         }
+        (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))->assertAssignable($category);
+        (new ExperimentsStatus(new Teams($this->Users, $this->Users->getTeam())))->assertAssignable($status);
         // figure out the custom id
         $customId ??= $this->getNextCustomId($category);
 
@@ -150,7 +152,20 @@ final class Experiments extends AbstractConcreteEntity
 
     private function getRunningStatusId(): ?int
     {
-        $req = $this->Db->prepare('SELECT id FROM experiments_status WHERE team = :team AND (LOWER(title) = :running OR LOWER(title) = LOWER(:translated)) ORDER BY ordering, id LIMIT 1');
+        $req = $this->Db->prepare('SELECT id FROM experiments_status
+            WHERE team = :team AND state = 1 AND is_running = 1
+            ORDER BY ordering ASC, id ASC LIMIT 1');
+        $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $id = $req->fetchColumn();
+        if ($id !== false) {
+            return (int) $id;
+        }
+        // Compatibility for a legacy team where the migration could not
+        // establish is_running; do not rewrite stored status assignments.
+        $req = $this->Db->prepare('SELECT id FROM experiments_status
+            WHERE team = :team AND (LOWER(title) = :running OR LOWER(title) = LOWER(:translated))
+            ORDER BY ordering, id LIMIT 1');
         $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
         $running = 'running';
         $translated = _('Running');
@@ -204,6 +219,17 @@ final class Experiments extends AbstractConcreteEntity
         $source = $template->readOne();
         $contentType = BodyContentType::from((int) ($source['content_type'] ?? BodyContentType::Html->value));
         $body = $this->stripTemplateAttachmentReferences((string) ($source['body'] ?? ''), $contentType);
+        // A source Method's Category is only preselected when the creating user
+        // can assign that active definition; otherwise it becomes Uncategorized.
+        if ($category === null && isset($source['category'])) {
+            try {
+                (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))
+                    ->assertAssignable((int) $source['category']);
+                $category = (int) $source['category'];
+            } catch (\Throwable) {
+                $category = null;
+            }
+        }
         return $this->create(
             title: $title ?? (string) ($source['title'] ?? ''),
             body: $body,

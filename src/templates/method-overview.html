@@ -43,7 +43,7 @@
     </div>
   </div>
   <div class='method-meta'>
-    <span><strong>{{ 'Category'|trans }}</strong> {{ categoryTitle }}</span>
+    <span><strong>{{ 'Category'|trans }}</strong> {% if Entity.entityData.category %}<span class='hub-category-chip' style='--bg: #{{ Entity.entityData.category_color|default('bdbdbd') }}'>{{ categoryTitle }}</span>{% else %}<span class='hub-template-uncategorized'>{{ 'Uncategorized'|trans }}</span>{% endif %}</span>
     <span><strong>{{ 'Owner'|trans }}</strong> {{ Entity.entityData.fullname }}</span>
     <span class='method-meta-modified'>{{ 'Last modified'|trans }} <span class='relative-moment' title='{{ Entity.entityData.modified_at }}'></span></span>
     {% if isLocked %}<span class='method-lock-note'>{{ 'Locked'|trans }}</span>{% endif %}

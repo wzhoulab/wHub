@@ -674,3 +674,62 @@
     white-space: normal;
   }
 }
+
+/* wHub Category Chip v1 and Status Indicator v1 (Lab Notebook). */
+.hub-category-chip {
+  background: color-mix(in srgb, var(--bg, #bdbdbd) 14%, transparent);
+  border-radius: 4px;
+  color: color-mix(in srgb, var(--bg, #bdbdbd) 62%, var(--mediumstrong));
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0.1rem 0.38rem;
+  white-space: normal;
+}
+
+.hub-status-indicator {
+  align-items: center;
+  color: var(--mediumstrong);
+  display: inline-flex;
+  font-size: 12px;
+  gap: 0.32rem;
+  line-height: 1.35;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.hub-status-dot {
+  background: var(--bg, #bdbdbd);
+  border-radius: 50%;
+  flex: 0 0 7px;
+  height: 7px;
+  width: 7px;
+}
+
+.hub-exp-default-order {
+  color: var(--medium);
+  font-size: 0.78rem;
+  margin-left: auto;
+  padding: 0.25rem 0.35rem;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--hub-sidebar-bg);
+    text-decoration: underline;
+  }
+
+  &.is-active {
+    color: var(--hub-sidebar-bg);
+    font-weight: 600;
+  }
+}
+
+.hub-exp-default-order-filtered {
+  margin-left: 0;
+}

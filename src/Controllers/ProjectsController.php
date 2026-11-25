@@ -101,7 +101,8 @@ final class ProjectsController implements ControllerInterface
             'lastchange' => Orderby::Lastchange,
         );
         $orderParam = $this->app->Request->query->getAlpha('order');
-        if (!array_key_exists($orderParam, $sortMap)) {
+        $isDefaultOrder = !array_key_exists($orderParam, $sortMap);
+        if ($isDefaultOrder) {
             $orderParam = Orderby::Lastchange->value;
         }
         $sortParam = $this->app->Request->query->getAlpha('sort') === Sort::Asc->value ? Sort::Asc->value : Sort::Desc->value;
@@ -110,8 +111,12 @@ final class ProjectsController implements ControllerInterface
         $paramsQuery['scope'] = Scope::Everything->value;
         $paramsQuery['limit'] = $fetchLimit;
         $paramsQuery['offset'] = ($page - 1) * $limit;
-        $paramsQuery['order'] = $orderParam;
-        $paramsQuery['sort'] = $sortParam;
+        if (!$isDefaultOrder) {
+            $paramsQuery['order'] = $orderParam;
+            $paramsQuery['sort'] = $sortParam;
+        } else {
+            unset($paramsQuery['order'], $paramsQuery['sort']);
+        }
         unset($paramsQuery['status'], $paramsQuery['edit'], $paramsQuery['add']);
         $displayParams = new DisplayParams(
             requester: $this->app->Users,
@@ -123,6 +128,7 @@ final class ProjectsController implements ControllerInterface
             offset: ($page - 1) * $limit,
             skipOrderPinned: true,
         );
+        $displayParams->runningFirst = $isDefaultOrder;
         $displayParams->appendFilterSql(FilterableColumn::Project, $id);
         $Experiments = new Experiments($this->app->Users);
         $experimentsArr = $Experiments->readShow($displayParams);
@@ -158,6 +164,9 @@ final class ProjectsController implements ControllerInterface
             );
         }
 
+        $defaultQuery = $this->app->Request->query->all();
+        unset($defaultQuery['order'], $defaultQuery['sort'], $defaultQuery['page']);
+        $defaultSortUrl = 'experiments.php?' . http_build_query($defaultQuery);
         return array(
             'pageTitle' => (string) $project['name'],
             'project' => $project,
@@ -177,8 +186,10 @@ final class ProjectsController implements ControllerInterface
             'q' => $q,
             'selectedCategory' => $selectedCategory,
             'selectedOwner' => $selectedOwner,
-            'currentOrder' => $orderParam,
+            'currentOrder' => $isDefaultOrder ? '' : $orderParam,
             'currentSort' => $sortParam,
+            'isDefaultOrder' => $isDefaultOrder,
+            'defaultSortUrl' => $defaultSortUrl,
             'sortLinks' => $sortLinks,
             'hasNext' => $hasNext,
             'backUrl' => WorkspaceReturnPath::sanitize(

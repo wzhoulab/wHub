@@ -124,22 +124,28 @@
       <input type='hidden' name='mode' value='project' />
       <input type='hidden' name='id' value='{{ project.id }}' />
       {% if App.Request.query.has('return') %}<input type='hidden' name='return' value='{{ App.Request.query.getString('return')|e('html_attr') }}' />{% endif %}
-      <input type='hidden' name='order' value='{{ currentOrder }}' />
-      <input type='hidden' name='sort' value='{{ currentSort }}' />
+      {% if not isDefaultOrder %}<input type='hidden' name='order' value='{{ currentOrder }}' />
+      <input type='hidden' name='sort' value='{{ currentSort }}' />{% endif %}
       <div class='input-group hub-project-directory-search wzh-search-field'>
         <input type='search' name='q' class='form-control' value='{{ q }}' placeholder='{{ 'Search experiments...'|trans }}' aria-label='{{ 'Search experiments...'|trans }}' />
         <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
       </div>
-      <select name='category' class='form-control' aria-label='{{ 'Type'|trans }}' data-auto-submit>
-        <option value=''>{{ 'All types'|trans }}</option>
+      <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}' data-auto-submit>
+        <option value=''>{{ 'All categories'|trans }}</option>
         <option value='null' {{ selectedCategory == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
-        {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+        <optgroup label='{{ 'Lab'|trans }}'>
+          {% for category in categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 0) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+        </optgroup>
+        {% if categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 1)|length %}<optgroup label='{{ 'My categories'|trans }}'>
+          {% for category in categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+        </optgroup>{% endif %}
       </select>
       <select name='owner' class='form-control' aria-label='{{ 'Owner'|trans }}' data-auto-submit>
         <option value=''>{{ 'All owners'|trans }}</option>
         {% for ownerId, ownerName in visibleOwnersArr %}<option value='{{ ownerId }}' {{ selectedOwner == ownerId ? 'selected' }}>{{ ownerName }}</option>{% endfor %}
       </select>
       {% if q or selectedCategory or selectedOwner %}<a href='{{ clearFiltersUrl }}' class='hub-project-clear'>{{ 'Clear'|trans }}</a>{% endif %}
+      <a class='hub-exp-default-order{{ isDefaultOrder ? ' is-active' }}' href='{{ defaultSortUrl }}' title='{{ 'Running experiments first, then last modified'|trans }}'>{{ 'Default order'|trans }}</a>
     </form>
 
     <form method='get' action='experiments.php' class='hub-project-mobile-sort' aria-label='{{ 'Sort'|trans }}'>
@@ -151,9 +157,10 @@
       {% if App.Request.query.has('return') %}<input type='hidden' name='return' value='{{ App.Request.query.getString('return')|e('html_attr') }}' />{% endif %}
       <label class='sr-only' for='projectMobileSortField'>{{ 'Sort by'|trans }}</label>
       <select id='projectMobileSortField' name='order' class='form-control'>
+        <option value='' {{ isDefaultOrder ? 'selected' }}>{{ 'Default order'|trans }}</option>
         <option value='title' {{ currentOrder == 'title' ? 'selected' }}>{{ 'Title'|trans }}</option>
         <option value='status' {{ currentOrder == 'status' ? 'selected' }}>{{ 'Status'|trans }}</option>
-        <option value='cat' {{ currentOrder == 'cat' ? 'selected' }}>{{ 'Type'|trans }}</option>
+        <option value='cat' {{ currentOrder == 'cat' ? 'selected' }}>{{ 'Category'|trans }}</option>
         <option value='user' {{ currentOrder == 'user' ? 'selected' }}>{{ 'Owner'|trans }}</option>
         <option value='lastchange' {{ currentOrder == 'lastchange' ? 'selected' }}>{{ 'Last modified'|trans }}</option>
       </select>
@@ -169,15 +176,15 @@
       <div class='hub-project-exp-head' role='presentation'>
         {{ _self.sortHeading('title', 'Title'|trans, sortLinks, currentOrder, currentSort) }}
         {{ _self.sortHeading('status', 'Status'|trans, sortLinks, currentOrder, currentSort) }}
-        {{ _self.sortHeading('cat', 'Type'|trans, sortLinks, currentOrder, currentSort) }}
+        {{ _self.sortHeading('cat', 'Category'|trans, sortLinks, currentOrder, currentSort) }}
         {{ _self.sortHeading('user', 'Owner'|trans, sortLinks, currentOrder, currentSort) }}
         {{ _self.sortHeading('lastchange', 'Last modified'|trans, sortLinks, currentOrder, currentSort) }}
       </div>
       {% for experiment in experimentsArr %}
         <a href='experiments.php?mode=view&amp;id={{ experiment.id }}&amp;return={{ returnUrl|url_encode }}' class='hub-project-exp-row' role='listitem'>
           <span class='hub-project-exp-title'>{{ experiment.title }}</span>
-          <span>{% if experiment.status_title %}<span class='catstat-btn status-btn' style='--bg: #{{ experiment.status_color }}'>{{ experiment.status_title }}</span>{% else %}<span class='hub-project-exp-muted'>—</span>{% endif %}</span>
-          <span>{% if experiment.category_title %}<span class='catstat-btn category-btn' style='--bg: #{{ experiment.category_color }}'>{{ experiment.category_title }}</span>{% else %}<span class='hub-project-exp-muted'>{{ 'Uncategorized'|trans }}</span>{% endif %}</span>
+          <span>{% if experiment.status_title %}<span class='hub-status-indicator' style='--bg: #{{ experiment.status_color }}'><span class='hub-status-dot' aria-hidden='true'></span>{{ experiment.status_title }}</span>{% else %}<span class='hub-project-exp-muted'>{{ 'No status'|trans }}</span>{% endif %}</span>
+          <span>{% if experiment.category_title %}<span class='hub-category-chip' style='--bg: #{{ experiment.category_color }}'>{{ experiment.category_title }}</span>{% else %}<span class='hub-project-exp-muted'>{{ 'Uncategorized'|trans }}</span>{% endif %}</span>
           <span class='hub-project-exp-owner'>{{ experiment.fullname }}</span>
           <span class='hub-project-exp-modified'><span class='relative-moment' title='{{ experiment.modified_at }}'></span></span>
         </a>

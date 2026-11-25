@@ -80,7 +80,8 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
             'lastchange' => Orderby::Lastchange,
         );
         $orderParam = $query->getAlpha('order');
-        if (!array_key_exists($orderParam, $sortMap)) {
+        $isDefaultOrder = !array_key_exists($orderParam, $sortMap);
+        if ($isDefaultOrder) {
             $orderParam = Orderby::Lastchange->value;
         }
         $sort = $query->getString('sort') === 'asc' ? Sort::Asc : Sort::Desc;
@@ -92,8 +93,12 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
         $paramsQuery['scope'] = 3;
         $paramsQuery['limit'] = self::PER_PAGE + 1;
         $paramsQuery['offset'] = ($page - 1) * self::PER_PAGE;
-        $paramsQuery['order'] = $orderParam;
-        $paramsQuery['sort'] = $sort->value;
+        if (!$isDefaultOrder) {
+            $paramsQuery['order'] = $orderParam;
+            $paramsQuery['sort'] = $sort->value;
+        } else {
+            unset($paramsQuery['order'], $paramsQuery['sort']);
+        }
         unset($paramsQuery['status'], $paramsQuery['owner'], $paramsQuery['tags'], $paramsQuery['date_from'], $paramsQuery['date_to']);
         $params = new DisplayParams(
             requester: $this->app->Users,
@@ -106,6 +111,7 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
             states: $archived ? array(State::Normal, State::Archived) : array(State::Normal),
             skipOrderPinned: true,
         );
+        $params->runningFirst = $isDefaultOrder;
 
         if (!$isSearch) {
             if ($scope === 'shared') {
@@ -150,13 +156,15 @@ final class ExperimentsWorkspaceController extends AbstractHtmlController
             'projectsAllArr' => (new Projects($this->app->Users))->readAllStates(),
             'usersArr' => $this->app->Users->readAllActiveFromTeam(),
             'archived' => $archived,
-            'currentOrder' => $orderParam,
+            'currentOrder' => $isDefaultOrder ? '' : $orderParam,
             'currentSort' => $sort->value,
+            'isDefaultOrder' => $isDefaultOrder,
+            'defaultSortUrl' => $this->urlWith(array('order' => null, 'sort' => null, 'page' => null)),
             'sortLinks' => $sortLinks,
             'selectedCategory' => $query->getString('category'),
             'selectedProject' => $query->getString('project'),
-            'canManageTypes' => $this->app->Users->isAdmin || (bool) ($this->app->Teams->teamArr['users_canwrite_experiments_categories'] ?? false),
-            'canManageStatuses' => $this->app->Users->isAdmin || (bool) ($this->app->Teams->teamArr['users_canwrite_experiments_status'] ?? false),
+            'canManageTypes' => true,
+            'canManageStatuses' => true,
             'hideWorkspaceManage' => true,
             'myUrl' => $this->urlWith(array('scope' => 'my', 'page' => null)),
             'sharedUrl' => $this->urlWith(array('scope' => 'shared', 'page' => null)),

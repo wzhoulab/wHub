@@ -5,15 +5,15 @@
   <span class='mr-1'><i class='fas fa-hashtag'></i>{{ Entity.entityData.id }}</span>
   {# CATEGORY #}
   {% if Entity.isReadOnly or (documentReadOnly|default(false)) %}
-    <span class='mr-2 btn catstat-btn category-btn lh-normal disabled' style='--bg: #{{ color }};'>{{ Entity.entityData.category_title|default('Uncategorized'|trans) }}</span>
+    <span class='mr-2 btn hub-category-chip lh-normal disabled' style='--bg: #{{ color }};'>{{ Entity.entityData.category_title|default('Uncategorized'|trans) }}</span>
   {% else %}
-    <button data-target='category' type='button' class='mr-2 btn catstat-btn category-btn malleableCategory lh-normal' id='categoryBtn' style='--bg: #{{ color }};' data-id='{{ Entity.entityData.category }}'>{{ Entity.entityData.category_title|default('Add category'|trans) }}</button>
+    <button data-target='category' type='button' class='mr-2 btn hub-category-chip malleableCategory lh-normal' id='categoryBtn' style='--bg: #{{ color }};' data-id='{{ Entity.entityData.category }}'>{{ Entity.entityData.category_title|default('Add category'|trans) }}</button>
   {% endif %}
   {# STATUS #}
   {% if Entity.isReadOnly or (documentReadOnly|default(false)) %}
-    <span class='btn catstat-btn status-btn lh-normal border-0 disabled'><i class='fas fa-circle fa-fw' style='--bg: #{{ Entity.entityData.status_color|default('bdbdbd') }}'></i> {{ Entity.entityData.status_title|default('No status'|trans) }}</span>
+    <span class='btn hub-status-indicator lh-normal border-0 disabled'><span class='hub-status-dot' aria-hidden='true' style='--bg: #{{ Entity.entityData.status_color|default('bdbdbd') }}'></span> {{ Entity.entityData.status_title|default('No status'|trans) }}</span>
   {% else %}
-    <button data-target='status' type='button' class='btn catstat-btn status-btn malleableStatus lh-normal border-0'><i class='fas fa-circle fa-fw' style='--bg: #{{ Entity.entityData.status_color|default('bdbdbd') }}'></i> {{ Entity.entityData.status_title|default('Add status'|trans) }}</button>
+    <button data-target='status' type='button' class='btn hub-status-indicator malleableStatus lh-normal border-0'><span class='hub-status-dot' aria-hidden='true' style='--bg: #{{ Entity.entityData.status_color|default('bdbdbd') }}'></span> {{ Entity.entityData.status_title|default('Add status'|trans) }}</button>
   {% endif %}
 </div>
 {% if currentProject %}

@@ -92,6 +92,13 @@ if (mode === 'edit' || experimentDocumentEditable || templateDocumentEditable) {
   );
 }
 
+if (document.getElementById('classificationManager')) {
+  void import(
+    /* webpackChunkName: 'classification-manager' */
+    './classification-manager'
+  );
+}
+
 if (document.getElementById('templateDocument')) {
   void import(
     /* webpackChunkName: 'template-detail' */

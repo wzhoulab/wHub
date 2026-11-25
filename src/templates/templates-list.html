@@ -21,7 +21,7 @@
 {% block body %}
   {% include 'show-view-edit.html' %}
   {% include 'request-actions-show.html' %}
-  {% include 'experiments-tabs.html' with {'hideWorkspaceManage': true} %}
+  {% include 'experiments-tabs.html' %}
   <div class='hub-template-toolbar'>
     <nav class='hub-scope-switch' aria-label='{{ 'Methods and Templates'|trans }}'>
       <a href='{{ personalUrl }}' class='hub-scope-option {{ scope == 'personal' ? 'is-active' }}' {{ scope == 'personal' ? 'aria-current="page"' }}>{{ 'My Methods'|trans }}</a>
@@ -47,7 +47,12 @@
       <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}'>
         <option value=''>{{ 'All categories'|trans }}</option>
         <option value='null' {{ selectedCategory == 'null' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
-        {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+        <optgroup label='{{ 'Lab'|trans }}'>
+          {% for category in categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 0) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+        </optgroup>
+        {% if categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 1)|length %}<optgroup label='{{ 'My categories'|trans }}'>
+          {% for category in categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 1) %}<option value='{{ category.id }}' {{ selectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+        </optgroup>{% endif %}
       </select>
     </form>
   </div>
@@ -81,7 +86,7 @@
     {% for template in templatesArr %}
       <a class='hub-template-row' href='templates.php?mode=view&amp;id={{ template.id }}' role='listitem'>
         <span class='hub-template-title' title='{{ template.title|e('html_attr') }}'>{{ template.title }}</span>
-        <span>{% if template.category_title %}<span class='hub-template-category-chip'>{{ template.category_title }}</span>{% else %}<span class='hub-template-uncategorized'>{{ 'Uncategorized'|trans }}</span>{% endif %}</span>
+        <span>{% if template.category_title %}<span class='hub-category-chip' style='--bg: #{{ template.category_color|default('bdbdbd') }}'>{{ template.category_title }}</span>{% else %}<span class='hub-template-uncategorized'>{{ 'Uncategorized'|trans }}</span>{% endif %}</span>
         <span class='hub-template-owner'>{{ template.fullname|default('') }}</span>
         <span class='hub-template-modified'><span title='{{ template.modified_at }}' class='relative-moment'></span></span>
       </a>

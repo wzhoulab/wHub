@@ -31,7 +31,12 @@
       <label for='methodCategory'>{{ 'Category'|trans }}</label>
       <select id='methodCategory' name='category' class='form-control'>
         <option value=''>{{ 'Uncategorized'|trans }}</option>
-        {% for category in categoryArr|filter(c => c.is_current_team == 1) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+        <optgroup label='{{ 'Lab'|trans }}'>
+          {% for category in categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 0) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+        </optgroup>
+        {% if categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 1)|length %}<optgroup label='{{ 'My categories'|trans }}'>
+          {% for category in categoryArr|filter(c => c.is_current_team == 1 and c.visibility == 1) %}<option value='{{ category.id }}' {{ Entity.entityData.category == category.id ? 'selected' }}>{{ category.title }}</option>{% endfor %}
+        </optgroup>{% endif %}
       </select>
     </div>
   {% endif %}

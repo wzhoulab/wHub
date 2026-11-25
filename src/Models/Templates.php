@@ -96,6 +96,7 @@ final class Templates extends AbstractTemplateEntity
         if ($canreadBase === BasePermissions::Team && !$this->Users->isAdmin) {
             $ownerId = $this->getTeamMethodOwnerId();
         }
+        (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))->assertAssignable($category);
         $body = $contentType === BodyContentType::Markdown
             ? Filter::bodyMarkdown($body)
             : Filter::body($body);
@@ -181,10 +182,20 @@ final class Templates extends AbstractTemplateEntity
         if ((int) ($source['canread_base'] ?? 0) !== BasePermissions::Team->value) {
             throw new ImproperActionException('Only Lab Methods can be copied to My Methods.');
         }
+        $copyCategory = null;
+        if (isset($source['category'])) {
+            try {
+                (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))
+                    ->assertAssignable((int) $source['category']);
+                $copyCategory = (int) $source['category'];
+            } catch (\Throwable) {
+                $copyCategory = null;
+            }
+        }
         $newId = (new self($this->Users))->create(
             title: (string) $source['title'],
             body: $source['body'],
-            category: $source['category'] === null ? null : (int) $source['category'],
+            category: $copyCategory,
             canreadBase: BasePermissions::User,
             canwriteBase: BasePermissions::User,
             canread: self::EMPTY_CAN_JSON,

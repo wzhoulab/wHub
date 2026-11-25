@@ -555,6 +555,27 @@ abstract class AbstractEntity extends AbstractRest
         return $allTags;
     }
 
+    /** Validate newly selected Lab Notebook Category/Status without widening existing references. */
+    protected function assertClassificationAssignment(array $params): void
+    {
+        $type = $this->entityType;
+        if (!in_array($type, array(EntityType::Experiments, EntityType::Templates), true)) {
+            return;
+        }
+        if (array_key_exists('category', $params)) {
+            $raw = $params['category'];
+            $categoryId = ($raw === null || $raw === '' || $raw === 0 || $raw === '0' || $raw === 'null') ? null : (int) $raw;
+            $current = isset($this->entityData['category']) ? (int) $this->entityData['category'] : null;
+            (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))->assertAssignable($categoryId, $current);
+        }
+        if ($type === EntityType::Experiments && array_key_exists('status', $params)) {
+            $raw = $params['status'];
+            $statusId = ($raw === null || $raw === '' || $raw === 0 || $raw === '0' || $raw === 'null') ? null : (int) $raw;
+            $current = isset($this->entityData['status']) ? (int) $this->entityData['status'] : null;
+            (new ExperimentsStatus(new Teams($this->Users, $this->Users->getTeam())))->assertAssignable($statusId, $current);
+        }
+    }
+
     #[Override]
     public function patch(Action $action, array $params): array
     {
@@ -631,6 +652,7 @@ abstract class AbstractEntity extends AbstractRest
             ),
             Action::Update => (
                 function () use ($params) {
+                    $this->assertClassificationAssignment($params);
                     if (array_key_exists('userid', $params) || array_key_exists('team', $params)) {
                         throw new ImproperActionException("Use the 'action:updateowner' to transfer ownership.");
                     }
@@ -1120,6 +1142,17 @@ abstract class AbstractEntity extends AbstractRest
             $metadata = new Metadata($source['metadata'])->blankExtraFieldsValueOnDuplicate();
         }
 
+        // Copying a Method/Experiment must not copy a Category the destination
+        // user cannot assign; fall back to Uncategorized instead.
+        $copyCategory = $source['category'];
+        if ($copyCategory !== null) {
+            try {
+                (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))
+                    ->assertAssignable((int) $copyCategory);
+            } catch (\Throwable) {
+                $copyCategory = null;
+            }
+        }
         $createParams = array_replace(array(
             'title' => $title ?? $source['title'],
             'body' => $source['body'],
@@ -1129,7 +1162,7 @@ abstract class AbstractEntity extends AbstractRest
             'canwrite' => $source[$fromTemplate ? 'canwrite_target' : 'canwrite'],
             'canreadIsImmutable' => (bool) $source['canread_is_immutable'],
             'canwriteIsImmutable' => (bool) $source['canwrite_is_immutable'],
-            'category' => $source['category'],
+            'category' => $copyCategory,
             'status' => $source['status'],
             'metadata' => $metadata,
             'hideMainText' => BinaryValue::from($source['hide_main_text']),
@@ -1483,6 +1516,7 @@ abstract class AbstractEntity extends AbstractRest
             && $this->filterSql === ''
             && $displayParams->orderby === Orderby::Lastchange
             && $displayParams->sort === Sort::Desc
+            && !$displayParams->runningFirst
             && $displayParams->getLimit() > 0;
     }
 

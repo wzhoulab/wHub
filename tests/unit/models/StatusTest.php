@@ -17,7 +17,9 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
 
+use function bin2hex;
 use function mb_substr;
+use function random_bytes;
 
 class StatusTest extends \PHPUnit\Framework\TestCase
 {
@@ -32,7 +34,7 @@ class StatusTest extends \PHPUnit\Framework\TestCase
 
     public function testCreate(): void
     {
-        $title = 'New status';
+        $title = 'New status ' . bin2hex(random_bytes(4));
         $color = '#29aeb9';
         $new = $this->Status->postAction(Action::Create, array('name' => $title, 'color' => $color));
         $this->assertIsInt($new);
@@ -50,24 +52,49 @@ class StatusTest extends \PHPUnit\Framework\TestCase
 
     public function testUpdate(): void
     {
-        $id = $this->Status->postAction(Action::Create, array('title' => 'Yop', 'color' => '#29aeb9', 'is_private' => 0));
+        $id = $this->Status->postAction(Action::Create, array('title' => 'Yop ' . bin2hex(random_bytes(4)), 'color' => '#29aeb9'));
         $Status = new ExperimentsStatus(new Teams(new Users(1, 1), 1), $id);
-        $status = $Status->patch(Action::Update, array('title' => 'Updated', 'color' => '#121212'));
-        $this->assertEquals('Updated', $status['title']);
+        $updated = 'Updated ' . bin2hex(random_bytes(4));
+        $status = $Status->patch(Action::Update, array('title' => $updated, 'color' => '#121212'));
+        $this->assertEquals($updated, $status['title']);
         $this->assertEquals('121212', $status['color']);
     }
 
     public function testDestroy(): void
     {
-        $id = $this->Status->postAction(Action::Create, array('title' => 'Yop', 'color' => '#29aeb9'));
-        $Status = new ExperimentsStatus(new Teams(new Users(1, 1), 1), $id);
-        $this->assertTrue($Status->destroy());
-        $this->assertTrue($this->Status->destroy());
+        $suffix = bin2hex(random_bytes(4));
+        $first = $this->Status->postAction(Action::Create, array('title' => 'Destroy test status ' . $suffix, 'color' => '#29aeb9'));
+        $second = $this->Status->postAction(Action::Create, array('title' => 'Destroy test status 2 ' . $suffix, 'color' => '#29aeb9'));
+        $this->assertTrue((new ExperimentsStatus(new Teams(new Users(1, 1), 1), $first))->destroy());
+        $this->assertTrue((new ExperimentsStatus(new Teams(new Users(1, 1), 1), $second))->destroy());
+    }
+
+    public function testOrdinaryMemberCreatesPrivateAndAdminCreatesLab(): void
+    {
+        $ordinary = new ExperimentsStatus(new Teams(new Users(2, 1), 1));
+        $ordinaryId = $ordinary->postAction(Action::Create, array('name' => 'Ordinary private status probe ' . bin2hex(random_bytes(4)), 'color' => '#123456', 'visibility' => 'lab'));
+        $ordinary->setId($ordinaryId);
+        $ordinaryRow = $ordinary->readOne();
+        $this->assertSame(2, (int) $ordinaryRow['userid']);
+        $this->assertSame(1, (int) $ordinaryRow['visibility']);
+
+        $adminId = $this->Status->postAction(Action::Create, array('name' => 'Admin lab status probe ' . bin2hex(random_bytes(4)), 'color' => '#123456'));
+        $this->Status->setId($adminId);
+        $adminRow = $this->Status->readOne();
+        $this->assertSame(0, (int) $adminRow['visibility']);
+    }
+
+    public function testRunningIsProtected(): void
+    {
+        $running = new ExperimentsStatus(new Teams(new Users(1, 1), 1), 1);
+        $this->assertSame(1, (int) $running->readOne()['is_running']);
+        $this->expectException(\Elabftw\Exceptions\ForbiddenException::class);
+        $running->destroy();
     }
 
     public function testCannotReadStatusFromAnotherTeamThroughCurrentTeam(): void
     {
-        $id = $this->Status->postAction(Action::Create, array('title' => 'Yop', 'color' => '#29aeb9'));
+        $id = $this->Status->postAction(Action::Create, array('title' => 'Yop ' . bin2hex(random_bytes(4)), 'color' => '#29aeb9'));
         $otherStatus = new ExperimentsStatus(new Teams($this->getRandomUserInTeam(2), 2), $id);
         $this->expectException(ResourceNotFoundException::class);
         $otherStatus->readOne();
@@ -83,7 +110,7 @@ class StatusTest extends \PHPUnit\Framework\TestCase
 
     public function testUpdateNonAccessibleStatusThroughCurrentTeam(): void
     {
-        $id = $this->Status->postAction(Action::Create, array('title' => 'Yop', 'color' => '#29aeb9'));
+        $id = $this->Status->postAction(Action::Create, array('title' => 'Yop ' . bin2hex(random_bytes(4)), 'color' => '#29aeb9'));
         $otherStatus = new ExperimentsStatus(new Teams($this->getRandomUserInTeam(2), 2), $id);
         $this->expectException(ResourceNotFoundException::class);
         $otherStatus->patch(Action::Update, array('title' => 'Coucou'));

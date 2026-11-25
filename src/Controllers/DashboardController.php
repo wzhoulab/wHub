@@ -272,8 +272,17 @@ final class DashboardController extends AbstractHtmlController
      */
     private function getOngoingStatusIds(array $statuses): array
     {
-        $labels = array_values(array_unique(array('running', mb_strtolower(_('Running')))));
         $ids = array();
+        foreach ($statuses as $status) {
+            if ((int) ($status['is_current_team'] ?? 0) === 1 && (int) ($status['is_running'] ?? 0) === 1) {
+                $ids[] = (int) $status['id'];
+            }
+        }
+        if ($ids !== array()) {
+            return array_values(array_unique($ids));
+        }
+        // Legacy fallback only when the canonical identity is absent.
+        $labels = array_values(array_unique(array('running', mb_strtolower(_('Running')))));
         foreach ($statuses as $status) {
             if ((int) ($status['is_current_team'] ?? 0) !== 1) {
                 continue;

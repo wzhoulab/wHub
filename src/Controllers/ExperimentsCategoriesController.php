@@ -1,24 +1,19 @@
 <?php
 
 /**
- * @author Nicolas CARPi <nico-git@deltablot.email>
- * @copyright 2023 Nicolas CARPi
- * @see https://www.elabftw.net Official website
- * @license AGPL-3.0
- * @package elabftw
+ * Lab Notebook Methodology Categories manager.
  */
 
 declare(strict_types=1);
 
 namespace Elabftw\Controllers;
 
+use Elabftw\Models\ExperimentsCategories;
 use Override;
 
 use function _;
+use function array_merge;
 
-/**
- * For experiments-categories.php
- */
 final class ExperimentsCategoriesController extends AbstractHtmlController
 {
     #[Override]
@@ -30,6 +25,19 @@ final class ExperimentsCategoriesController extends AbstractHtmlController
     #[Override]
     protected function getPageTitle(): string
     {
-        return _('Experiment categories');
+        return _('Methodology Categories');
+    }
+
+    #[Override]
+    protected function getData(): array
+    {
+        $Categories = new ExperimentsCategories($this->app->Teams);
+        return array_merge(parent::getData(), array(
+            'classificationRows' => $Categories->readManagerRows(),
+            'classificationKind' => 'category',
+            'classificationAdmin' => $Categories->isAdminUser(),
+            'teamName' => (string) $this->app->Teams->teamArr['name'],
+            'hideTitle' => true,
+        ));
     }
 }

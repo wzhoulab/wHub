@@ -2025,6 +2025,7 @@ div > .sticky-navbar {
 @include meta.load-css('home');
 @include meta.load-css('projects');
 @include meta.load-css('experiments-workspace');
+@include meta.load-css('classification-manager');
 @include meta.load-css('experiment-document');
 @include meta.load-css('templates');
 @include meta.load-css('methods');
