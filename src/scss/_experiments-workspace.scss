@@ -153,14 +153,21 @@
   top: 1.6rem;
   z-index: 20;
 
-  a {
+  a,
+  button {
+    background: transparent;
+    border: 0;
     color: var(--mediumstrong);
     padding: 0.4rem 0.55rem;
+    text-align: left;
     text-decoration: none;
+    width: 100%;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background: var(--firstlevel);
       border-radius: 5px;
+      outline: 0;
     }
   }
 }
@@ -679,7 +686,7 @@
 .hub-category-chip {
   background: color-mix(in srgb, var(--bg, #bdbdbd) 14%, transparent);
   border-radius: 4px;
-  color: color-mix(in srgb, var(--bg, #bdbdbd) 62%, var(--mediumstrong));
+  color: var(--mediumstrong);
   display: inline-block;
   font-size: 12px;
   font-weight: 500;

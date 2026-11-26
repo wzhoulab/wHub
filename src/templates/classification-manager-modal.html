@@ -1,0 +1,24 @@
+<div class='modal fade' id='classificationManagerModal' tabindex='-1' role='dialog' aria-labelledby='classificationManagerModalTitle'>
+  <div class='modal-dialog modal-dialog-centered hub-classification-dialog' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='classificationManagerModalTitle' data-default-title='{{ 'Manage classifications'|trans }}'>{{ 'Manage classifications'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+      </div>
+      <div class='modal-body' id='classificationManagerModalBody'>
+        {% if classificationRows is defined %}
+          {% include 'classification-manager.html' with {
+            'classificationKind': classificationKind,
+            'classificationRows': classificationRows,
+            'classificationAdmin': classificationAdmin,
+            'teamName': teamName,
+          } %}
+        {% endif %}
+      </div>
+      <div class='modal-footer hub-classification-modal-footer'>
+        <p id='classificationCloseWarning' class='hub-classification-close-warning' role='alert' hidden></p>
+        <button type='button' id='classificationManagerDone' class='btn btn-ghost wzh-classification-cancel'>{{ 'Done'|trans }}</button>
+      </div>
+    </div>
+  </div>
+</div>

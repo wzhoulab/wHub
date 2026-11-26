@@ -92,7 +92,7 @@ if (mode === 'edit' || experimentDocumentEditable || templateDocumentEditable) {
   );
 }
 
-if (document.getElementById('classificationManager')) {
+if (document.getElementById('classificationManager') || document.getElementById('classificationManagerModal')) {
   void import(
     /* webpackChunkName: 'classification-manager' */
     './classification-manager'

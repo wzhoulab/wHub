@@ -28,8 +28,8 @@
     </nav>
     {% if canManageTypes or canManageStatuses %}
       <div class='hub-exp-manage-actions'>
-        {% if canManageTypes %}<a href='experiments-categories.php' class='btn btn-ghost hub-project-archive-action'>{{ 'Manage categories'|trans }}</a>{% endif %}
-        {% if canManageStatuses %}<a href='experiments-status.php' class='btn btn-ghost hub-project-archive-action'>{{ 'Manage statuses'|trans }}</a>{% endif %}
+        {% if canManageTypes %}<button type='button' class='btn btn-ghost hub-project-archive-action' data-action='open-classification-manager' data-kind='category'>{{ 'Manage categories'|trans }}</button>{% endif %}
+        {% if canManageStatuses %}<button type='button' class='btn btn-ghost hub-project-archive-action' data-action='open-classification-manager' data-kind='status'>{{ 'Manage statuses'|trans }}</button>{% endif %}
       </div>
     {% endif %}
   </div>

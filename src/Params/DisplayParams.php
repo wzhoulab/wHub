@@ -93,7 +93,7 @@ final class DisplayParams extends BaseQueryParams
             // Default full-list order: canonical Running first, then modified_at
             // DESC for every other row (including No status), with a stable ID
             // tie-breaker. Applied in SQL before LIMIT/OFFSET.
-            $sql = 'ORDER BY (statust.is_running = 1) DESC, entity.modified_at DESC, entity.id DESC';
+            $sql = 'ORDER BY (COALESCE(statust.is_running, 0) = 1) DESC, entity.modified_at DESC, entity.id DESC';
             if ($this->limit > 0) {
                 $sql .= sprintf(' LIMIT %d OFFSET %d', $this->limit, $this->offset);
             }

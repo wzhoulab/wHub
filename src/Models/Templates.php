@@ -96,13 +96,21 @@ final class Templates extends AbstractTemplateEntity
         if ($canreadBase === BasePermissions::Team && !$this->Users->isAdmin) {
             $ownerId = $this->getTeamMethodOwnerId();
         }
-        (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))->assertAssignable($category);
-        $body = $contentType === BodyContentType::Markdown
-            ? Filter::bodyMarkdown($body)
-            : Filter::body($body);
-        if (empty($body)) {
-            $body = null;
+        $ownsTransaction = !$this->Db->inTransaction();
+        if ($ownsTransaction) {
+            $this->Db->beginTransaction();
         }
+        try {
+            (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))
+                ->assertAssignable($category, null, true);
+            (new ExperimentsStatus(new Teams($this->Users, $this->Users->getTeam())))
+                ->assertAssignable($status, null, true);
+            $body = $contentType === BodyContentType::Markdown
+                ? Filter::bodyMarkdown($body)
+                : Filter::body($body);
+            if (empty($body)) {
+                $body = null;
+            }
 
         $sql = 'INSERT INTO experiments_templates(team, title, body, userid, category, status, metadata, canread_base, canwrite_base, canread, canwrite, canread_target, canwrite_target, content_type, rating, canread_is_immutable, canwrite_is_immutable, hide_main_text, created_from_type, created_from_id)
             VALUES(:team, :title, :body, :userid, :category, :status, :metadata, :canread_base, :canwrite_base, :canread, :canwrite, :canread_target, :canwrite_target, :content_type, :rating, :canread_is_immutable, :canwrite_is_immutable, :hide_main_text, :created_from_type, :created_from_id)';
@@ -130,10 +138,18 @@ final class Templates extends AbstractTemplateEntity
         $this->Db->execute($req);
         $newId = $this->Db->lastInsertId();
 
-        $this->insertTags($tags, $newId);
-        $this->addCreationToChangelog($newId, $createdFromType, $createdFromId);
-
-        return $newId;
+            $this->insertTags($tags, $newId);
+            $this->addCreationToChangelog($newId, $createdFromType, $createdFromId);
+            if ($ownsTransaction) {
+                $this->Db->commit();
+            }
+            return $newId;
+        } catch (Throwable $e) {
+            if ($ownsTransaction) {
+                $this->Db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**

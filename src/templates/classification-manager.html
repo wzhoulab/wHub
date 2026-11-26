@@ -1,9 +1,8 @@
 {% set isStatus = classificationKind == 'status' %}
 {% set title = isStatus ? 'Experiment Statuses'|trans : 'Methodology Categories'|trans %}
-<div id='classificationManager' class='hub-classification-manager' data-kind='{{ classificationKind }}' data-admin='{{ classificationAdmin ? '1' : '0' }}' data-team='{{ teamName|e('html_attr') }}'>
+<div id='classificationManager' class='hub-classification-manager' data-kind='{{ classificationKind }}' data-admin='{{ classificationAdmin ? '1' : '0' }}' data-team='{{ teamName|e('html_attr') }}' data-title='{{ title|e('html_attr') }}'>
   <div class='hub-classification-head'>
     <div>
-      <a href='experiments.php' class='hub-classification-back'><i class='fas fa-arrow-left fa-fw'></i>{{ 'Lab Notebook'|trans }}</a>
       <h2>{{ title }}</h2>
       <p class='hub-classification-intro'>
         {% if isStatus %}
@@ -16,7 +15,24 @@
     <button type='button' id='classificationNew' class='btn btn-primary hub-primary-action'>+ {{ isStatus ? 'New status'|trans : 'New category'|trans }}</button>
   </div>
 
-  <div class='table-responsive hub-classification-table-wrap'>
+  <div id='classificationDeletePanel' class='hub-classification-delete-panel' hidden>
+    <h3 id='classificationDeleteTitle'>{{ isStatus ? 'Delete status'|trans : 'Delete category'|trans }}</h3>
+    <p id='classificationDeleteQuestion'></p>
+    <p class='hub-classification-delete-consequence'>
+      {% if isStatus %}
+        {{ 'Experiments using this status will become No status. Other labels and scientific content are unchanged.'|trans }}
+      {% else %}
+        {{ 'Experiments and Methods using this category will become Uncategorized. Other labels and scientific content are unchanged.'|trans }}
+      {% endif %}
+    </p>
+    <p id='classificationDeleteError' class='text-danger' role='alert' hidden></p>
+    <div class='hub-classification-delete-actions'>
+      <button type='button' id='classificationDeleteCancel' class='btn btn-ghost'>{{ 'Cancel'|trans }}</button>
+      <button type='button' id='classificationDeleteConfirm' class='btn btn-danger'>{{ 'Delete'|trans }}</button>
+    </div>
+  </div>
+
+  <div id='classificationTableWrap' class='table-responsive hub-classification-table-wrap'>
     <table class='table hub-classification-table'>
       <thead>
         <tr>
@@ -43,7 +59,7 @@
               <span class='hub-classification-name-text'>{{ row.title }}</span>
               {% if row.is_running %}<span class='hub-classification-system'>{{ 'System'|trans }}</span>{% endif %}
             </td>
-            <td><span class='hub-classification-swatch' style='--bg: #{{ row.color|e('html_attr') }}' aria-hidden='true'></span><code>#{{ row.color }}</code></td>
+            <td><span class='hub-classification-swatch' style='--bg: #{{ row.color|e('html_attr') }}' aria-hidden='true'></span></td>
             <td class='hub-classification-preview'>
               {% if isStatus %}
                 <span class='hub-status-indicator' style='--bg: #{{ row.color }}'><span class='hub-status-dot' aria-hidden='true'></span>{{ row.title }}</span>
@@ -54,7 +70,7 @@
             <td class='hub-classification-visibility'>{{ row.visibility == 1 ? 'Private'|trans : 'Lab'|trans }}</td>
             <td class='text-right hub-classification-actions'>
               {% if row.can_edit %}
-                <button type='button' class='btn btn-ghost btn-sm hub-classification-edit' data-action='classification-edit' aria-label='{{ 'Edit'|trans }} {{ row.title|e('html_attr') }}' title='{{ 'Edit'|trans }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-folder-pen'></use></svg></button>
+                <button type='button' class='btn btn-ghost btn-sm hub-classification-edit' data-action='classification-edit' aria-label='{{ 'Edit'|trans }} {{ row.title|e('html_attr') }}' title='{{ 'Edit'|trans }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
               {% endif %}
               {% if row.can_delete %}
                 <button type='button' class='btn btn-ghost btn-sm hub-classification-delete' data-action='classification-delete' aria-label='{{ 'Delete'|trans }} {{ row.title|e('html_attr') }}' title='{{ 'Delete'|trans }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
@@ -64,31 +80,6 @@
         {% endfor %}
       </tbody>
     </table>
-  </div>
-</div>
-
-<div class='modal fade' id='classificationDeleteModal' tabindex='-1' role='dialog' aria-labelledby='classificationDeleteTitle'>
-  <div class='modal-dialog modal-dialog-centered' role='document'>
-    <div class='modal-content hub-classification-delete-modal'>
-      <div class='modal-header'>
-        <h5 class='modal-title' id='classificationDeleteTitle'>{{ isStatus ? 'Delete status'|trans : 'Delete category'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
-      </div>
-      <div class='modal-body'>
-        <p id='classificationDeleteQuestion'></p>
-        <p class='hub-classification-delete-consequence'>
-          {% if isStatus %}
-            {{ 'Experiments using this status will become No status. Other labels and scientific content are unchanged.'|trans }}
-          {% else %}
-            {{ 'Experiments and Methods using this category will become Uncategorized. Other labels and scientific content are unchanged.'|trans }}
-          {% endif %}
-        </p>
-        <p id='classificationDeleteError' class='text-danger' role='alert' hidden></p>
-      </div>
-      <div class='modal-footer'>
-        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' id='classificationDeleteConfirm' class='btn btn-danger'>{{ 'Delete'|trans }}</button>
-      </div>
-    </div>
+    <p id='classificationEmpty' class='hub-classification-empty' {% if classificationRows|length > 0 %}hidden{% endif %}>{{ isStatus ? 'No experiment statuses yet.'|trans : 'No methodology categories yet.'|trans }}</p>
   </div>
 </div>

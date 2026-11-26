@@ -333,7 +333,11 @@ abstract class LabNotebookClassification extends AbstractStatus
                     throw new ForbiddenException('Only the creator/Admin can publish a Private classification.');
                 }
             } elseif ($requested === 'private' || $requested === '1') {
-                throw new ForbiddenException('Lab/shared classifications cannot be converted to Private.');
+                // An existing Private definition may be edited/kept Private.
+                // Only the Lab -> Private transition is prohibited.
+                if ($visibility !== 1) {
+                    throw new ForbiddenException('Lab/shared classifications cannot be converted to Private.');
+                }
             }
         }
         if ($isRunning && $visibility !== 0) {
@@ -397,15 +401,15 @@ abstract class LabNotebookClassification extends AbstractStatus
     }
 
     /** Active definition that the current user may newly assign. */
-    public function assertAssignable(?int $id, ?int $currentId = null): void
+    public function assertAssignable(?int $id, ?int $currentId = null, bool $lock = false): void
     {
         if ($id === null || $id === 0 || $id === -1) {
             return;
         }
-        if ($id === $currentId) {
-            return;
-        }
         $sql = sprintf('SELECT id, state, userid, visibility FROM %s WHERE id = :id AND team = :team', $this->table);
+        if ($lock) {
+            $sql .= ' FOR UPDATE';
+        }
         $req = $this->Db->prepare($sql);
         $req->bindValue(':id', $id, PDO::PARAM_INT);
         $req->bindValue(':team', $this->teamId(), PDO::PARAM_INT);
@@ -416,6 +420,11 @@ abstract class LabNotebookClassification extends AbstractStatus
         }
         if ($this->currentVisibility($row) === 1 && (int) ($row['userid'] ?? 0) !== $this->userId()) {
             throw new ForbiddenException('This Private classification cannot be assigned.');
+        }
+        // An unchanged current value is fine only after confirming the row is
+        // still normal/eligible; it must not resurrect a deleted reference.
+        if ($id === $currentId) {
+            return;
         }
     }
 

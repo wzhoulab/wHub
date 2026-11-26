@@ -219,13 +219,15 @@ abstract class AbstractEntity extends AbstractRest
 
                         $title = $reqBody['title'] ?? null;
                         if ($this instanceof Experiments) {
-                            $category = !empty($reqBody['category']) && (int) $reqBody['category'] !== -1
+                            $categorySpecified = array_key_exists('category', $reqBody);
+                            $category = $categorySpecified && $reqBody['category'] !== null && $reqBody['category'] !== ''
+                                && (int) $reqBody['category'] !== -1
                                 ? (int) $reqBody['category']
                                 : null;
                             $status = !empty($reqBody['status']) && (int) $reqBody['status'] !== -1
                                 ? (int) $reqBody['status']
                                 : null;
-                            return $this->createFromTemplate($template, $title, $category, $status);
+                            return $this->createFromTemplate($template, $title, $category, $status, $categorySpecified);
                         }
                         $overrideCreateParams = array();
 
@@ -1143,9 +1145,11 @@ abstract class AbstractEntity extends AbstractRest
         }
 
         // Copying a Method/Experiment must not copy a Category the destination
-        // user cannot assign; fall back to Uncategorized instead.
+        // user cannot assign; fall back to Uncategorized instead. Resources
+        // retain their own category authority and prior copy behavior.
         $copyCategory = $source['category'];
-        if ($copyCategory !== null) {
+        if ($copyCategory !== null
+            && in_array($this->entityType, array(EntityType::Experiments, EntityType::Templates), true)) {
             try {
                 (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))
                     ->assertAssignable((int) $copyCategory);

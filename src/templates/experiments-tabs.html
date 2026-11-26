@@ -6,9 +6,11 @@
   {% if not hideWorkspaceManage|default(false) %}<details class='hub-workspace-manage'>
     <summary>{{ 'Manage'|trans }}</summary>
     <div class='hub-workspace-manage-menu'>
-      <a href='experiments-categories.php'>{{ 'Manage categories'|trans }}</a>
-      <a href='experiments-status.php'>{{ 'Manage statuses'|trans }}</a>
+      <button type='button' data-action='open-classification-manager' data-kind='category'>{{ 'Manage categories'|trans }}</button>
+      <button type='button' data-action='open-classification-manager' data-kind='status'>{{ 'Manage statuses'|trans }}</button>
       <a href='templates.php'>{{ 'Experiment templates'|trans }}</a>
     </div>
   </details>{% endif %}
 </nav>
+
+{% include 'classification-manager-modal.html' %}

@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use Elabftw\Enums\Action;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Users\Users;
@@ -82,6 +83,24 @@ class StatusTest extends \PHPUnit\Framework\TestCase
         $this->Status->setId($adminId);
         $adminRow = $this->Status->readOne();
         $this->assertSame(0, (int) $adminRow['visibility']);
+    }
+
+    public function testPrivateCanBeRenamedWithoutVisibilityChange(): void
+    {
+        $ordinary = new ExperimentsStatus(new Teams(new Users(2, 1), 1));
+        $id = $ordinary->postAction(Action::Create, array(
+            'name' => 'Private rename probe ' . bin2hex(random_bytes(6)),
+            'color' => '#123456',
+            'visibility' => 'private',
+        ));
+        $ordinary->setId($id);
+        $updated = $ordinary->patch(Action::Update, array(
+            'title' => 'Private renamed ' . bin2hex(random_bytes(4)),
+            'visibility' => 'private',
+        ));
+        $this->assertSame(1, (int) $updated['visibility']);
+        $this->expectException(ForbiddenException::class);
+        $ordinary->patch(Action::Update, array('visibility' => 'lab'));
     }
 
     public function testRunningIsProtected(): void

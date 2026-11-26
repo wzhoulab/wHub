@@ -109,10 +109,19 @@ final class Experiments extends AbstractConcreteEntity
         if (empty($body)) {
             $body = null;
         }
-        (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))->assertAssignable($category);
-        (new ExperimentsStatus(new Teams($this->Users, $this->Users->getTeam())))->assertAssignable($status);
-        // figure out the custom id
-        $customId ??= $this->getNextCustomId($category);
+        $ownsTransaction = !$this->Db->inTransaction();
+        if ($ownsTransaction) {
+            $this->Db->beginTransaction();
+        }
+        try {
+            // Keep the definition row locked until the referencing Experiment
+            // is inserted, so a concurrent delete cannot win after validation.
+            (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))
+                ->assertAssignable($category, null, true);
+            (new ExperimentsStatus(new Teams($this->Users, $this->Users->getTeam())))
+                ->assertAssignable($status, null, true);
+            // figure out the custom id
+            $customId ??= $this->getNextCustomId($category);
 
         // SQL for create experiments
         $sql = 'INSERT INTO experiments(team, title, date, body, category, status, project_id, elabid, canread_base, canwrite_base, canread, canwrite, canread_is_immutable, canwrite_is_immutable, metadata, custom_id, userid, creator_userid, content_type, rating, hide_main_text, created_from_type, created_from_id)
@@ -145,9 +154,17 @@ final class Experiments extends AbstractConcreteEntity
         $newId = $this->Db->lastInsertId();
 
         $this->insertTags($tags, $newId);
-        $this->addCreationToChangelog($newId, $createdFromType, $createdFromId);
-
-        return $newId;
+            $this->addCreationToChangelog($newId, $createdFromType, $createdFromId);
+            if ($ownsTransaction) {
+                $this->Db->commit();
+            }
+            return $newId;
+        } catch (Throwable $e) {
+            if ($ownsTransaction) {
+                $this->Db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     private function getRunningStatusId(): ?int
@@ -213,7 +230,7 @@ final class Experiments extends AbstractConcreteEntity
      * its body text/format copied. Attachments, steps, tags, links, metadata
      * and template-target permissions are intentionally not inherited.
      */
-    public function createFromTemplate(AbstractTemplateEntity $template, ?string $title, ?int $category, ?int $status): int
+    public function createFromTemplate(AbstractTemplateEntity $template, ?string $title, ?int $category, ?int $status, bool $categorySpecified = false): int
     {
         $template->canOrExplode(AccessType::Read);
         $source = $template->readOne();
@@ -221,7 +238,7 @@ final class Experiments extends AbstractConcreteEntity
         $body = $this->stripTemplateAttachmentReferences((string) ($source['body'] ?? ''), $contentType);
         // A source Method's Category is only preselected when the creating user
         // can assign that active definition; otherwise it becomes Uncategorized.
-        if ($category === null && isset($source['category'])) {
+        if (!$categorySpecified && $category === null && isset($source['category'])) {
             try {
                 (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))
                     ->assertAssignable((int) $source['category']);
@@ -299,6 +316,29 @@ final class Experiments extends AbstractConcreteEntity
             throw new ForbiddenException('Only the Experiment Owner or an Admin can change ownership, Project association or sharing.');
         }
         $this->ensurePersonalBasePermission($target, $params->getContent());
+        if ($target === 'category' || $target === 'status') {
+            $definition = $target === 'category'
+                ? new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam()))
+                : new ExperimentsStatus(new Teams($this->Users, $this->Users->getTeam()));
+            $currentId = isset($this->entityData[$target]) ? (int) $this->entityData[$target] : null;
+            $ownsTransaction = !$this->Db->inTransaction();
+            if ($ownsTransaction) {
+                $this->Db->beginTransaction();
+            }
+            try {
+                $definition->assertAssignable((int) $params->getContent(), $currentId, true);
+                $updated = parent::update($params);
+                if ($ownsTransaction) {
+                    $this->Db->commit();
+                }
+                return $updated;
+            } catch (Throwable $e) {
+                if ($ownsTransaction) {
+                    $this->Db->rollBack();
+                }
+                throw $e;
+            }
+        }
         if ($target === 'project_id') {
             $projectId = $params->getContent();
             $shared = 0;
