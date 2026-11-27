@@ -21,7 +21,7 @@
 {% block body %}
   {% include 'show-view-edit.html' %}
   {% include 'request-actions-show.html' %}
-  {% include 'experiments-tabs.html' %}
+  {% include 'experiments-tabs.html' with {'hideWorkspaceManage': true} %}
   <div class='hub-template-toolbar'>
     <nav class='hub-scope-switch' aria-label='{{ 'Methods and Templates'|trans }}'>
       <a href='{{ personalUrl }}' class='hub-scope-option {{ scope == 'personal' ? 'is-active' }}' {{ scope == 'personal' ? 'aria-current="page"' }}>{{ 'My Methods'|trans }}</a>
