@@ -598,12 +598,13 @@
   margin-bottom: 0.75rem;
 
   .hub-project-directory-search {
-    flex: 1 1 320px;
+    flex: 1 1 340px;
     min-width: 0;
   }
 
   > select {
-    max-width: 180px;
+    flex: 1 1 150px;
+    max-width: 220px;
   }
 }
 

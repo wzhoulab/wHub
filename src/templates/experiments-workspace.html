@@ -58,7 +58,7 @@
       {% for project in projectsAllArr %}<option value='{{ project.id }}' {{ selectedProject == project.id ? 'selected' }}>{{ project.name }}{% if project.state == 2 %} ({{ 'Archived'|trans }}){% endif %}</option>{% endfor %}
     </select>
     {% if q or selectedCategory or selectedProject %}<a class='hub-exp-clear-filter' href='{{ clearSearchUrl }}'>{{ 'Clear'|trans }}</a>{% endif %}
-    <a class='hub-exp-default-order{{ isDefaultOrder ? ' is-active' }}{% if q or selectedCategory or selectedProject %} hub-exp-default-order-filtered{% endif %}' href='{{ defaultSortUrl }}' title='{{ 'Running experiments first, then last modified'|trans }}'>{{ 'Default order'|trans }}</a>
+    <a class='hub-exp-default-order{{ isDefaultOrder ? ' is-active' }}{% if q or selectedCategory or selectedProject %} hub-exp-default-order-filtered{% endif %}' href='{{ defaultSortUrl }}' title='{{ 'Running experiments first, then last modified'|trans }}'>{{ 'Reset'|trans }}</a>
   </form>
 
   <form method='get' action='experiments.php' class='hub-exp-mobile-sort' aria-label='{{ 'Sort'|trans }}'>

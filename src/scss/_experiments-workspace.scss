@@ -522,12 +522,13 @@
   margin-bottom: 0.75rem;
 
   .hub-exp-directory-search {
-    flex: 1 1 340px;
+    flex: 1 1 390px;
     min-width: 0;
   }
 
   > select {
-    max-width: 210px;
+    flex: 1 1 160px;
+    max-width: 240px;
   }
 }
 
@@ -718,22 +719,30 @@
 }
 
 .hub-exp-default-order {
-  color: var(--medium);
-  font-size: 0.78rem;
-  margin-left: auto;
-  padding: 0.25rem 0.35rem;
+  background: none;
+  border-radius: 2px;
+  color: var(--hub-text-action);
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 0;
   text-decoration: none;
   white-space: nowrap;
 
   &:hover,
   &:focus-visible {
-    color: var(--hub-sidebar-bg);
+    color: var(--hub-text-action-hover);
     text-decoration: underline;
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--hub-text-action-hover);
+    outline-offset: 2px;
+  }
+
   &.is-active {
-    color: var(--hub-sidebar-bg);
-    font-weight: 600;
+    color: var(--hub-text-action);
   }
 }
 

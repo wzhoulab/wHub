@@ -145,7 +145,7 @@
         {% for ownerId, ownerName in visibleOwnersArr %}<option value='{{ ownerId }}' {{ selectedOwner == ownerId ? 'selected' }}>{{ ownerName }}</option>{% endfor %}
       </select>
       {% if q or selectedCategory or selectedOwner %}<a href='{{ clearFiltersUrl }}' class='hub-project-clear'>{{ 'Clear'|trans }}</a>{% endif %}
-      <a class='hub-exp-default-order{{ isDefaultOrder ? ' is-active' }}' href='{{ defaultSortUrl }}' title='{{ 'Running experiments first, then last modified'|trans }}'>{{ 'Default order'|trans }}</a>
+      <a class='hub-exp-default-order{{ isDefaultOrder ? ' is-active' }}' href='{{ defaultSortUrl }}' title='{{ 'Running experiments first, then last modified'|trans }}'>{{ 'Reset'|trans }}</a>
     </form>
 
     <form method='get' action='experiments.php' class='hub-project-mobile-sort' aria-label='{{ 'Sort'|trans }}'>
