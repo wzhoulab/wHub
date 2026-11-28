@@ -253,15 +253,6 @@
 
 #classificationRows > tr {
   background: var(--white);
-
-  &:nth-child(odd) {
-    background: #f3f5fa;
-  }
-
-  &:nth-child(even) {
-    background: var(--white);
-  }
-
 }
 
 .hub-classification-table-wrap .hub-classification-table th {
