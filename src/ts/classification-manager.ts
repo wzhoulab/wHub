@@ -395,6 +395,12 @@ if (modal && modalBody) {
     void openManager(trigger.dataset.kind === 'status' ? 'status' : 'category', trigger);
   });
 
+  $(modal).on('show.bs.modal', () => {
+    document.documentElement.classList.add('classification-manager-open');
+  });
+  $(modal).on('hidden.bs.modal', () => {
+    document.documentElement.classList.remove('classification-manager-open');
+  });
   $(modal).on('hide.bs.modal', (event) => {
     const root = modalBody.querySelector<HTMLElement>('#classificationManager');
     // The header X may discard an inline edit; Delete confirmation still
