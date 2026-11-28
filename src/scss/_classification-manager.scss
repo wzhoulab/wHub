@@ -593,6 +593,14 @@ html:has(#classificationManagerModal.show)::-webkit-scrollbar {
   border: 1px solid var(--firstlevel);
   color: var(--mediumstrong);
 
+  &:focus:not(:hover),
+  &:focus-visible:not(:hover) {
+    background: var(--white);
+    border-color: var(--firstlevel);
+    box-shadow: none;
+    color: var(--mediumstrong);
+  }
+
   &:hover {
     background: var(--superlight);
     border-color: var(--firstlevel);
@@ -600,15 +608,7 @@ html:has(#classificationManagerModal.show)::-webkit-scrollbar {
     color: var(--mediumstrong);
   }
 
-  &:focus,
-  &:focus-visible {
-    background: var(--white);
-    border-color: var(--firstlevel);
-    box-shadow: none;
-    color: var(--mediumstrong);
-  }
-
-  &:focus-visible {
+  &:focus-visible:not(:hover) {
     outline: 2px solid rgb(61 79 122 / 30%);
     outline-offset: 2px;
   }
