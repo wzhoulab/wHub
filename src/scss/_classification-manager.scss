@@ -225,6 +225,7 @@
 
   .hub-classification-modal-actions {
     align-items: center;
+    align-self: flex-end;
     display: flex;
     flex: 0 0 auto;
     gap: 0.75rem;
@@ -233,11 +234,6 @@
 
   .hub-classification-modal-actions .close {
     margin-left: 0.15rem;
-  }
-
-  .hub-classification-table-wrap {
-    border-radius: 0 0 8px 8px;
-    border-top: 0;
   }
 }
 
@@ -266,9 +262,11 @@
     background: var(--white);
   }
 
-  &:hover {
-    background: #eef3fa;
-  }
+}
+
+.hub-classification-table-wrap .hub-classification-table th {
+  border-left: 0;
+  border-right: 0;
 }
 
 .hub-classification-table th {
