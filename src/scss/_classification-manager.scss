@@ -717,15 +717,19 @@ html:has(#classificationManagerModal.show)::-webkit-scrollbar {
   }
 }
 
-.hub-classification-refresh-note {
-  color: var(--medium);
-  font-size: 0.82rem;
-  line-height: 1.4;
-  padding: 0.9rem;
-  text-align: center;
-}
-
 .hub-classification-color-trigger:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+
+.hub-classification-refresh-notice {
+  background: color-mix(in srgb, var(--mediumyellow) 28%, var(--white));
+  border: 1px solid var(--mediumyellow);
+  border-radius: 8px;
+  color: var(--mediumstrong);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0 0 0.9rem;
+  padding: 0.8rem 1rem;
 }

@@ -290,6 +290,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
   const newButton = root.querySelector<HTMLButtonElement>('#classificationNew');
   const tableWrap = root.querySelector<HTMLElement>('#classificationTableWrap');
   const empty = root.querySelector<HTMLElement>('#classificationEmpty');
+  const refreshNotice = root.querySelector<HTMLElement>('#classificationRefreshNotice');
   const deletePanel = root.querySelector<HTMLElement>('#classificationDeletePanel');
   const deleteQuestion = root.querySelector<HTMLElement>('#classificationDeleteQuestion');
   const deleteConfirm = root.querySelector<HTMLButtonElement>('#classificationDeleteConfirm');
@@ -325,18 +326,22 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     }
   };
 
-  const markRefreshFailure = (row: ManagerRow): void => {
-    row.classList.remove('is-editing');
-    editingRow = null;
-    row.replaceChildren();
-    const cell = el('td', 'hub-classification-refresh-note');
-    cell.colSpan = 5;
-    cell.textContent = i18next.t('The change was saved, but the list could not refresh. Close the manager to reload it.');
-    row.append(cell);
-  };
-
   const setDeleting = (active: boolean): void => {
     modal?.classList.toggle('classification-manager-deleting', active);
+  };
+
+  const enterCommittedRecovery = (): void => {
+    rowsBody.querySelectorAll('.is-editing').forEach((row) => row.classList.remove('is-editing'));
+    editingRow = null;
+    if (empty) empty.hidden = true;
+    if (tableWrap) tableWrap.hidden = true;
+    if (newButton) newButton.hidden = true;
+    if (deletePanel) deletePanel.hidden = true;
+    setDeleting(false);
+    if (refreshNotice) {
+      refreshNotice.textContent = i18next.t('The change was saved, but the list could not refresh. Close or reopen the manager to reload it.');
+      refreshNotice.hidden = false;
+    }
   };
 
   const openDelete = (row: ManagerRow): void => {
@@ -434,7 +439,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
         return;
       }
       managerChanged = true;
-      if (!await refresh()) markRefreshFailure(row);
+      if (!await refresh()) enterCommittedRecovery();
       managerPending = false;
       busy = false;
     });
@@ -529,7 +534,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
         return;
       }
       managerChanged = true;
-      if (!await refresh()) markRefreshFailure(row);
+      if (!await refresh()) enterCommittedRecovery();
       managerPending = false;
       busy = false;
     });
@@ -578,14 +583,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     setDeleting(false);
     if (deletePanel) deletePanel.hidden = true;
     if (empty) empty.hidden = rowsBody.querySelectorAll('tr[data-id]').length > 0;
-    if (!await refresh()) {
-      const noteRow = el('tr');
-      const noteCell = el('td', 'hub-classification-refresh-note');
-      noteCell.colSpan = 5;
-      noteCell.textContent = i18next.t('The change was saved, but the list could not refresh. Close the manager to reload it.');
-      noteRow.append(noteCell);
-      rowsBody.append(noteRow);
-    }
+    if (!await refresh()) enterCommittedRecovery();
     managerPending = false;
     busy = false;
   });
