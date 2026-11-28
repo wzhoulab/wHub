@@ -332,10 +332,25 @@
 }
 
 html.classification-manager-open,
-html.classification-manager-open body,
-html:has(#classificationManagerModal.show),
-html:has(#classificationManagerModal.show) body {
+html:has(#classificationManagerModal.show) {
+  height: 100%;
   overflow: hidden !important;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+
+html.classification-manager-open body,
+html:has(#classificationManagerModal.show) body {
+  height: 100%;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+html.classification-manager-open::-webkit-scrollbar,
+html:has(#classificationManagerModal.show)::-webkit-scrollbar {
+  display: none;
+  height: 0;
+  width: 0;
 }
 
 #classificationRows > tr {
