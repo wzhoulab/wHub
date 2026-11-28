@@ -716,3 +716,16 @@ html:has(#classificationManagerModal.show)::-webkit-scrollbar {
     max-width: calc(100vw - 16px);
   }
 }
+
+.hub-classification-refresh-note {
+  color: var(--medium);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  padding: 0.9rem;
+  text-align: center;
+}
+
+.hub-classification-color-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

@@ -60,7 +60,7 @@ const createColorControl = (
   palette: string[],
   initialColor: string,
   onChange: (color: string) => void,
-): { element: HTMLElement; value: () => string; close: () => void } => {
+): { element: HTMLElement; value: () => string; close: () => void; setDisabled: (disabled: boolean) => void } => {
   const normalizedInitial = initialColor.replace('#', '').toLowerCase();
   let current = palette.includes(normalizedInitial) ? normalizedInitial : palette[0];
   const wrap = el('div', 'hub-classification-color-picker');
@@ -210,6 +210,10 @@ const createColorControl = (
     element: wrap,
     value: (): string => current,
     close,
+    setDisabled: (disabled: boolean): void => {
+      trigger.disabled = disabled;
+      if (disabled) close();
+    },
   };
 };
 
@@ -306,7 +310,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     if (editingRow === row) editingRow = null;
   };
 
-  const refresh = async (): Promise<void> => {
+  const refresh = async (): Promise<boolean> => {
     closeActiveColorPopover?.();
     try {
       const fresh = await fetchManager(kind);
@@ -314,9 +318,21 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
       root.replaceWith(fresh);
       initManager(fresh, kind, modalMode);
       clearCloseWarning();
+      return true;
     } catch (error) {
       notify.error(error instanceof Error ? error.message : 'Could not refresh classifications.');
+      return false;
     }
+  };
+
+  const markRefreshFailure = (row: ManagerRow): void => {
+    row.classList.remove('is-editing');
+    editingRow = null;
+    row.replaceChildren();
+    const cell = el('td', 'hub-classification-refresh-note');
+    cell.colSpan = 5;
+    cell.textContent = i18next.t('The change was saved, but the list could not refresh. Close the manager to reload it.');
+    row.append(cell);
   };
 
   const setDeleting = (active: boolean): void => {
@@ -392,26 +408,35 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
         nameInput.focus();
         return;
       }
+      const payload = {
+        name,
+        color: colorControl.value(),
+        visibility: visibilityText(visSelect, 1),
+      };
       busy = true;
       managerPending = true;
+      colorControl.close();
+      colorControl.setDisabled(true);
+      nameInput.disabled = true;
+      if (visSelect) visSelect.disabled = true;
       save.disabled = true;
       cancel.disabled = true;
       try {
-        await ApiC.post(apiEndpoint, {
-          name,
-          color: colorControl.value(),
-          visibility: visibilityText(visSelect, 1),
-        });
-        managerChanged = true;
-        busy = false;
-        await refresh();
-        managerPending = false;
+        await ApiC.post(apiEndpoint, payload);
       } catch {
         busy = false;
         managerPending = false;
+        nameInput.disabled = false;
+        colorControl.setDisabled(false);
+        if (visSelect) visSelect.disabled = false;
         save.disabled = false;
         cancel.disabled = false;
+        return;
       }
+      managerChanged = true;
+      if (!await refresh()) markRefreshFailure(row);
+      managerPending = false;
+      busy = false;
     });
     nameCell.append(nameInput);
     colorCell.append(colorControl.element);
@@ -477,28 +502,36 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
         nameInput.focus();
         return;
       }
-      busy = true;
-      managerPending = true;
-      save.disabled = true;
-      cancel.disabled = true;
       const visSelect = visControl.querySelector<HTMLSelectElement>('select');
       const payload: Record<string, string> = {
         title: name,
         color: colorControl.value(),
       };
       if (visSelect && !visSelect.disabled) payload.visibility = visSelect.value;
+      busy = true;
+      managerPending = true;
+      colorControl.close();
+      colorControl.setDisabled(true);
+      nameInput.disabled = true;
+      if (visSelect) visSelect.disabled = true;
+      save.disabled = true;
+      cancel.disabled = true;
       try {
         await ApiC.patch(`${apiEndpoint}/${row.dataset.id}`, payload);
-        managerChanged = true;
-        busy = false;
-        await refresh();
-        managerPending = false;
       } catch {
         busy = false;
         managerPending = false;
+        nameInput.disabled = running;
+        colorControl.setDisabled(false);
+        if (visSelect) visSelect.disabled = false;
         save.disabled = false;
         cancel.disabled = false;
+        return;
       }
+      managerChanged = true;
+      if (!await refresh()) markRefreshFailure(row);
+      managerPending = false;
+      busy = false;
     });
     actionsCell.append(save, cancel);
     setRowEditing(row);
@@ -523,17 +556,10 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     managerPending = true;
     deleteConfirm.disabled = true;
     deleteConfirm.textContent = i18next.t('Deleting...');
-    const deletedId = Number(deleteRow.dataset.id);
+    const deletedRow = deleteRow;
+    const deletedId = Number(deletedRow.dataset.id);
     try {
       await ApiC.delete(`${apiEndpoint}/${deletedId}`);
-      managerDeletedIds.add(deletedId);
-      managerChanged = true;
-      busy = false;
-      deleteRow = null;
-      setDeleting(false);
-      if (deletePanel) deletePanel.hidden = true;
-      await refresh();
-      managerPending = false;
     } catch (error) {
       if (deleteError) {
         deleteError.hidden = false;
@@ -543,7 +569,25 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
       managerPending = false;
       deleteConfirm.disabled = false;
       deleteConfirm.textContent = i18next.t('Delete');
+      return;
     }
+    managerDeletedIds.add(deletedId);
+    managerChanged = true;
+    deletedRow.remove();
+    deleteRow = null;
+    setDeleting(false);
+    if (deletePanel) deletePanel.hidden = true;
+    if (empty) empty.hidden = rowsBody.querySelectorAll('tr[data-id]').length > 0;
+    if (!await refresh()) {
+      const noteRow = el('tr');
+      const noteCell = el('td', 'hub-classification-refresh-note');
+      noteCell.colSpan = 5;
+      noteCell.textContent = i18next.t('The change was saved, but the list could not refresh. Close the manager to reload it.');
+      noteRow.append(noteCell);
+      rowsBody.append(noteRow);
+    }
+    managerPending = false;
+    busy = false;
   });
 
   if (modalMode) {
@@ -619,19 +663,18 @@ function synchronizeOrigin(): void {
   if (!managerChanged) return;
   managerChanged = false;
   const deleted = new Set(managerDeletedIds);
+  const root = document.getElementById('classificationManager');
+  const kind: ManagerKind = root?.dataset.kind === 'status' ? 'status' : 'category';
   const editableRecord = document.getElementById('experimentDocument')?.dataset.editable === '1'
     || document.getElementById('templateDocument')?.dataset.editable === '1';
   if (editableRecord) {
-    const root = document.getElementById('classificationManager');
-    const kind: ManagerKind = root?.dataset.kind === 'status' ? 'status' : 'category';
     void synchronizeEditableRecord(kind, deleted);
     return;
   }
   const url = new URL(window.location.href);
   for (const id of deleted) {
-    if (url.searchParams.get('category') === String(id) || url.searchParams.get('status') === String(id)) {
-      url.searchParams.delete('category');
-      url.searchParams.delete('status');
+    if (url.searchParams.get(kind) === String(id)) {
+      url.searchParams.delete(kind);
     }
   }
   window.location.assign(url.toString());
