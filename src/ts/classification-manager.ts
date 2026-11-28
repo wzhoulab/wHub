@@ -11,6 +11,8 @@ const directManager = document.getElementById('classificationManager') as HTMLEl
 const modal = document.getElementById('classificationManagerModal');
 const modalBody = document.getElementById('classificationManagerModalBody');
 const modalTitle = document.getElementById('classificationManagerModalTitle');
+const modalIntro = document.getElementById('classificationManagerModalIntro');
+const modalActions = document.getElementById('classificationManagerModalActions');
 const closeWarning = document.getElementById('classificationCloseWarning');
 const doneButton = document.getElementById('classificationManagerDone');
 let managerTrigger: HTMLElement | null = null;
@@ -345,6 +347,10 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
   });
 
   if (modalMode) {
+    if (newButton && modalActions) {
+      newButton.classList.add('hub-classification-modal-new');
+      modalActions.replaceChildren(newButton);
+    }
     $(root).on('classification-unsaved', () => warnClose(i18next.t('Finish Save or Cancel before closing this manager.')));
   }
 }
@@ -377,6 +383,7 @@ if (modal && modalBody) {
         modalTitle.textContent = title;
         modalTitle.dataset.defaultTitle = title;
       }
+      if (modalIntro) modalIntro.textContent = fresh.dataset.intro ?? '';
       initManager(fresh, kind, true);
       showModal();
     } catch (error) {

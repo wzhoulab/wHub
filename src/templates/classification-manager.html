@@ -1,16 +1,15 @@
 {% set isStatus = classificationKind == 'status' %}
 {% set title = isStatus ? 'Experiment Statuses'|trans : 'Methodology Categories'|trans %}
-<div id='classificationManager' class='hub-classification-manager' data-kind='{{ classificationKind }}' data-admin='{{ classificationAdmin ? '1' : '0' }}' data-team='{{ teamName|e('html_attr') }}' data-title='{{ title|e('html_attr') }}'>
+{% if isStatus %}
+  {% set intro = 'Statuses describe experiment progress. Lab statuses are shared with the team; My statuses are private to their creator. Running is the protected system status.'|trans %}
+{% else %}
+  {% set intro = 'Categories describe methodology. Lab categories are shared with the team; My categories are private to their creator.'|trans %}
+{% endif %}
+<div id='classificationManager' class='hub-classification-manager' data-kind='{{ classificationKind }}' data-admin='{{ classificationAdmin ? '1' : '0' }}' data-team='{{ teamName|e('html_attr') }}' data-title='{{ title|e('html_attr') }}' data-intro='{{ intro|e('html_attr') }}'>
   <div class='hub-classification-head'>
     <div>
       <h2>{{ title }}</h2>
-      <p class='hub-classification-intro'>
-        {% if isStatus %}
-          {{ 'Statuses describe experiment progress. Lab statuses are shared with the team; My statuses are private to their creator. Running is the protected system status.'|trans }}
-        {% else %}
-          {{ 'Categories describe methodology. Lab categories are shared with the team; My categories are private to their creator.'|trans }}
-        {% endif %}
-      </p>
+      <p class='hub-classification-intro'>{{ intro }}</p>
     </div>
     <button type='button' id='classificationNew' class='btn btn-primary hub-primary-action'>+ {{ isStatus ? 'New status'|trans : 'New category'|trans }}</button>
   </div>
