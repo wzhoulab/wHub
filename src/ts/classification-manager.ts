@@ -134,10 +134,15 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     }
   };
 
+  const setDeleting = (active: boolean): void => {
+    modal?.classList.toggle('classification-manager-deleting', active);
+  };
+
   const openDelete = (row: ManagerRow): void => {
     if (!deletePanel || !deleteConfirm) return;
     deleteRow = row;
     busy = false;
+    setDeleting(true);
     if (tableWrap) tableWrap.hidden = true;
     if (newButton) newButton.hidden = true;
     if (deleteError) deleteError.hidden = true;
@@ -152,6 +157,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     if (busy) return;
     deletePanel!.hidden = true;
     deleteRow = null;
+    setDeleting(false);
     if (tableWrap) tableWrap.hidden = false;
     if (newButton) newButton.hidden = false;
     if (deleteError) {
@@ -333,6 +339,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
       managerChanged = true;
       busy = false;
       deleteRow = null;
+      setDeleting(false);
       if (deletePanel) deletePanel.hidden = true;
       await refresh();
     } catch (error) {
@@ -395,15 +402,25 @@ if (modal && modalBody) {
     void openManager(trigger.dataset.kind === 'status' ? 'status' : 'category', trigger);
   });
 
+  let pageScrollY = 0;
   $(modal).on('show.bs.modal', () => {
+    pageScrollY = window.scrollY;
     document.documentElement.classList.add('classification-manager-open');
     document.documentElement.style.setProperty('overflow', 'hidden', 'important');
     document.body.style.setProperty('overflow', 'hidden', 'important');
+    // Fixed body removes root scrollbars even in Edge's non-overlay mode.
+    document.body.style.setProperty('position', 'fixed');
+    document.body.style.setProperty('top', `-${pageScrollY}px`);
+    document.body.style.setProperty('width', '100%');
   });
   $(modal).on('hidden.bs.modal', () => {
     document.documentElement.classList.remove('classification-manager-open');
     document.documentElement.style.removeProperty('overflow');
     document.body.style.removeProperty('overflow');
+    document.body.style.removeProperty('position');
+    document.body.style.removeProperty('top');
+    document.body.style.removeProperty('width');
+    window.scrollTo(0, pageScrollY);
   });
   $(modal).on('hide.bs.modal', (event) => {
     const root = modalBody.querySelector<HTMLElement>('#classificationManager');

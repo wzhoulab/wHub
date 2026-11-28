@@ -15,8 +15,7 @@
   </div>
 
   <div id='classificationDeletePanel' class='hub-classification-delete-panel' hidden>
-    <h3 id='classificationDeleteTitle'>{{ isStatus ? 'Delete status'|trans : 'Delete category'|trans }}</h3>
-    <p id='classificationDeleteQuestion'></p>
+    <p id='classificationDeleteQuestion' class='hub-classification-delete-question'></p>
     <p class='hub-classification-delete-consequence'>
       {% if isStatus %}
         {{ 'Experiments using this status will become No status. Other labels and scientific content are unchanged.'|trans }}
