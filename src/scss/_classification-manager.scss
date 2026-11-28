@@ -593,10 +593,16 @@ html:has(#classificationManagerModal.show)::-webkit-scrollbar {
   border: 1px solid var(--firstlevel);
   color: var(--mediumstrong);
 
-  &:hover,
+  &:hover {
+    background: var(--superlight);
+    border-color: var(--firstlevel);
+    box-shadow: none;
+    color: var(--mediumstrong);
+  }
+
   &:focus,
   &:focus-visible {
-    background: var(--superlight);
+    background: var(--white);
     border-color: var(--firstlevel);
     box-shadow: none;
     color: var(--mediumstrong);
