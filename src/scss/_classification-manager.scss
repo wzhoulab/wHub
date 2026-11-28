@@ -465,3 +465,26 @@
     display: table-cell;
   }
 }
+
+/* Keep an inline edit from changing the row rhythm. */
+.hub-classification-table tbody tr {
+  height: 52px;
+}
+
+.hub-classification-table .is-editing td {
+  padding-bottom: 0.25rem;
+  padding-top: 0.25rem;
+}
+
+.hub-classification-table .is-editing .form-control-sm {
+  height: 30px;
+  padding-bottom: 0.15rem;
+  padding-top: 0.15rem;
+}
+
+.hub-classification-table .is-editing .wzh-classification-save,
+.hub-classification-table .is-editing .wzh-classification-cancel {
+  min-height: 30px;
+  padding-bottom: 0.2rem;
+  padding-top: 0.2rem;
+}
