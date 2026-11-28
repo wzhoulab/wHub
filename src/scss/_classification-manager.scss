@@ -117,15 +117,15 @@
 
   .color-input {
     background: var(--white);
-    border: 1px solid var(--firstlevel);
+    border: 2px solid var(--hub-sidebar-bg);
     border-radius: 5px;
     cursor: pointer;
-    flex: 0 0 30px;
-    height: 30px;
-    max-width: 30px;
-    min-width: 30px;
-    padding: 2px;
-    width: 30px;
+    flex: 0 0 24px;
+    height: 24px;
+    max-width: 24px;
+    min-width: 24px;
+    padding: 3px;
+    width: 24px;
 
     &::-moz-color-swatch {
       border: 0;
@@ -347,18 +347,11 @@
 
   &:hover,
   &:focus-visible {
-    background: #eef2fb;
-    border-color: #c8d2e8;
+    background: var(--superlight);
+    border-color: var(--firstlevel);
     box-shadow: none;
-    color: var(--hub-sidebar-bg);
+    color: var(--mediumstrong);
   }
-}
-
-.hub-classification-delete:hover,
-.hub-classification-delete:focus-visible {
-  background: #fdf1ee;
-  border-color: #f0c7bf;
-  color: var(--hub-notification-dot);
 }
 
 .wzh-classification-save,

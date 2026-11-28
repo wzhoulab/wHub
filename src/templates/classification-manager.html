@@ -69,10 +69,10 @@
             <td class='hub-classification-visibility'>{{ row.visibility == 1 ? 'Private'|trans : 'Lab'|trans }}</td>
             <td class='text-right hub-classification-actions'>
               {% if row.can_edit %}
-                <button type='button' class='btn btn-ghost btn-sm hub-classification-edit' data-action='classification-edit' aria-label='{{ 'Edit'|trans }} {{ row.title|e('html_attr') }}' title='{{ 'Edit'|trans }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
+                <button type='button' class='btn btn-ghost btn-sm hub-classification-edit' data-action='classification-edit' aria-label='{{ 'Edit'|trans }} {{ row.title|e('html_attr') }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
               {% endif %}
               {% if row.can_delete %}
-                <button type='button' class='btn btn-ghost btn-sm hub-classification-delete' data-action='classification-delete' aria-label='{{ 'Delete'|trans }} {{ row.title|e('html_attr') }}' title='{{ 'Delete'|trans }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
+                <button type='button' class='btn btn-ghost btn-sm hub-classification-delete' data-action='classification-delete' aria-label='{{ 'Delete'|trans }} {{ row.title|e('html_attr') }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
               {% endif %}
             </td>
           </tr>
