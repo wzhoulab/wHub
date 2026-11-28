@@ -38,10 +38,10 @@ use function json_encode;
 use function in_array;
 use function array_keys;
 use function pathinfo;
-use function preg_replace_callback;
-use function rawurldecode;
 use function str_contains;
 use function strtolower;
+use function rawurlencode;
+use function str_replace;
 
 /**
  * All about the templates
@@ -112,31 +112,31 @@ final class Templates extends AbstractTemplateEntity
                 $body = null;
             }
 
-        $sql = 'INSERT INTO experiments_templates(team, title, body, userid, category, status, metadata, canread_base, canwrite_base, canread, canwrite, canread_target, canwrite_target, content_type, rating, canread_is_immutable, canwrite_is_immutable, hide_main_text, created_from_type, created_from_id)
+            $sql = 'INSERT INTO experiments_templates(team, title, body, userid, category, status, metadata, canread_base, canwrite_base, canread, canwrite, canread_target, canwrite_target, content_type, rating, canread_is_immutable, canwrite_is_immutable, hide_main_text, created_from_type, created_from_id)
             VALUES(:team, :title, :body, :userid, :category, :status, :metadata, :canread_base, :canwrite_base, :canread, :canwrite, :canread_target, :canwrite_target, :content_type, :rating, :canread_is_immutable, :canwrite_is_immutable, :hide_main_text, :created_from_type, :created_from_id)';
-        $req = $this->Db->prepare($sql);
-        $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
-        $req->bindParam(':title', $title);
-        $req->bindParam(':body', $body);
-        $req->bindParam(':userid', $ownerId, PDO::PARAM_INT);
-        $req->bindParam(':category', $category, PDO::PARAM_INT);
-        $req->bindParam(':status', $status, PDO::PARAM_INT);
-        $req->bindParam(':metadata', $metadata);
-        $req->bindValue(':canread_base', $canreadBase->value, PDO::PARAM_INT);
-        $req->bindValue(':canwrite_base', $canwriteBase->value, PDO::PARAM_INT);
-        $req->bindParam(':canread', $canread);
-        $req->bindParam(':canwrite', $canwrite);
-        $req->bindParam(':canread_is_immutable', $canreadIsImmutable, PDO::PARAM_INT);
-        $req->bindParam(':canwrite_is_immutable', $canwriteIsImmutable, PDO::PARAM_INT);
-        $req->bindParam(':canread_target', $canread);
-        $req->bindParam(':canwrite_target', $canwrite);
-        $req->bindValue(':content_type', $contentType->value, PDO::PARAM_INT);
-        $req->bindParam(':rating', $rating, PDO::PARAM_INT);
-        $req->bindValue(':hide_main_text', $hideMainText->value, PDO::PARAM_INT);
-        $this->Db->bindNullableInt($req, ':created_from_type', $createdFromType?->toInt());
-        $this->Db->bindNullableInt($req, ':created_from_id', $createdFromId);
-        $this->Db->execute($req);
-        $newId = $this->Db->lastInsertId();
+            $req = $this->Db->prepare($sql);
+            $req->bindParam(':team', $this->Users->team, PDO::PARAM_INT);
+            $req->bindParam(':title', $title);
+            $req->bindParam(':body', $body);
+            $req->bindParam(':userid', $ownerId, PDO::PARAM_INT);
+            $req->bindParam(':category', $category, PDO::PARAM_INT);
+            $req->bindParam(':status', $status, PDO::PARAM_INT);
+            $req->bindParam(':metadata', $metadata);
+            $req->bindValue(':canread_base', $canreadBase->value, PDO::PARAM_INT);
+            $req->bindValue(':canwrite_base', $canwriteBase->value, PDO::PARAM_INT);
+            $req->bindParam(':canread', $canread);
+            $req->bindParam(':canwrite', $canwrite);
+            $req->bindParam(':canread_is_immutable', $canreadIsImmutable, PDO::PARAM_INT);
+            $req->bindParam(':canwrite_is_immutable', $canwriteIsImmutable, PDO::PARAM_INT);
+            $req->bindParam(':canread_target', $canread);
+            $req->bindParam(':canwrite_target', $canwrite);
+            $req->bindValue(':content_type', $contentType->value, PDO::PARAM_INT);
+            $req->bindParam(':rating', $rating, PDO::PARAM_INT);
+            $req->bindValue(':hide_main_text', $hideMainText->value, PDO::PARAM_INT);
+            $this->Db->bindNullableInt($req, ':created_from_type', $createdFromType?->toInt());
+            $this->Db->bindNullableInt($req, ':created_from_id', $createdFromId);
+            $this->Db->execute($req);
+            $newId = $this->Db->lastInsertId();
 
             $this->insertTags($tags, $newId);
             $this->addCreationToChangelog($newId, $createdFromType, $createdFromId);
@@ -150,37 +150,6 @@ final class Templates extends AbstractTemplateEntity
             }
             throw $e;
         }
-    }
-
-    /**
-     * Copy only image uploads actually referenced by the body, then rewrite
-     * their URLs to the new independent uploads. This preserves body formatting
-     * without inheriting source upload permissions; unrelated attachments are
-     * deliberately not copied.
-     */
-    private function copyEmbeddedImages(string $body, Templates $source, Templates $target): string
-    {
-        if ($body === '' || !str_contains($body, 'app/download.php')) {
-            return $body;
-        }
-        $byLongName = array();
-        foreach (($source->entityData['uploads'] ?? array()) as $upload) {
-            $byLongName[(string) $upload['long_name']] = $upload;
-        }
-        foreach ($byLongName as $longName => $upload) {
-            $imageExtensions = array('png', 'jpg', 'jpeg', 'gif', 'webp', 'svg');
-            if (!in_array(strtolower((string) pathinfo((string) $upload['real_name'], PATHINFO_EXTENSION)), $imageExtensions, true)) {
-                continue;
-            }
-            $encoded = rawurlencode($longName);
-            if (!str_contains($body, $longName) && !str_contains($body, $encoded)) {
-                continue;
-            }
-            $newUploadId = (new Uploads($source, (int) $upload['id']))->copyTo($target, false);
-            $newLongName = (string) (new Uploads($target, $newUploadId))->uploadData['long_name'];
-            $body = str_replace(array($longName, $encoded), array($newLongName, rawurlencode($newLongName)), $body);
-        }
-        return $body;
     }
 
     /**
@@ -204,7 +173,7 @@ final class Templates extends AbstractTemplateEntity
                 (new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam())))
                     ->assertAssignable((int) $source['category']);
                 $copyCategory = (int) $source['category'];
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 $copyCategory = null;
             }
         }
@@ -277,13 +246,31 @@ final class Templates extends AbstractTemplateEntity
                 throw new ImproperActionException('Team-wide template write access is not supported.');
             }
         }
+        if ($params->getTarget() === 'category' || $params->getTarget() === 'status') {
+            $target = $params->getTarget();
+            $definition = $target === 'category'
+                ? new ExperimentsCategories(new Teams($this->Users, $this->Users->getTeam()))
+                : new ExperimentsStatus(new Teams($this->Users, $this->Users->getTeam()));
+            $current = isset($this->entityData[$target]) ? (int) $this->entityData[$target] : null;
+            $ownsTransaction = !$this->Db->inTransaction();
+            if ($ownsTransaction) {
+                $this->Db->beginTransaction();
+            }
+            try {
+                $definition->assertAssignable((int) $params->getContent(), $current, true);
+                $updated = parent::update($params);
+                if ($ownsTransaction) {
+                    $this->Db->commit();
+                }
+                return $updated;
+            } catch (Throwable $e) {
+                if ($ownsTransaction) {
+                    $this->Db->rollBack();
+                }
+                throw $e;
+            }
+        }
         return parent::update($params);
-    }
-
-    #[Override]
-    protected function getCreatePermissionKey(): string
-    {
-        return 'users_canwrite_experiments_templates';
     }
 
     public function isLocked(): bool
@@ -296,6 +283,43 @@ final class Templates extends AbstractTemplateEntity
         if ($this->isLocked()) {
             throw new ImproperActionException('This Method is locked. Unlock it before changing its content.');
         }
+    }
+
+    #[Override]
+    protected function getCreatePermissionKey(): string
+    {
+        return 'users_canwrite_experiments_templates';
+    }
+
+    /**
+     * Copy only image uploads actually referenced by the body, then rewrite
+     * their URLs to the new independent uploads. This preserves body formatting
+     * without inheriting source upload permissions; unrelated attachments are
+     * deliberately not copied.
+     */
+    private function copyEmbeddedImages(string $body, self $source, self $target): string
+    {
+        if ($body === '' || !str_contains($body, 'app/download.php')) {
+            return $body;
+        }
+        $byLongName = array();
+        foreach (($source->entityData['uploads'] ?? array()) as $upload) {
+            $byLongName[(string) $upload['long_name']] = $upload;
+        }
+        foreach ($byLongName as $longName => $upload) {
+            $imageExtensions = array('png', 'jpg', 'jpeg', 'gif', 'webp', 'svg');
+            if (!in_array(strtolower((string) pathinfo((string) $upload['real_name'], PATHINFO_EXTENSION)), $imageExtensions, true)) {
+                continue;
+            }
+            $encoded = rawurlencode($longName);
+            if (!str_contains($body, $longName) && !str_contains($body, $encoded)) {
+                continue;
+            }
+            $newUploadId = (new Uploads($source, (int) $upload['id']))->copyTo($target, false);
+            $newLongName = (string) (new Uploads($target, $newUploadId))->uploadData['long_name'];
+            $body = str_replace(array($longName, $encoded), array($newLongName, rawurlencode($newLongName)), $body);
+        }
+        return $body;
     }
 
     /** Actual team Owner/Admin identity for a Team Method. */

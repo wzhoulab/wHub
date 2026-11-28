@@ -18,6 +18,7 @@ const doneButton = document.getElementById('classificationManagerDone');
 let managerTrigger: HTMLElement | null = null;
 let managerChanged = false;
 let managerDeletedIds = new Set<number>();
+let managerPending = false;
 
 const endpointFor = (kind: ManagerKind): string => kind === 'status' ? 'experiments-status.php' : 'experiments-categories.php';
 const apiEndpointFor = (kind: ManagerKind): string => `teams/current/${kind === 'status' ? 'experiments_status' : 'experiments_categories'}`;
@@ -392,6 +393,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
         return;
       }
       busy = true;
+      managerPending = true;
       save.disabled = true;
       cancel.disabled = true;
       try {
@@ -403,8 +405,10 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
         managerChanged = true;
         busy = false;
         await refresh();
+        managerPending = false;
       } catch {
         busy = false;
+        managerPending = false;
         save.disabled = false;
         cancel.disabled = false;
       }
@@ -474,6 +478,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
         return;
       }
       busy = true;
+      managerPending = true;
       save.disabled = true;
       cancel.disabled = true;
       const visSelect = visControl.querySelector<HTMLSelectElement>('select');
@@ -487,8 +492,10 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
         managerChanged = true;
         busy = false;
         await refresh();
+        managerPending = false;
       } catch {
         busy = false;
+        managerPending = false;
         save.disabled = false;
         cancel.disabled = false;
       }
@@ -513,6 +520,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
   deleteConfirm?.addEventListener('click', async () => {
     if (!deleteRow || busy) return;
     busy = true;
+    managerPending = true;
     deleteConfirm.disabled = true;
     deleteConfirm.textContent = i18next.t('Deleting...');
     const deletedId = Number(deleteRow.dataset.id);
@@ -525,12 +533,14 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
       setDeleting(false);
       if (deletePanel) deletePanel.hidden = true;
       await refresh();
+      managerPending = false;
     } catch (error) {
       if (deleteError) {
         deleteError.hidden = false;
         deleteError.textContent = error instanceof Error ? error.message : i18next.t('Could not delete this classification.');
       }
       busy = false;
+      managerPending = false;
       deleteConfirm.disabled = false;
       deleteConfirm.textContent = i18next.t('Delete');
     }
@@ -543,6 +553,88 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     }
     $(root).on('classification-unsaved', () => warnClose(i18next.t('Finish Save or Cancel before closing this manager.')));
   }
+}
+
+async function synchronizeEditableRecord(kind: ManagerKind, deleted: Set<number>): Promise<void> {
+  const selectIds = kind === 'category'
+    ? ['experimentCategory', 'methodCategory']
+    : ['experimentStatus'];
+  const selects = selectIds
+    .map(id => document.getElementById(id) as HTMLSelectElement | null)
+    .filter((select): select is HTMLSelectElement => select !== null);
+  if (selects.length === 0) return;
+
+  const rows = new Map<string, { title: string; visibility: string }>();
+  try {
+    const fresh = await fetchManager(kind);
+    if (!fresh) throw new Error('The classification manager did not return data.');
+    fresh.querySelectorAll<HTMLElement>('#classificationRows tr[data-id]').forEach((row) => {
+      rows.set(row.dataset.id ?? '', {
+        title: row.dataset.title ?? '',
+        visibility: row.dataset.visibility ?? '0',
+      });
+    });
+  } catch {
+    // Definition may be gone when its deletion already cleared this reference.
+  }
+
+  selects.forEach((select) => {
+    const selected = select.value;
+    for (const option of [...select.options]) {
+      if (option.value === '') continue;
+      const row = rows.get(option.value);
+      if (row) {
+        option.textContent = row.title;
+      } else if (deleted.has(Number(option.value))) {
+        option.remove();
+      }
+    }
+    if (selected && deleted.has(Number(selected))) {
+      select.value = '';
+      return;
+    }
+    if (deleted.size === 0 && rows.size === 0) return;
+    const existing = new Set([...select.options].map(option => option.value));
+    rows.forEach((row, id) => {
+      if (existing.has(id)) return;
+      const groupLabel = kind === 'category'
+        ? (row.visibility === '1' ? 'My categories' : 'Lab')
+        : (row.visibility === '1' ? 'My statuses' : 'Lab');
+      let group = [...select.querySelectorAll<HTMLOptGroupElement>('optgroup')]
+        .find(candidate => candidate.label === groupLabel);
+      if (!group) {
+        group = document.createElement('optgroup');
+        group.label = groupLabel;
+        select.append(group);
+      }
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = row.title;
+      group.append(option);
+    });
+  });
+}
+
+function synchronizeOrigin(): void {
+  if (!managerChanged) return;
+  managerChanged = false;
+  const deleted = new Set(managerDeletedIds);
+  const editableRecord = document.getElementById('experimentDocument')?.dataset.editable === '1'
+    || document.getElementById('templateDocument')?.dataset.editable === '1';
+  if (editableRecord) {
+    const root = document.getElementById('classificationManager');
+    const kind: ManagerKind = root?.dataset.kind === 'status' ? 'status' : 'category';
+    void synchronizeEditableRecord(kind, deleted);
+    return;
+  }
+  const url = new URL(window.location.href);
+  for (const id of deleted) {
+    if (url.searchParams.get('category') === String(id) || url.searchParams.get('status') === String(id)) {
+      url.searchParams.delete('category');
+      url.searchParams.delete('status');
+    }
+  }
+  window.location.assign(url.toString());
 }
 
 const managerKind = (root: HTMLElement): ManagerKind => root.dataset.kind === 'status' ? 'status' : 'category';
@@ -563,6 +655,7 @@ if (modal && modalBody) {
     managerTrigger = trigger;
     managerChanged = false;
     managerDeletedIds = new Set<number>();
+    managerPending = false;
     clearCloseWarning();
     try {
       const fresh = await fetchManager(kind);
@@ -608,42 +701,28 @@ if (modal && modalBody) {
   });
   $(modal).on('hide.bs.modal', (event) => {
     const root = modalBody.querySelector<HTMLElement>('#classificationManager');
-    // The header X may discard an inline edit; Delete confirmation still
-    // requires an explicit cancel/delete decision.
-    if (root?.querySelector('#classificationDeletePanel:not([hidden])')) {
+    // Idle X may discard an inline draft. Pending writes/refresh and the
+    // inline Delete decision must not disappear from under the request.
+    if (managerPending || root?.querySelector('#classificationDeletePanel:not([hidden])')) {
       event.preventDefault();
-      warnClose(i18next.t('Finish Delete or Cancel before closing this manager.'));
+      warnClose(i18next.t('Wait for the current change to finish and finish Delete or Cancel before closing this manager.'));
     }
   });
   $(modal).on('hidden.bs.modal', () => {
+    managerPending = false;
     managerTrigger?.focus();
     managerTrigger = null;
     clearCloseWarning();
+    synchronizeOrigin();
   });
 
   doneButton?.addEventListener('click', () => {
     closeActiveColorPopover?.();
     const root = modalBody.querySelector<HTMLElement>('#classificationManager');
-    if (root?.querySelector('.is-editing') || root?.querySelector('#classificationDeletePanel:not([hidden])')) {
+    if (managerPending || root?.querySelector('.is-editing') || root?.querySelector('#classificationDeletePanel:not([hidden])')) {
       warnClose(i18next.t('Finish Save or Cancel before closing this manager.'));
       return;
     }
-    if (!managerChanged) {
-      closeModal();
-      return;
-    }
-    const editableRecord = document.getElementById('experimentDocument')?.dataset.editable === '1';
-    if (editableRecord) {
-      closeModal();
-      return;
-    }
-    const url = new URL(window.location.href);
-    for (const id of managerDeletedIds) {
-      if (url.searchParams.get('category') === String(id) || url.searchParams.get('status') === String(id)) {
-        url.searchParams.delete('category');
-        url.searchParams.delete('status');
-      }
-    }
-    window.location.href = url.toString();
+    closeModal();
   });
 }

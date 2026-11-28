@@ -685,7 +685,7 @@
 
 /* wHub Category Chip v1 and Status Indicator v1 (Lab Notebook). */
 .hub-category-chip {
-  background: color-mix(in srgb, var(--bg, #bdbdbd) 14%, transparent);
+  background: color-mix(in srgb, var(--bg, #bdbdbd) 40%, transparent);
   border-radius: 4px;
   color: var(--mediumstrong);
   display: inline-block;
