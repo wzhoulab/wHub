@@ -28,7 +28,7 @@ if [ "$markers" != "4" ]; then
 fi
 
 cat >&2 <<'EOF'
-STOP: this database is on the wHub 225-233 schema lineage.
+STOP: this database is on the wHub 225-234 schema lineage.
 
 wHub 225-228 = Projects, users activity, personal plans, project members.
 Upstream eLabFTW 225-228 = webhooks, category colours, recurring events,

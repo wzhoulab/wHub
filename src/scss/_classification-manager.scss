@@ -115,33 +115,6 @@
     width: auto;
   }
 
-  .color-input {
-    background: var(--white);
-    border: 1px solid var(--hub-sidebar-bg);
-    border-radius: 4px;
-    cursor: pointer;
-    flex: 0 0 20px;
-    height: 20px;
-    max-width: 20px;
-    min-width: 20px;
-    padding: 2px;
-    width: 20px;
-
-    &::-moz-color-swatch {
-      border: 0;
-      border-radius: 2px;
-    }
-
-    &::-webkit-color-swatch {
-      border: 0;
-      border-radius: 2px;
-    }
-
-    &::-webkit-color-swatch-wrapper {
-      padding: 0;
-    }
-  }
-
   tr.is-editing {
     input.form-control {
       border-color: var(--hub-sidebar-bg);
@@ -520,7 +493,7 @@ html:has(#classificationManagerModal.show)::-webkit-scrollbar {
   padding-top: 0.25rem;
 }
 
-.hub-classification-table .is-editing .form-control-sm:not(.color-input) {
+.hub-classification-table .is-editing .form-control-sm {
   height: 30px;
   padding-bottom: 0.15rem;
   padding-top: 0.15rem;
@@ -643,5 +616,103 @@ html:has(#classificationManagerModal.show)::-webkit-scrollbar {
     box-shadow: none;
     color: var(--white);
     opacity: 1;
+  }
+}
+
+/* wHub Color Palette v1 trigger and anchored preset grid. */
+.hub-classification-color-picker {
+  display: inline-flex;
+}
+
+.hub-classification-color-trigger {
+  align-items: center;
+  background: var(--white);
+  border: 1px solid var(--hub-sidebar-bg);
+  border-radius: 4px;
+  display: inline-flex;
+  height: 20px;
+  justify-content: center;
+  padding: 2px;
+  width: 20px;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--hub-sidebar-bg);
+    box-shadow: 0 0 0 2px rgb(61 79 122 / 18%);
+    outline: 0;
+  }
+}
+
+.hub-classification-color-trigger-swatch {
+  background: var(--bg, #bdbdbd);
+  border-radius: 2px;
+  display: block;
+  height: 14px;
+  width: 14px;
+}
+
+.hub-classification-color-popover {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  box-shadow: 0 14px 36px rgb(12 24 53 / 24%);
+  padding: 12px;
+  position: fixed;
+  width: 300px;
+  z-index: 1080;
+}
+
+.hub-classification-color-popover-title {
+  color: var(--mediumstrong);
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.hub-classification-color-grid {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  width: 100%;
+}
+
+.hub-classification-color-choice {
+  align-items: center;
+  aspect-ratio: 1;
+  background: var(--bg, #bdbdbd);
+  border: 1px solid transparent;
+  border-radius: 3px;
+  display: inline-flex;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  position: relative;
+  width: 100%;
+
+  &:hover,
+  &:focus-visible {
+    box-shadow: 0 0 0 2px rgb(61 79 122 / 35%);
+    outline: 0;
+  }
+
+  &.is-selected {
+    box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--hub-sidebar-bg);
+    z-index: 1;
+  }
+
+  &.is-selected:focus-visible {
+    box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--hub-sidebar-bg), 0 0 0 6px rgb(61 79 122 / 22%);
+  }
+}
+
+.hub-classification-color-check {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (max-width: 575.98px) {
+  .hub-classification-color-popover {
+    max-width: calc(100vw - 16px);
   }
 }

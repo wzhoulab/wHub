@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Controllers;
 
 use Elabftw\Models\ExperimentsStatus;
+use Elabftw\Models\LabNotebookClassification;
 use Override;
 
 use function _;
@@ -50,6 +51,8 @@ final class ExperimentsStatusController extends AbstractStatusController
             'classificationKind' => 'status',
             'classificationAdmin' => $Status->isAdminUser(),
             'teamName' => (string) $this->app->Teams->teamArr['name'],
+            'classificationPalette' => LabNotebookClassification::PALETTE,
+            'classificationDefaultColor' => LabNotebookClassification::DEFAULT_COLOR,
             'hideTitle' => true,
         ));
     }

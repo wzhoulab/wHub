@@ -23,65 +23,54 @@ use PDO;
 use Throwable;
 
 use function array_key_exists;
-use function is_string;
 use function mb_strtolower;
 use function sprintf;
 use function trim;
+use function hexdec;
+use function in_array;
+use function strcasecmp;
+use function substr;
+use function usort;
 
 abstract class LabNotebookClassification extends AbstractStatus
 {
-    protected function isRunningStatus(): bool
-    {
-        return $this->table === 'experiments_status';
-    }
+    /** wHub Color Palette v1, exact row-major order (Soft..Deep rows, Gray..Pink columns). */
+    public const array PALETTE = array(
+        'a3a3a3', 'e28383', 'e5a070', 'dbbd68', '91bc72', '6eb49b', '70b6c6', '83a9d6', 'ab94cd', 'ce91b3',
+        '808080', 'd65b5b', 'db8247', 'c9a03b', '6eaa49', '449e80', '429eb4', '5689c3', '9174b7', 'bf6b9d',
+        '606060', 'bf4040', 'c4692d', 'ad8524', '528b35', '298267', '277f96', '376ba8', '75569b', 'a94c82',
+        '383838', '923030', '914a20', '82631b', '386428', '1c5e4b', '1b5c70', '294e7c', '563b76', '79355e',
+    );
 
-    private function teamId(): int
-    {
-        return (int) ($this->Teams->id ?? $this->Teams->Users->getTeam());
-    }
+    public const string DEFAULT_COLOR = '5689c3';
 
-    private function userId(): int
+    public static function assertPaletteColor(string $color): string
     {
-        return $this->Teams->Users->getUserid();
-    }
-
-    private function isAdmin(): bool
-    {
-        return $this->Teams->Users->isSysadmin()
-            || (new TeamsHelper($this->teamId()))->isAdminInTeam($this->userId());
-    }
-
-    private function currentVisibility(array $row): int
-    {
-        return (int) ($row['visibility'] ?? 0);
-    }
-
-    private function runningSelect(): string
-    {
-        return $this->isRunningStatus() ? ', is_running' : ', 0 AS is_running';
-    }
-
-    private function fetchRow(int $id): array
-    {
-        $sql = sprintf('SELECT entity.id, entity.title, entity.color, entity.ordering, entity.state,
-                entity.team, entity.is_private, entity.userid, entity.visibility,
-                teams.name AS team_name, 1 AS is_current_team%s
-            FROM %s AS entity
-            INNER JOIN teams ON teams.id = entity.team
-            WHERE entity.id = :id AND entity.team = :team', $this->runningSelect(), $this->table);
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':id', $id, PDO::PARAM_INT);
-        $req->bindValue(':team', $this->teamId(), PDO::PARAM_INT);
-        $this->Db->execute($req);
-        $row = $req->fetch();
-        if ($row === false) {
-            throw new ResourceNotFoundException();
+        $normalized = Check::color($color);
+        if (!in_array($normalized, self::PALETTE, true)) {
+            throw new ImproperActionException('Choose a color from the wHub palette.');
         }
-        // Another user's Private definition is never exposed through this path.
-        if ($this->currentVisibility($row) === 1 && (int) ($row['userid'] ?? 0) !== $this->userId()) {
-            throw new ResourceNotFoundException();
+        return $normalized;
+    }
+
+    public static function nearestPaletteColor(string $color): string
+    {
+        $normalized = Check::color($color);
+        if (in_array($normalized, self::PALETTE, true)) {
+            return $normalized;
         }
-        return $row;
+        [$lr, $lg, $lb] = self::srgbToLab($normalized);
+        $best = self::PALETTE[0];
+        $bestDistance = PHP_FLOAT_MAX;
+        foreach (self::PALETTE as $candidate) {
+            [$cr, $cg, $cb] = self::srgbToLab($candidate);
+            $distance = (($lr - $cr) ** 2) + (($lg - $cg) ** 2) + (($lb - $cb) ** 2);
+            if ($distance < $bestDistance) {
+                $bestDistance = $distance;
+                $best = $candidate;
+            }
+        }
+        return $best;
     }
 
     #[Override]
@@ -173,71 +162,6 @@ abstract class LabNotebookClassification extends AbstractStatus
             throw new ImproperActionException('A classification name is required.');
         }
         return $this->createScoped($title, $color, $this->isAdmin() ? 0 : 1);
-    }
-
-    protected function createScoped(string $title, ?string $color, int $visibility): int
-    {
-        $title = trim(Filter::title($title));
-        if ($title === '') {
-            throw new ImproperActionException('A classification name is required.');
-        }
-        $color = Check::color($color ?? ('#' . $this->getRandomDarkColor()));
-        $owner = $this->userId();
-        $this->assertUnique($title, $visibility, $owner);
-        return $this->insertSystem($title, $color, $owner, $visibility, false);
-    }
-
-    protected function insertSystem(string $title, string $color, ?int $owner, int $visibility, bool $isRunning): int
-    {
-        $sql = sprintf('INSERT INTO %s (title, color, team, userid, visibility%s)
-            VALUES (:title, :color, :team, :userid, :visibility%s)',
-            $this->table,
-            $this->isRunningStatus() ? ', is_running' : '',
-            $this->isRunningStatus() ? ', :is_running' : '',
-        );
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':title', $title);
-        $req->bindValue(':color', Check::color($color));
-        $req->bindValue(':team', $this->teamId(), PDO::PARAM_INT);
-        if ($owner === null) {
-            $req->bindValue(':userid', null, PDO::PARAM_NULL);
-        } else {
-            $req->bindValue(':userid', $owner, PDO::PARAM_INT);
-        }
-        $req->bindValue(':visibility', $visibility, PDO::PARAM_INT);
-        if ($this->isRunningStatus()) {
-            $req->bindValue(':is_running', $isRunning ? 1 : 0, PDO::PARAM_INT);
-        }
-        $this->Db->execute($req);
-        return $this->Db->lastInsertId();
-    }
-
-    protected function assertUnique(string $title, int $visibility, int $owner, ?int $excludeId = null): void
-    {
-        $sql = sprintf('SELECT id FROM %s WHERE team = :team AND visibility = :visibility
-            AND LOWER(TRIM(title)) = :title AND state <> :deleted',
-            $this->table);
-        if ($visibility === 1) {
-            $sql .= ' AND userid = :userid';
-        }
-        if ($excludeId !== null) {
-            $sql .= ' AND id <> :exclude_id';
-        }
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':team', $this->teamId(), PDO::PARAM_INT);
-        $req->bindValue(':visibility', $visibility, PDO::PARAM_INT);
-        $req->bindValue(':title', mb_strtolower($title));
-        $req->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
-        if ($visibility === 1) {
-            $req->bindValue(':userid', $owner, PDO::PARAM_INT);
-        }
-        if ($excludeId !== null) {
-            $req->bindValue(':exclude_id', $excludeId, PDO::PARAM_INT);
-        }
-        $this->Db->execute($req);
-        if ($req->fetchColumn() !== false) {
-            throw new ImproperActionException('A classification with this name already exists in this scope.');
-        }
     }
 
     public function isAdminUser(): bool
@@ -343,7 +267,7 @@ abstract class LabNotebookClassification extends AbstractStatus
         if ($isRunning && $visibility !== 0) {
             throw new ForbiddenException('Running must remain a Lab/shared status.');
         }
-        $color = isset($params['color']) ? Check::color((string) $params['color']) : (string) $row['color'];
+        $color = self::assertPaletteColor(isset($params['color']) ? (string) $params['color'] : (string) $row['color']);
         if ($title !== $row['title'] || $visibility !== $this->currentVisibility($row)) {
             $this->assertUnique($title, $visibility, $visibility === 1 ? (int) $row['userid'] : $this->userId(), (int) $row['id']);
         }
@@ -444,5 +368,150 @@ abstract class LabNotebookClassification extends AbstractStatus
             return (int) $id;
         }
         return $this->create($title, $color);
+    }
+
+    protected function isRunningStatus(): bool
+    {
+        return $this->table === 'experiments_status';
+    }
+
+    protected function createScoped(string $title, ?string $color, int $visibility): int
+    {
+        $title = trim(Filter::title($title));
+        if ($title === '') {
+            throw new ImproperActionException('A classification name is required.');
+        }
+        $color = $color === null ? self::DEFAULT_COLOR : self::assertPaletteColor($color);
+        $owner = $this->userId();
+        $this->assertUnique($title, $visibility, $owner);
+        return $this->insertSystem($title, $color, $owner, $visibility, false);
+    }
+
+    protected function insertSystem(string $title, string $color, ?int $owner, int $visibility, bool $isRunning): int
+    {
+        $sql = sprintf(
+            'INSERT INTO %s (title, color, team, userid, visibility%s)
+            VALUES (:title, :color, :team, :userid, :visibility%s)',
+            $this->table,
+            $this->isRunningStatus() ? ', is_running' : '',
+            $this->isRunningStatus() ? ', :is_running' : '',
+        );
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':title', $title);
+        $req->bindValue(':color', self::assertPaletteColor($color));
+        $req->bindValue(':team', $this->teamId(), PDO::PARAM_INT);
+        if ($owner === null) {
+            $req->bindValue(':userid', null, PDO::PARAM_NULL);
+        } else {
+            $req->bindValue(':userid', $owner, PDO::PARAM_INT);
+        }
+        $req->bindValue(':visibility', $visibility, PDO::PARAM_INT);
+        if ($this->isRunningStatus()) {
+            $req->bindValue(':is_running', $isRunning ? 1 : 0, PDO::PARAM_INT);
+        }
+        $this->Db->execute($req);
+        return $this->Db->lastInsertId();
+    }
+
+    protected function assertUnique(string $title, int $visibility, int $owner, ?int $excludeId = null): void
+    {
+        $sql = sprintf(
+            'SELECT id FROM %s WHERE team = :team AND visibility = :visibility
+            AND LOWER(TRIM(title)) = :title AND state <> :deleted',
+            $this->table
+        );
+        if ($visibility === 1) {
+            $sql .= ' AND userid = :userid';
+        }
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> :exclude_id';
+        }
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':team', $this->teamId(), PDO::PARAM_INT);
+        $req->bindValue(':visibility', $visibility, PDO::PARAM_INT);
+        $req->bindValue(':title', mb_strtolower($title));
+        $req->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
+        if ($visibility === 1) {
+            $req->bindValue(':userid', $owner, PDO::PARAM_INT);
+        }
+        if ($excludeId !== null) {
+            $req->bindValue(':exclude_id', $excludeId, PDO::PARAM_INT);
+        }
+        $this->Db->execute($req);
+        if ($req->fetchColumn() !== false) {
+            throw new ImproperActionException('A classification with this name already exists in this scope.');
+        }
+    }
+
+    /** @return array{0: float, 1: float, 2: float} CIE L*a*b* (D65) */
+    private static function srgbToLab(string $hex): array
+    {
+        $channels = array();
+        foreach (array(0, 2, 4) as $offset) {
+            $value = hexdec(substr($hex, $offset, 2)) / 255;
+            $channels[] = $value > 0.04045
+                ? (($value + 0.055) / 1.055) ** 2.4
+                : $value / 12.92;
+        }
+        [$r, $g, $b] = $channels;
+        $x = (($r * 0.4124564) + ($g * 0.3575761) + ($b * 0.1804375)) / 0.95047;
+        $y = ($r * 0.2126729) + ($g * 0.7151522) + ($b * 0.0721750);
+        $z = (($r * 0.0193339) + ($g * 0.1191920) + ($b * 0.9503041)) / 1.08883;
+        $f = static fn(float $value): float => $value > 0.008856
+            ? $value ** (1 / 3)
+            : (7.787 * $value) + (16 / 116);
+        $fx = $f($x);
+        $fy = $f($y);
+        $fz = $f($z);
+        return array((116 * $fy) - 16, 500 * ($fx - $fy), 200 * ($fy - $fz));
+    }
+
+    private function teamId(): int
+    {
+        return (int) ($this->Teams->id ?? $this->Teams->Users->getTeam());
+    }
+
+    private function userId(): int
+    {
+        return $this->Teams->Users->getUserid();
+    }
+
+    private function isAdmin(): bool
+    {
+        return $this->Teams->Users->isSysadmin()
+            || (new TeamsHelper($this->teamId()))->isAdminInTeam($this->userId());
+    }
+
+    private function currentVisibility(array $row): int
+    {
+        return (int) ($row['visibility'] ?? 0);
+    }
+
+    private function runningSelect(): string
+    {
+        return $this->isRunningStatus() ? ', is_running' : ', 0 AS is_running';
+    }
+
+    private function fetchRow(int $id): array
+    {
+        $sql = sprintf('SELECT entity.id, entity.title, entity.color, entity.ordering, entity.state,
+                entity.team, entity.is_private, entity.userid, entity.visibility,
+                teams.name AS team_name, 1 AS is_current_team%s
+            FROM %s AS entity
+            INNER JOIN teams ON teams.id = entity.team
+            WHERE entity.id = :id AND entity.team = :team', $this->runningSelect(), $this->table);
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':id', $id, PDO::PARAM_INT);
+        $req->bindValue(':team', $this->teamId(), PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $row = $req->fetch();
+        if ($row === false) {
+            throw new ResourceNotFoundException();
+        }
+        // Another user's Private definition is never exposed through this path.
+        if ($this->currentVisibility($row) === 1 && (int) ($row['userid'] ?? 0) !== $this->userId()) {
+            throw new ResourceNotFoundException();
+        }
+        return $row;
     }
 }

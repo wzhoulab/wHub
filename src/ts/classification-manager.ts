@@ -29,7 +29,188 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
   return node;
 };
 
-const randomColor = (): string => `#${Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0')}`;
+const colorColumns = ['Gray', 'Red', 'Orange', 'Gold', 'Green', 'Mint', 'Teal', 'Blue', 'Purple', 'Pink'];
+const colorTones = ['Soft', 'Medium', 'Strong', 'Deep'];
+let closeActiveColorPopover: (() => void) | null = null;
+
+const readableOn = (hex: string): string => {
+  const linear = (channel: number): number => channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4;
+  const r = linear(parseInt(hex.slice(0, 2), 16) / 255);
+  const g = linear(parseInt(hex.slice(2, 4), 16) / 255);
+  const b = linear(parseInt(hex.slice(4, 6), 16) / 255);
+  return (0.2126 * r) + (0.7152 * g) + (0.0722 * b) > 0.179 ? '#1e1e1e' : '#ffffff';
+};
+
+const parsePalette = (root: HTMLElement): string[] => {
+  try {
+    const parsed = JSON.parse(root.dataset.palette ?? '[]') as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((entry): entry is string => typeof entry === 'string' && /^[0-9a-f]{6}$/i.test(entry))
+        .map(entry => entry.toLowerCase())
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const createColorControl = (
+  palette: string[],
+  initialColor: string,
+  onChange: (color: string) => void,
+): { element: HTMLElement; value: () => string; close: () => void } => {
+  const normalizedInitial = initialColor.replace('#', '').toLowerCase();
+  let current = palette.includes(normalizedInitial) ? normalizedInitial : palette[0];
+  const wrap = el('div', 'hub-classification-color-picker');
+  const trigger = el('button', 'hub-classification-color-trigger') as HTMLButtonElement;
+  trigger.type = 'button';
+  trigger.setAttribute('aria-haspopup', 'grid');
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-label', i18next.t('Select color'));
+  const swatch = el('span', 'hub-classification-color-trigger-swatch');
+  trigger.append(swatch);
+  wrap.append(trigger);
+
+  let popover: HTMLElement | null = null;
+  let onPointerDown: ((event: PointerEvent) => void) | null = null;
+  let onKeyDown: ((event: KeyboardEvent) => void) | null = null;
+  let onReposition: (() => void) | null = null;
+
+  const paint = (): void => {
+    wrap.style.setProperty('--bg', `#${current}`);
+    swatch.style.setProperty('--bg', `#${current}`);
+    popover?.querySelectorAll<HTMLButtonElement>('[data-palette-color]').forEach((button) => {
+      const selected = button.dataset.paletteColor === current;
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      const check = button.querySelector<HTMLElement>('.hub-classification-color-check');
+      if (check) {
+        check.textContent = selected ? '✓' : '';
+        check.style.color = readableOn(button.dataset.paletteColor ?? 'ffffff');
+      }
+    });
+  };
+
+  const reposition = (): void => {
+    if (!popover || popover.hidden) return;
+    const rect = trigger.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      close();
+      return;
+    }
+    const width = Math.min(300, window.innerWidth - 16);
+    popover.style.width = `${width}px`;
+    const height = popover.offsetHeight;
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    let top = rect.bottom + 7;
+    if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 7);
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+  };
+
+  const close = (): void => {
+    if (!popover) return;
+    popover.remove();
+    popover = null;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (onPointerDown) document.removeEventListener('pointerdown', onPointerDown, true);
+    if (onKeyDown) document.removeEventListener('keydown', onKeyDown, true);
+    if (onReposition) {
+      window.removeEventListener('scroll', onReposition, true);
+      window.removeEventListener('resize', onReposition);
+    }
+    onPointerDown = null;
+    onKeyDown = null;
+    onReposition = null;
+    if (closeActiveColorPopover === close) closeActiveColorPopover = null;
+  };
+
+  const open = (): void => {
+    if (popover) {
+      close();
+      return;
+    }
+    closeActiveColorPopover?.();
+    closeActiveColorPopover = close;
+    popover = el('div', 'hub-classification-color-popover');
+    popover.setAttribute('role', 'dialog');
+    popover.setAttribute('aria-label', i18next.t('Select color'));
+    popover.append(el('p', 'hub-classification-color-popover-title', i18next.t('Select color')));
+    const grid = el('div', 'hub-classification-color-grid');
+    grid.setAttribute('role', 'grid');
+    palette.forEach((hex, index) => {
+      const button = el('button', 'hub-classification-color-choice') as HTMLButtonElement;
+      button.type = 'button';
+      button.setAttribute('role', 'gridcell');
+      button.dataset.paletteColor = hex;
+      button.style.setProperty('--bg', `#${hex}`);
+      const tone = colorTones[Math.floor(index / 10)] ?? '';
+      const column = colorColumns[index % 10] ?? '';
+      button.setAttribute('aria-label', `${tone} ${column}`);
+      button.append(el('span', 'hub-classification-color-check'));
+      button.addEventListener('click', () => {
+        current = hex;
+        paint();
+        onChange(current);
+        close();
+        trigger.focus();
+      });
+      button.addEventListener('keydown', (event) => {
+        const buttons = [...grid.querySelectorAll<HTMLButtonElement>('button')];
+        const at = buttons.indexOf(button);
+        let next: number;
+        if (event.key === 'ArrowRight') next = Math.min(buttons.length - 1, at + 1);
+        else if (event.key === 'ArrowLeft') next = Math.max(0, at - 1);
+        else if (event.key === 'ArrowDown') next = Math.min(buttons.length - 1, at + 10);
+        else if (event.key === 'ArrowUp') next = Math.max(0, at - 10);
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = buttons.length - 1;
+        else return;
+        event.preventDefault();
+        buttons[next]?.focus();
+      });
+      grid.append(button);
+    });
+    popover.append(grid);
+    const host = document.getElementById('classificationManagerModal')?.querySelector('.modal-content') ?? document.body;
+    host.append(popover);
+    trigger.setAttribute('aria-expanded', 'true');
+    paint();
+    reposition();
+    const selected = popover.querySelector<HTMLButtonElement>('.is-selected') ?? popover.querySelector('button');
+    selected?.focus();
+
+    onPointerDown = (event: PointerEvent): void => {
+      const target = event.target as Node | null;
+      if (target && (trigger.contains(target) || popover?.contains(target))) return;
+      close();
+    };
+    onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || !popover) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      trigger.focus();
+    };
+    onReposition = (): void => reposition();
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('scroll', onReposition, true);
+    window.addEventListener('resize', onReposition);
+  };
+
+  trigger.addEventListener('click', (event) => {
+    event.stopPropagation();
+    open();
+  });
+  paint();
+  return {
+    element: wrap,
+    value: (): string => current,
+    close,
+  };
+};
 
 const warnClose = (message: string): void => {
   if (!closeWarning) return;
@@ -97,6 +278,8 @@ const visibilityText = (select: HTMLSelectElement | null, fallback: number): str
 
 function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): void {
   const admin = root.dataset.admin === '1';
+  const palette = parsePalette(root);
+  const defaultColor = (root.dataset.defaultColor ?? palette[0] ?? '').replace('#', '').toLowerCase();
   const apiEndpoint = apiEndpointFor(kind);
   const rowsBody = root.querySelector<HTMLElement>('#classificationRows');
   const newButton = root.querySelector<HTMLButtonElement>('#classificationNew');
@@ -123,6 +306,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
   };
 
   const refresh = async (): Promise<void> => {
+    closeActiveColorPopover?.();
     try {
       const fresh = await fetchManager(kind);
       if (!fresh) throw new Error('The classification manager did not return data.');
@@ -140,6 +324,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
 
   const openDelete = (row: ManagerRow): void => {
     if (!deletePanel || !deleteConfirm) return;
+    closeActiveColorPopover?.();
     deleteRow = row;
     busy = false;
     setDeleting(true);
@@ -180,21 +365,20 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     nameInput.required = true;
     nameInput.placeholder = kind === 'status' ? i18next.t('Status name') : i18next.t('Category name');
     nameInput.setAttribute('aria-label', nameInput.placeholder);
-    const colorInput = el('input', 'form-control form-control-sm color-input') as HTMLInputElement;
-    colorInput.type = 'color';
-    colorInput.value = randomColor();
-    colorInput.setAttribute('aria-label', i18next.t('Color'));
+    const colorControl = createColorControl(palette, defaultColor, () => {
+      refreshPreview();
+    });
     const visControl = admin ? visibilityChoice(0, kind, true) : fixedVisibility(1);
     const visSelect = visControl instanceof HTMLSelectElement ? visControl : visControl.querySelector<HTMLSelectElement>('select');
     const save = el('button', 'btn btn-primary btn-sm wzh-classification-save', i18next.t('Save')) as HTMLButtonElement;
     save.type = 'button';
     const cancel = el('button', 'btn btn-ghost btn-sm wzh-classification-cancel', i18next.t('Cancel')) as HTMLButtonElement;
     cancel.type = 'button';
-    const refreshPreview = (): void => updatePreview(previewCell, kind, nameInput.value.trim(), colorInput.value);
+    const refreshPreview = (): void => updatePreview(previewCell, kind, nameInput.value.trim(), `#${colorControl.value()}`);
     nameInput.addEventListener('input', refreshPreview);
-    colorInput.addEventListener('input', refreshPreview);
     cancel.addEventListener('click', () => {
       if (busy) return;
+      colorControl.close();
       row.remove();
       editingRow = null;
       if (empty) empty.hidden = rowsBody.querySelectorAll('tr').length > 0;
@@ -213,7 +397,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
       try {
         await ApiC.post(apiEndpoint, {
           name,
-          color: colorInput.value.replace('#', ''),
+          color: colorControl.value(),
           visibility: visibilityText(visSelect, 1),
         });
         managerChanged = true;
@@ -226,7 +410,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
       }
     });
     nameCell.append(nameInput);
-    colorCell.append(colorInput);
+    colorCell.append(colorControl.element);
     visibilityCell.append(visControl);
     actionsCell.append(save, cancel);
     row.append(nameCell, colorCell, previewCell, visibilityCell, actionsCell);
@@ -258,11 +442,10 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     nameInput.required = true;
     nameInput.setAttribute('aria-label', i18next.t('Name'));
     nameCell.replaceChildren(nameInput);
-    const colorInput = el('input', 'form-control form-control-sm color-input') as HTMLInputElement;
-    colorInput.type = 'color';
-    colorInput.value = color;
-    colorInput.setAttribute('aria-label', i18next.t('Color'));
-    colorCell.replaceChildren(colorInput);
+    const colorControl = createColorControl(palette, color, () => {
+      refreshPreview();
+    });
+    colorCell.replaceChildren(colorControl.element);
     let visControl: HTMLElement;
     if (canPublish && !running) {
       visControl = visibilityChoice(visibility, kind, false);
@@ -275,11 +458,11 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     save.type = 'button';
     const cancel = el('button', 'btn btn-ghost btn-sm wzh-classification-cancel', i18next.t('Cancel')) as HTMLButtonElement;
     cancel.type = 'button';
-    const refreshPreview = (): void => updatePreview(previewCell, kind, nameInput.value.trim(), colorInput.value);
+    const refreshPreview = (): void => updatePreview(previewCell, kind, nameInput.value.trim(), `#${colorControl.value()}`);
     nameInput.addEventListener('input', refreshPreview);
-    colorInput.addEventListener('input', refreshPreview);
     cancel.addEventListener('click', () => {
       if (busy) return;
+      colorControl.close();
       restore(row, original);
     });
     save.addEventListener('click', async () => {
@@ -296,7 +479,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
       const visSelect = visControl.querySelector<HTMLSelectElement>('select');
       const payload: Record<string, string> = {
         title: name,
-        color: colorInput.value.replace('#', ''),
+        color: colorControl.value(),
       };
       if (visSelect && !visSelect.disabled) payload.visibility = visSelect.value;
       try {
@@ -414,6 +597,7 @@ if (modal && modalBody) {
     document.body.style.setProperty('width', '100%');
   });
   $(modal).on('hidden.bs.modal', () => {
+    closeActiveColorPopover?.();
     document.documentElement.classList.remove('classification-manager-open');
     document.documentElement.style.removeProperty('overflow');
     document.body.style.removeProperty('overflow');
@@ -438,6 +622,7 @@ if (modal && modalBody) {
   });
 
   doneButton?.addEventListener('click', () => {
+    closeActiveColorPopover?.();
     const root = modalBody.querySelector<HTMLElement>('#classificationManager');
     if (root?.querySelector('.is-editing') || root?.querySelector('#classificationDeletePanel:not([hidden])')) {
       warnClose(i18next.t('Finish Save or Cancel before closing this manager.'));

@@ -17,6 +17,7 @@ use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
+use PDO;
 
 use function bin2hex;
 use function random_bytes;
@@ -36,7 +37,7 @@ class AbstractCategoryTest extends \PHPUnit\Framework\TestCase
     {
         $title = 'Idempotent category ' . bin2hex(random_bytes(8));
 
-        $id = $this->Category->getIdempotentIdFromTitle($title, '#29aeb9');
+        $id = $this->Category->getIdempotentIdFromTitle($title, '#429eb4');
 
         $this->assertIsInt($id);
 
@@ -44,15 +45,15 @@ class AbstractCategoryTest extends \PHPUnit\Framework\TestCase
         $category = $Category->readOne();
 
         $this->assertEquals($title, $category['title']);
-        $this->assertEquals('29aeb9', $category['color']);
+        $this->assertEquals('429eb4', $category['color']);
     }
 
     public function testGetIdempotentIdFromTitleReturnsExistingCategory(): void
     {
         $title = 'Existing idempotent category ' . bin2hex(random_bytes(8));
 
-        $firstId = $this->Category->getIdempotentIdFromTitle($title, '#29aeb9');
-        $secondId = $this->Category->getIdempotentIdFromTitle($title, '#121212');
+        $firstId = $this->Category->getIdempotentIdFromTitle($title, '#429eb4');
+        $secondId = $this->Category->getIdempotentIdFromTitle($title, '#383838');
 
         $this->assertSame($firstId, $secondId);
 
@@ -60,7 +61,7 @@ class AbstractCategoryTest extends \PHPUnit\Framework\TestCase
         $category = $Category->readOne();
 
         $this->assertEquals($title, $category['title']);
-        $this->assertEquals('29aeb9', $category['color']);
+        $this->assertEquals('429eb4', $category['color']);
     }
 
     public function testOrdinaryMemberAlwaysCreatesPrivateCategory(): void
@@ -71,7 +72,7 @@ class AbstractCategoryTest extends \PHPUnit\Framework\TestCase
 
         $id = $Category->postAction(Action::Create, array(
             'name' => 'Private category probe ' . bin2hex(random_bytes(6)),
-            'color' => '#29aeb9',
+            'color' => '#429eb4',
             'visibility' => 'lab',
         ));
         $Category->setId($id);
@@ -85,7 +86,7 @@ class AbstractCategoryTest extends \PHPUnit\Framework\TestCase
         $user = $this->getUserInTeam(1);
         $Teams = new Teams($user, 1);
         $Category = new ExperimentsCategories($Teams);
-        $id = $Category->postAction(Action::Create, array('name' => 'Private flag probe ' . bin2hex(random_bytes(6)), 'color' => '#29aeb9'));
+        $id = $Category->postAction(Action::Create, array('name' => 'Private flag probe ' . bin2hex(random_bytes(6)), 'color' => '#429eb4'));
         $Category->setId($id);
 
         $this->expectException(ImproperActionException::class);
@@ -98,7 +99,7 @@ class AbstractCategoryTest extends \PHPUnit\Framework\TestCase
         $title = 'Other creator lab probe ' . bin2hex(random_bytes(6));
         $req = $Db->prepare('INSERT INTO experiments_categories (team, userid, visibility, title, color, state) VALUES (1, 2, 0, :title, :color, 1)');
         $req->bindValue(':title', $title);
-        $req->bindValue(':color', '29aeb9');
+        $req->bindValue(':color', '429eb4');
         $Db->execute($req);
         $otherId = (int) $Db->lastInsertId();
         try {
@@ -107,7 +108,7 @@ class AbstractCategoryTest extends \PHPUnit\Framework\TestCase
             $adminCategory->patch(Action::Update, array('title' => 'Changed by admin'));
         } finally {
             $cleanup = $Db->prepare('UPDATE experiments_categories SET state = 3 WHERE id = :id');
-            $cleanup->bindValue(':id', $otherId, \PDO::PARAM_INT);
+            $cleanup->bindValue(':id', $otherId, PDO::PARAM_INT);
             $Db->execute($cleanup);
         }
     }

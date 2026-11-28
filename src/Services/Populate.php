@@ -36,6 +36,7 @@ use Elabftw\Models\Experiments;
 use Elabftw\Models\ExperimentsCategories;
 use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\Items;
+use Elabftw\Models\LabNotebookClassification;
 use Elabftw\Models\Links\Items2ExperimentsLinks;
 use Elabftw\Models\Links\Items2ItemsLinks;
 use League\Flysystem\Filesystem as Fs;
@@ -163,7 +164,7 @@ final class Populate
             foreach ($team['experiments_categories'] ?? array() as $category) {
                 $id = new ExperimentsCategories($Teams)->postAction(Action::Create, array(
                     'name' => $category['name'],
-                    'color' => $category['color'] ?? $this->getRandomDarkColor(),
+                    'color' => isset($category['color']) ? LabNotebookClassification::nearestPaletteColor($category['color']) : LabNotebookClassification::DEFAULT_COLOR,
                 ));
                 $this->output->writeln(sprintf('├ + exp category: %s (id: %d in team: %d)', $category['name'], $id, $teamid));
             }
@@ -172,7 +173,7 @@ final class Populate
             foreach ($team['experiments_status'] ?? array() as $status) {
                 $id = new ExperimentsStatus($Teams)->postAction(Action::Create, array(
                     'name' => $status['name'],
-                    'color' => $status['color'] ?? $this->getRandomDarkColor(),
+                    'color' => isset($status['color']) ? LabNotebookClassification::nearestPaletteColor($status['color']) : LabNotebookClassification::DEFAULT_COLOR,
                 ));
                 $this->output->writeln(sprintf('├ + exp status: %s (id: %d in team: %d)', $status['name'], $id, $teamid));
             }
