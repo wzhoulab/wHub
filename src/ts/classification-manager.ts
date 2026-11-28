@@ -150,7 +150,7 @@ function initManager(root: HTMLElement, kind: ManagerKind, modalMode: boolean): 
     deletePanel.hidden = false;
     deleteConfirm.disabled = false;
     deleteConfirm.textContent = i18next.t('Delete');
-    deleteConfirm.focus();
+    deleteCancel?.focus();
   };
 
   const closeDelete = (): void => {

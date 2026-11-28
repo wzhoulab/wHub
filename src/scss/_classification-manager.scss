@@ -576,3 +576,66 @@ html:has(#classificationManagerModal.show)::-webkit-scrollbar {
   line-height: 1.5;
   margin-bottom: 0;
 }
+
+
+/* Match the shared Experiment/Project destructive confirmation buttons. */
+.hub-classification-delete-actions .btn {
+  border-radius: 5px;
+  box-shadow: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: 38px;
+  padding: 0.375rem 0.85rem;
+}
+
+.hub-classification-delete-actions .wzh-classification-cancel {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  color: var(--mediumstrong);
+
+  &:hover,
+  &:focus,
+  &:focus-visible {
+    background: var(--superlight);
+    border-color: var(--firstlevel);
+    box-shadow: none;
+    color: var(--mediumstrong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(61 79 122 / 30%);
+    outline-offset: 2px;
+  }
+}
+
+.hub-classification-delete-actions .wzh-classification-delete-submit {
+  background: var(--hub-notification-dot);
+  border: 1px solid var(--hub-notification-dot);
+  color: var(--white);
+  min-width: 88px;
+
+  &:hover {
+    background: #cb6954;
+    border-color: #cb6954;
+    box-shadow: none;
+    color: var(--white);
+  }
+
+  &:focus,
+  &:focus-visible {
+    background: #cb6954;
+    border-color: #cb6954;
+    box-shadow: none;
+    color: var(--white);
+    outline: 2px solid rgb(48 60 115 / 45%);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    background: #9aa0a6;
+    border-color: #9aa0a6;
+    box-shadow: none;
+    color: var(--white);
+    opacity: 1;
+  }
+}
