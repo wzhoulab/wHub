@@ -397,9 +397,13 @@ if (modal && modalBody) {
 
   $(modal).on('show.bs.modal', () => {
     document.documentElement.classList.add('classification-manager-open');
+    document.documentElement.style.setProperty('overflow', 'hidden', 'important');
+    document.body.style.setProperty('overflow', 'hidden', 'important');
   });
   $(modal).on('hidden.bs.modal', () => {
     document.documentElement.classList.remove('classification-manager-open');
+    document.documentElement.style.removeProperty('overflow');
+    document.body.style.removeProperty('overflow');
   });
   $(modal).on('hide.bs.modal', (event) => {
     const root = modalBody.querySelector<HTMLElement>('#classificationManager');

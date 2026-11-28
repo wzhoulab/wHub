@@ -332,8 +332,10 @@
 }
 
 html.classification-manager-open,
-html.classification-manager-open body {
-  overflow: hidden;
+html.classification-manager-open body,
+html:has(#classificationManagerModal.show),
+html:has(#classificationManagerModal.show) body {
+  overflow: hidden !important;
 }
 
 #classificationRows > tr {
