@@ -397,9 +397,11 @@ if (modal && modalBody) {
 
   $(modal).on('hide.bs.modal', (event) => {
     const root = modalBody.querySelector<HTMLElement>('#classificationManager');
-    if (root?.querySelector('.is-editing') || root?.querySelector('#classificationDeletePanel:not([hidden])')) {
+    // The header X may discard an inline edit; Delete confirmation still
+    // requires an explicit cancel/delete decision.
+    if (root?.querySelector('#classificationDeletePanel:not([hidden])')) {
       event.preventDefault();
-      warnClose(i18next.t('Finish Save or Cancel before closing this manager.'));
+      warnClose(i18next.t('Finish Delete or Cancel before closing this manager.'));
     }
   });
   $(modal).on('hidden.bs.modal', () => {
