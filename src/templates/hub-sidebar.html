@@ -40,32 +40,15 @@
         </a>
       </li>
 
-      {# 3. Resources #}
+      {# 3. Resources: direct workspace entry, matching Lab Notebook. #}
       {% set isActive = scriptName in ['resources.php', 'database.php', 'resources-templates.php', 'resources-status.php'] %}
       <li class='hub-nav-entry'>
-        <button type='button' id='navResourcesDropdown'
-          class='hub-nav-item hub-nav-trigger {{ isActive ? 'is-active' }}'
-          data-hub-flyout aria-controls='hub-flyout-resources' aria-haspopup='true' aria-expanded='false'
+        <a class='hub-nav-item {{ isActive ? 'is-active' }}' href='resources.php'
           aria-label='{{ 'Resources'|trans }}' title='{{ 'Resources'|trans }}'
           {{ isActive ? 'aria-current="page"' }}>
           <svg class='hub-nav-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-database'></use></svg>
           <span class='hub-nav-label' aria-hidden='true'>{% trans %}Resource{% plural 2 %}Resources{% endtrans %}</span>
-          <svg class='hub-nav-chevron' aria-hidden='true' focusable='false'><use href='#hub-icon-chevron-right'></use></svg>
-        </button>
-        <div class='dropdown-menu hub-flyout' id='hub-flyout-resources' role='region'
-          aria-labelledby='navResourcesDropdown' hidden>
-          <form class='dropdown-item form-inline' action='resources.php' aria-label='{{ 'Quick search resources'|trans }}'>
-            <label for='nav-search-resources' class='sr-only'>{{ 'Search resources'|trans }}</label>
-            <div class='input-group'>
-              <input id='nav-search-resources' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' />
-              <div class='input-group-append'>
-                <button type='submit' class='btn btn-sm btn-primary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button>
-              </div>
-            </div>
-          </form>
-          {% set isActive = scriptName == 'resources.php' %}
-          <a class='dropdown-item {{ isActive ? 'active' }}' href='resources.php' {{ isActive ? 'aria-current="page"' }}><svg class='hub-flyout-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-database'></use></svg>{{ 'Lab Resources'|trans }}</a>
-        </div>
+        </a>
       </li>
 
       {# 4. Scheduler #}

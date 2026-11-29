@@ -1,14 +1,6 @@
 /* Stage 5A Resources workspace */
 .hub-resource-title-row {
-  align-items: flex-start;
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
-
-  h1 {
-    margin: 0;
-  }
+  align-items: center;
 }
 
 .hub-resource-title-actions {
@@ -18,10 +10,10 @@
 }
 
 .hub-resource-tabs {
-  border-bottom: 1px solid var(--firstlevel);
   flex-wrap: nowrap;
   overflow-x: auto;
-  padding-bottom: 0;
+  overflow-y: hidden;
+  padding-bottom: 1rem;
 
   .hub-workspace-tab {
     flex: 0 0 auto;
