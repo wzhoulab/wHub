@@ -7668,3 +7668,114 @@ msgstr "分类名称不能为空。"
 #: src/templates/classification-manager.html src/ts/classification-manager.ts
 msgid "Could not delete this classification."
 msgstr "无法删除该分类。"
+
+msgid "Manage Tabs"
+msgstr "管理标签"
+
+msgid "Resource Tabs"
+msgstr "资源标签"
+
+msgid "Lab Resources"
+msgstr "实验室资源"
+
+msgid "My Resources"
+msgstr "我的资源"
+
+msgid "Resource scope"
+msgstr "资源范围"
+
+msgid "My Resources is planned for a later stage."
+msgstr "我的资源将在后续阶段实现。"
+
+msgid "No Resource Tabs yet"
+msgstr "暂无资源标签"
+
+msgid "Create a Resource Tab to start building the laboratory resource center."
+msgstr "创建资源标签以开始构建实验室资源中心。"
+
+msgid "Create Tab"
+msgstr "创建标签"
+
+msgid "A Team Admin must create the first Resource Tab."
+msgstr "需要团队管理员创建第一个资源标签。"
+
+msgid "Search resources..."
+msgstr "搜索资源..."
+
+msgid "No Items in this Tab"
+msgstr "此标签中暂无条目"
+
+msgid "No Items match the current search or Category."
+msgstr "当前搜索或类别没有匹配的条目。"
+
+msgid "Create the first Item in this Tab."
+msgstr "在此标签中创建第一个条目。"
+
+msgid "Delete Item"
+msgstr "删除条目"
+
+msgid "The Item is retained as recoverable history for Team Admins. Scientific content and attachments are not permanently removed."
+msgstr "该条目将保留为团队管理员可恢复的历史记录。科学内容与附件不会被永久删除。"
+
+msgid "Manage Categories"
+msgstr "管理类别"
+
+msgid "Resources editors"
+msgstr "资源编辑者"
+
+msgid "Grant explicit Resources Editor capability to active members. Team Admins can always manage Resources. Ordinary members remain Viewers."
+msgstr "为活跃成员授予资源编辑者权限。团队管理员始终可以管理资源，普通成员默认为查看者。"
+
+msgid "Stage 5A Resources use the explicit Resources Editor role below. The legacy team-wide resource switches above no longer grant access to the new Resources workspace."
+msgstr "Stage 5A 资源使用下方明确的资源编辑者角色。上方的旧版团队级资源开关不再授予新资源工作区的访问权限。"
+
+msgid "New Tab"
+msgstr "新建标签"
+
+msgid "New Category"
+msgstr "新建类别"
+
+msgid "New Item"
+msgstr "新建条目"
+
+msgid "Icon"
+msgstr "图标"
+
+msgid "English name"
+msgstr "英文名称"
+
+msgid "中文名称"
+msgstr "中文名称"
+
+msgid "Reset order"
+msgstr "重置排序"
+
+msgid "Edit Item"
+msgstr "编辑条目"
+
+msgid "A Category name is required."
+msgstr "类别名称不能为空。"
+
+msgid "A Resource title is required."
+msgstr "资源标题不能为空。"
+
+msgid "A Tab name is required."
+msgstr "标签名称不能为空。"
+
+msgid "Items using this Category become Uncategorized. The Items, content and files are preserved."
+msgstr "使用此类别的条目将变为未分类。条目、内容和文件都会保留。"
+
+msgid "Only a Team Admin can create or edit Tab definitions."
+msgstr "只有团队管理员可以创建或编辑标签定义。"
+
+msgid "Type the exact Tab name to confirm deletion."
+msgstr "输入准确的标签名称以确认删除。"
+
+msgid "Wait for the current change to finish."
+msgstr "请等待当前更改完成。"
+
+msgid "Manage %name% Categories"
+msgstr "管理%name%分类"
+
+msgid "Deleting..."
+msgstr "删除中..."

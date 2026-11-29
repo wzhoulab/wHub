@@ -5,7 +5,7 @@
   and closed.
 - Current work: **Post Stage 4**, Issue #32 (reliability, read-only Spreadsheet,
   migration guard, restore rehearsal).
-- Dev: isolated Compose project `wzhoulab-hub-dev`, schema **234**,
+- Dev: isolated Compose project `wzhoulab-hub-dev`, schema **235**,
   <https://elab.localhost:3148>.
 - Repository: `wzhoulab/wHub` (private fork).
 - There is **no Live deployment, no tag and no release** from this source.
@@ -36,3 +36,16 @@ not commit or post them.
 - The migration is deterministic CIE76 nearest-color mapping (palette order is
   the tie-breaker). Keep a pre-migration backup of
   `experiments_categories`/`experiments_status` before applying it.
+
+## Stage 5A Resources Foundation
+
+- Issue #33 implements lab-shared Resource Tabs, tab-scoped Categories and a
+  minimal tab-aware Item directory.
+- Schema **235** adds `resource_tabs`, tab ownership on Items/Categories,
+  per-team `resources_editor` and personal `resource_tab_order`, plus an
+  append-only `resource_history`.
+- All prior Dev Resources demo data was backed up and removed with Owner
+  authorization before rebuilding a small Stage 5A fixture set through the new
+  entry paths.
+- My Resources, Resource Templates UI, attachments, the full Item document and
+  the History browser/restore engine remain future work.

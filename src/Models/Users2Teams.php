@@ -200,6 +200,9 @@ final class Users2Teams
         if ($what === Users2TeamsTargets::IsArchived) {
             return $this->patchIsArchived($userid, $teamid, $content);
         }
+        if ($what === Users2TeamsTargets::ResourcesEditor) {
+            return $this->patchResourcesEditor($userid, $teamid, $content);
+        }
         // only sysdamin can do that
         if (!$this->requester->isSysadmin()) {
             throw new ForbiddenException('Only a sysadmin can modify is_owner value.');
@@ -210,6 +213,19 @@ final class Users2Teams
         $req->bindValue(':userid', $userid, PDO::PARAM_INT);
         $req->bindValue(':team', $teamid, PDO::PARAM_INT);
 
+        $this->Db->execute($req);
+        return $content->value;
+    }
+
+    private function patchResourcesEditor(int $userid, int $teamid, BinaryValue $content): int
+    {
+        $this->requesterCanModifyInTeamOrExplode($teamid);
+        $sql = 'UPDATE users2teams SET resources_editor = :content
+            WHERE users_id = :userid AND teams_id = :team AND is_archived = 0';
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':content', $content->value, PDO::PARAM_INT);
+        $req->bindValue(':userid', $userid, PDO::PARAM_INT);
+        $req->bindValue(':team', $teamid, PDO::PARAM_INT);
         $this->Db->execute($req);
         return $content->value;
     }

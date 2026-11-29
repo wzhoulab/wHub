@@ -86,6 +86,9 @@ class Comments extends AbstractRest
     #[Override]
     public function patch(Action $action, array $params): array
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource mutation is not enabled in Stage 5A.');
+        }
         $this->update(new CommentParam($params['comment']));
         return $this->readOne();
     }
@@ -93,6 +96,9 @@ class Comments extends AbstractRest
     #[Override]
     public function postAction(Action $action, array $reqBody): int
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource mutation is not enabled in Stage 5A.');
+        }
         return $this->create(new CommentParam($reqBody['comment'] ?? throw new ImproperActionException('Missing comment field.')));
     }
 
@@ -117,6 +123,9 @@ class Comments extends AbstractRest
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource mutation is not enabled in Stage 5A.');
+        }
         $this->assertTemplateUnlocked();
         $this->canWriteOrExplode();
         $sql = 'DELETE FROM ' . $this->Entity->entityType->value . '_comments WHERE id = :id AND userid = :userid AND item_id = :item_id';

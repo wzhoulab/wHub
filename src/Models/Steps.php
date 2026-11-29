@@ -214,6 +214,9 @@ final class Steps extends AbstractRest
     #[Override]
     public function patch(Action $action, array $params): array
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource mutation is not enabled in Stage 5A.');
+        }
         $this->Entity->canOrExplode(AccessType::Write);
         $this->Entity->touch();
         match ($action) {
@@ -254,6 +257,9 @@ final class Steps extends AbstractRest
     #[Override]
     public function postAction(Action $action, array $reqBody): int
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource mutation is not enabled in Stage 5A.');
+        }
         $this->Entity->canOrExplode(AccessType::Write);
         $this->Entity->touch();
         $Changelog = new Changelog($this->Entity);
@@ -264,6 +270,9 @@ final class Steps extends AbstractRest
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource mutation is not enabled in Stage 5A.');
+        }
         $this->Entity->canOrExplode(AccessType::Write);
         $this->Entity->touch();
         $Changelog = new Changelog($this->Entity);

@@ -23,6 +23,8 @@ use Elabftw\Enums\EntityType;
 use Elabftw\Enums\FilterableColumn;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\Scope;
+use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Interfaces\ContentParamsInterface;
 use Elabftw\Models\Links\Items2ItemsLinks;
 use Elabftw\Params\DisplayParams;
 use Elabftw\Services\Filter;
@@ -151,6 +153,9 @@ final class Items extends AbstractConcreteEntity
     #[Override]
     public function duplicate(bool $copyFiles = false, bool $linkToOriginal = false): int
     {
+        if ($this->isManagedResource()) {
+            throw new ImproperActionException('Duplicate is not available for managed public Resources in Stage 5A.');
+        }
         $this->canOrExplode(AccessType::Read);
 
         $newId = $this->copyEntityFrom(
@@ -172,6 +177,61 @@ final class Items extends AbstractConcreteEntity
         }
 
         return $newId;
+    }
+
+    #[Override]
+    public function patch(Action $action, array $params): array
+    {
+        if ($this->isManagedResource()) {
+            throw new ImproperActionException('Managed public Resources must be edited through the Resources workspace.');
+        }
+        return parent::patch($action, $params);
+    }
+
+    #[Override]
+    public function update(ContentParamsInterface $params): bool
+    {
+        if ($this->isManagedResource()) {
+            throw new ImproperActionException('Managed public Resources must be edited through the Resources workspace.');
+        }
+        return parent::update($params);
+    }
+
+    #[Override]
+    public function destroy(bool $recursive = false): bool
+    {
+        if ($this->isManagedResource()) {
+            throw new ImproperActionException('Managed public Resources must be deleted through the Resources workspace.');
+        }
+        return parent::destroy($recursive);
+    }
+
+    #[Override]
+    public function restore(): bool
+    {
+        if ($this->isManagedResource()) {
+            throw new ImproperActionException('Managed public Resources must be restored through the Resources workspace.');
+        }
+        return parent::restore();
+    }
+
+    /** Stage 5A: managed Items are mutated only through the Resources workspace. */
+    public function resourceTabId(): ?int
+    {
+        if ($this->id === null) {
+            return null;
+        }
+        $sql = 'SELECT resource_tab_id FROM items WHERE id = :id';
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':id', $this->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $value = $req->fetchColumn();
+        return ($value === false || $value === null) ? null : (int) $value;
+    }
+
+    public function isManagedResource(): bool
+    {
+        return $this->resourceTabId() !== null;
     }
 
     #[Override]

@@ -53,9 +53,9 @@ code="$("${CURL[@]}" -b "$TMP/cookies" -o "$TMP/experiments.html" -w '%{http_cod
 grep -qi 'experiments' "$TMP/experiments.html" || fail "experiments page has no experiment UI"
 pass "experiments entry point 200"
 
-code="$("${CURL[@]}" -b "$TMP/cookies" -o "$TMP/database.html" -w '%{http_code}' "$BASE/database.php")"
-[[ "$code" == "200" ]] || fail "database.php returned HTTP $code"
-grep -qiE 'resources|plasmid|primer' "$TMP/database.html" || fail "resources page has no resource UI"
+code="$("${CURL[@]}" -b "$TMP/cookies" -o "$TMP/resources.html" -w '%{http_code}' "$BASE/resources.php")"
+[[ "$code" == "200" ]] || fail "resources.php returned HTTP $code"
+grep -qiE 'resources|plasmid|primer' "$TMP/resources.html" || fail "resources page has no resource UI"
 pass "resources entry point 200"
 
 # 5. Header logo bytes served by the branding endpoint.

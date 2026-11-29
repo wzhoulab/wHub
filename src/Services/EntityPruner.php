@@ -53,6 +53,9 @@ final class EntityPruner implements CleanerInterface
         $this->Db->beginTransaction();
         try {
             $baseWhere = ' WHERE state = :state';
+            if ($this->entityType === EntityType::Items) {
+                $baseWhere .= ' AND resource_tab_id IS NULL';
+            }
             $binds = array();
             $this->applyFilters($baseWhere, $binds);
             $entityTable = $this->entityType->value;

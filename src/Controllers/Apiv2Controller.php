@@ -130,6 +130,9 @@ final class Apiv2Controller extends AbstractApiController
             $this->parseReq();
 
             $this->applyRestrictions();
+            if ($this->Model instanceof Items && $this->Request->isMethod(Request::METHOD_POST)) {
+                throw new ForbiddenException('Item mutations are reserved for the Resources workspace in Stage 5A.');
+            }
 
             return match ($this->Request->getMethod()) {
                 Request::METHOD_GET => $this->handleGet(),

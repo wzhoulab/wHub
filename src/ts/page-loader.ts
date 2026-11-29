@@ -92,6 +92,20 @@ if (mode === 'edit' || experimentDocumentEditable || templateDocumentEditable) {
   );
 }
 
+if (document.getElementById('resourcesWorkspace')) {
+  void import(
+    /* webpackChunkName: 'resources-workspace' */
+    './resources-workspace'
+  );
+}
+
+if (document.getElementById('resourcesEditors')) {
+  void import(
+    /* webpackChunkName: 'resources-editors' */
+    './resources-editors'
+  );
+}
+
 if (document.getElementById('classificationManager') || document.getElementById('classificationManagerModal')) {
   void import(
     /* webpackChunkName: 'classification-manager' */

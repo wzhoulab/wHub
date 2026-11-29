@@ -147,6 +147,9 @@ abstract class AbstractContainersLinks extends AbstractLinks
     #[Override]
     public function postAction(Action $action, array $reqBody): int
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource relationship is not enabled in Stage 5A.');
+        }
         return match ($action) {
             Action::Create => $this->createWithQuantity((float) $reqBody['qty_stored'], $reqBody['qty_unit'] ?? Units::Unit->value),
             Action::Duplicate => $this->import(),
@@ -157,6 +160,9 @@ abstract class AbstractContainersLinks extends AbstractLinks
     #[Override]
     public function patch(Action $action, array $params): array
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource relationship is not enabled in Stage 5A.');
+        }
         $this->Entity->canOrExplode(AccessType::Write);
         $before = $this->readOne();
         // a deletion reason cannot travel on a DELETE, so it comes as a PATCH with a body
@@ -258,6 +264,9 @@ abstract class AbstractContainersLinks extends AbstractLinks
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource relationship is not enabled in Stage 5A.');
+        }
         return $this->destroyWithReason(array(), viaDeleteVerb: true);
     }
 

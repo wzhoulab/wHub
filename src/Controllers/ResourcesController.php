@@ -1,0 +1,128 @@
+<?php
+
+/**
+ * Stage 5A Resources workspace.
+ */
+
+declare(strict_types=1);
+
+namespace Elabftw\Controllers;
+
+use Elabftw\Elabftw\App;
+use Elabftw\Models\LabNotebookClassification;
+use Elabftw\Models\ResourceCategories;
+use Elabftw\Models\ResourceTabs;
+use Elabftw\Models\ResourceWorkspace;
+use Elabftw\Services\ResourcesAccess;
+use Override;
+
+use function _;
+use function in_array;
+use function json_encode;
+use function array_column;
+use function array_merge;
+
+final class ResourcesController extends AbstractHtmlController
+{
+    public function __construct(App $app)
+    {
+        parent::__construct($app);
+    }
+
+    #[Override]
+    protected function getTemplate(): string
+    {
+        return 'resources-workspace.html';
+    }
+
+    #[Override]
+    protected function getPageTitle(): string
+    {
+        return _('Resources');
+    }
+
+    #[Override]
+    protected function getData(): array
+    {
+        $team = (int) $this->app->Users->team;
+        $Access = new ResourcesAccess($this->app->Users, $team);
+        $Access->assertReader();
+        $Tabs = new ResourceTabs($this->app->Users, $team);
+        $tabs = $Tabs->readForUser();
+        $requestedTab = $this->app->Request->query->getInt('tab');
+        $activeTab = null;
+        foreach ($tabs as $tab) {
+            if ($requestedTab > 0 && (int) $tab['id'] === $requestedTab) {
+                $activeTab = $tab;
+                break;
+            }
+        }
+        if ($activeTab === null && $tabs !== array()) {
+            $activeTab = $tabs[0];
+        }
+
+        $q = $this->app->Request->query->getString('q');
+        $selectedCategory = $this->app->Request->query->getString('category');
+        $categories = array();
+        $items = array();
+        $isAdmin = $Access->isAdmin();
+        $showDeleted = $isAdmin && $this->app->Request->query->getBoolean('deleted');
+        $isEditor = $Access->isEditor();
+        if ($activeTab !== null) {
+            $Categories = new ResourceCategories($this->app->Users, $team);
+            $categories = $Categories->readForTab((int) $activeTab['id']);
+            if ($selectedCategory !== '' && $selectedCategory !== 'uncategorized'
+                && !in_array((int) $selectedCategory, array_column($categories, 'id'), true)) {
+                $selectedCategory = '';
+            }
+            $items = (new ResourceWorkspace($this->app->Users, $team))
+                ->readList((int) $activeTab['id'], $q, $selectedCategory, $showDeleted);
+        }
+
+        foreach ($tabs as &$tab) {
+            $tab['display_name'] = $Tabs->displayName($tab, (string) $this->app->Users->userData['lang']);
+        }
+        unset($tab);
+        if ($activeTab !== null) {
+            foreach ($tabs as $tab) {
+                if ((int) $tab['id'] === (int) $activeTab['id']) {
+                    $activeTab = $tab;
+                    break;
+                }
+            }
+        }
+
+        $resourceData = array(
+            'tabs' => $tabs,
+            'categories' => $categories,
+            'palette' => LabNotebookClassification::PALETTE,
+            'icons' => ResourceTabs::ICONS,
+            'activeTabId' => $activeTab['id'] ?? null,
+            'locale' => (string) $this->app->Users->userData['lang'],
+            'canManageTabs' => $isAdmin,
+            'canManageCategories' => $isEditor,
+            'canCreateItems' => $isEditor,
+            'canDeleteItems' => $isAdmin,
+        );
+        return array_merge(parent::getData(), array(
+            'resourceTeam' => $team,
+            'resourceTabs' => $tabs,
+            'resourceActiveTab' => $activeTab,
+            'resourceCategories' => $categories,
+            'resourceItems' => $items,
+            'resourceSearch' => $q,
+            'resourceSelectedCategory' => $selectedCategory,
+            'resourceCanManageTabs' => $isAdmin,
+            'resourceCanManageCategories' => $isEditor,
+            'resourceCanCreateItems' => $isEditor,
+            'resourceCanDeleteItems' => $isAdmin,
+            'resourceShowDeleted' => $showDeleted,
+            'resourceCanRestoreItems' => $isAdmin,
+            'resourceIsReader' => true,
+            'resourceIcons' => ResourceTabs::ICONS,
+            'resourcePalette' => LabNotebookClassification::PALETTE,
+            'resourceLocale' => (string) $this->app->Users->userData['lang'],
+            'resourceDataJson' => json_encode($resourceData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR),
+        ));
+    }
+}

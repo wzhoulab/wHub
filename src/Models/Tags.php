@@ -51,6 +51,9 @@ final class Tags extends AbstractRest
     #[Override]
     public function postAction(Action $action, array $reqBody): int
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('Tag editing is not enabled for managed public Resources in Stage 5A.');
+        }
         // check if we can actually create tags (for non-admins)
         $teamConfigArr = (new Teams($this->Entity->Users, $this->Entity->Users->getTeam()))->readOne();
         $TeamsHelper = new TeamsHelper($this->Entity->Users->getTeam());
@@ -135,6 +138,9 @@ final class Tags extends AbstractRest
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('Tag editing is not enabled for managed public Resources in Stage 5A.');
+        }
         $this->Entity->canOrExplode(AccessType::Write);
         $sql = 'DELETE FROM tags2entity WHERE item_id = :id AND item_type = :type';
         $req = $this->Db->prepare($sql);

@@ -20,6 +20,9 @@ use Elabftw\Services\Filter;
 use Exception;
 use Symfony\Component\HttpFoundation\Response;
 
+use function in_array;
+use function sprintf;
+
 /**
  * Entry point for database things
  */
@@ -39,7 +42,21 @@ try {
             $bypassReadPermission = true;
         }
     }
-    $Response = new DatabaseController($App, new Items($App->Users, $id, bypassReadPermission: $bypassReadPermission))->getResponse();
+    $mode = $App->Request->query->getString('mode');
+    if ($id === null) {
+        $Response = new \Symfony\Component\HttpFoundation\RedirectResponse('resources.php', 302);
+    } else {
+        $ManagedItem = new Items($App->Users, $id, bypassReadPermission: $bypassReadPermission);
+        $resourceTabId = $ManagedItem->resourceTabId();
+        if ($resourceTabId !== null && in_array($mode, array('', 'view', 'edit'), true)) {
+            $Response = new \Symfony\Component\HttpFoundation\RedirectResponse(
+                sprintf('resources.php?tab=%d&item=%d', $resourceTabId, $id),
+                302,
+            );
+        } else {
+            $Response = (new DatabaseController($App, $ManagedItem))->getResponse();
+        }
+    }
 } catch (Exception $e) {
     $Response = $App->getResponseFromException($e);
 } finally {

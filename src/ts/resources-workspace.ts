@@ -1,0 +1,706 @@
+import $ from 'jquery';
+import i18next from './i18n';
+import { notify } from './notify';
+
+type ResourceTab = {
+  id: number;
+  name_en: string | null;
+  name_zh: string | null;
+  icon: string;
+  description: string | null;
+  display_name?: string;
+};
+
+type ResourceCategory = {
+  id: number;
+  resource_tab_id: number;
+  title: string;
+  color: string;
+  item_count?: number;
+};
+
+type ResourceData = {
+  tabs: ResourceTab[];
+  categories: ResourceCategory[];
+  palette: string[];
+  icons: string[];
+  activeTabId: number | null;
+  locale: string;
+  canManageTabs: boolean;
+  canManageCategories: boolean;
+  canCreateItems: boolean;
+  canDeleteItems: boolean;
+};
+
+const root = document.getElementById('resourcesWorkspace');
+if (root) {
+  const dataNode = document.getElementById('resourcesData');
+  const data = JSON.parse(dataNode?.textContent ?? '{}') as ResourceData;
+  const api = root.dataset.api ?? 'resources-api.php';
+  const csrf = (document.querySelector('meta[name=csrf-token]') as HTMLMetaElement | null)?.content ?? '';
+  const tabManager = document.getElementById('resourcesTabManagerModal');
+  const tabManagerBody = document.getElementById('resourcesTabManagerBody');
+  const categoryManager = document.getElementById('resourcesCategoryManagerModal');
+  const categoryManagerBody = document.getElementById('resourcesCategoryManagerBody');
+  const itemModal = document.getElementById('resourcesItemModal');
+  const itemTitle = document.getElementById('resourcesItemModalTitle');
+  const itemId = document.getElementById('resourcesItemId') as HTMLInputElement | null;
+  const itemTitleInput = document.getElementById('resourcesItemTitle') as HTMLInputElement | null;
+  const itemCategory = document.getElementById('resourcesItemCategory') as HTMLSelectElement | null;
+  const itemError = document.getElementById('resourcesItemError');
+  const deleteModal = document.getElementById('resourcesItemDeleteModal');
+  const deleteQuestion = document.getElementById('resourcesItemDeleteQuestion');
+  const deleteError = document.getElementById('resourcesItemDeleteError');
+  const deleteConfirm = document.getElementById('resourcesItemDeleteConfirm') as HTMLButtonElement | null;
+  let itemToDelete: { id: number; title: string } | null = null;
+  let pending = false;
+  let tabEdit: { id: number | null; name_en: string; name_zh: string; icon: string; description: string } | null = null;
+  let categoryEdit: { id: number | null; title: string; color: string } | null = null;
+  let categoryDelete: ResourceCategory | null = null;
+  let activeColorPickerClose: (() => void) | null = null;
+
+  const displayName = (tab: ResourceTab): string => {
+    if (data.locale.startsWith('zh') && tab.name_zh) return tab.name_zh;
+    return tab.name_en || tab.name_zh || '';
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const request = async (action: string, payload: Record<string, unknown> = {}): Promise<any> => {
+    const response = await fetch(api, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-Token': csrf,
+      },
+      body: JSON.stringify({ action, ...payload }),
+    });
+    const result = await response.json().catch(() => ({ ok: false, error: 'Unexpected server response.' }));
+    if (!response.ok || result.ok === false) {
+      throw new Error(result.error || 'The Resources request failed.');
+    }
+    return result.data;
+  };
+
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  };
+
+  const readableOn = (hex: string): string => {
+    const linear = (channel: number): number => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    const r = linear(parseInt(hex.slice(0, 2), 16) / 255);
+    const g = linear(parseInt(hex.slice(2, 4), 16) / 255);
+    const b = linear(parseInt(hex.slice(4, 6), 16) / 255);
+    return (0.2126 * r) + (0.7152 * g) + (0.0722 * b) > 0.179 ? '#1e1e1e' : '#ffffff';
+  };
+
+  const closeColorPicker = (): void => {
+    activeColorPickerClose?.();
+    activeColorPickerClose = null;
+  };
+
+  const colorPicker = (
+    initial: string,
+    onChange: (color: string) => void,
+  ): { element: HTMLElement; value: () => string; close: () => void } => {
+    let current = initial.replace('#', '').toLowerCase();
+    const wrap = el('div', 'hub-resource-color-picker');
+    const trigger = el('button', 'hub-classification-color-trigger') as HTMLButtonElement;
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup', 'grid');
+    trigger.setAttribute('aria-label', i18next.t('Color'));
+    const swatch = el('span', 'hub-classification-color-trigger-swatch');
+    trigger.append(swatch);
+    wrap.append(trigger);
+    let popover: HTMLElement | null = null;
+
+    const paint = (): void => {
+      wrap.style.setProperty('--bg', `#${current}`);
+      swatch.style.setProperty('--bg', `#${current}`);
+      popover?.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((button) => {
+        const selected = button.dataset.color === current;
+        button.classList.toggle('is-selected', selected);
+        const check = button.querySelector<HTMLElement>('.hub-classification-color-check');
+        if (check) {
+          check.textContent = selected ? '✓' : '';
+          check.style.color = readableOn(button.dataset.color ?? 'ffffff');
+        }
+      });
+    };
+    const close = (): void => {
+      popover?.remove();
+      popover = null;
+      if (activeColorPickerClose === close) activeColorPickerClose = null;
+    };
+    const open = (): void => {
+      closeColorPicker();
+      popover = el('div', 'hub-classification-color-popover hub-resource-color-popover');
+      const grid = el('div', 'hub-classification-color-grid');
+      data.palette.forEach((color, index) => {
+        const button = el('button', 'hub-classification-color-choice') as HTMLButtonElement;
+        button.type = 'button';
+        button.dataset.color = color;
+        button.style.setProperty('--bg', `#${color}`);
+        button.setAttribute('aria-label', `${Math.floor(index / 10) + 1}-${(index % 10) + 1}`);
+        if (color === current) button.classList.add('is-selected');
+        const check = el('span', 'hub-classification-color-check');
+        check.textContent = color === current ? '✓' : '';
+        check.style.color = readableOn(color);
+        button.append(check);
+        button.addEventListener('click', () => {
+          current = color;
+          paint();
+          onChange(color);
+          close();
+          trigger.focus();
+        });
+        grid.append(button);
+      });
+      popover.append(grid);
+      popover.style.position = 'fixed';
+      popover.style.zIndex = '1080';
+      document.body.append(popover);
+      popover.addEventListener('keydown', (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+          trigger.focus();
+          return;
+        }
+        const buttons = [...popover!.querySelectorAll<HTMLButtonElement>('[data-color]')];
+        const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        let next: number;
+        if (event.key === 'ArrowRight') next = Math.min(buttons.length - 1, currentIndex + 1);
+        else if (event.key === 'ArrowLeft') next = Math.max(0, currentIndex - 1);
+        else if (event.key === 'ArrowDown') next = Math.min(buttons.length - 1, currentIndex + 10);
+        else if (event.key === 'ArrowUp') next = Math.max(0, currentIndex - 10);
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = buttons.length - 1;
+        else return;
+        event.preventDefault();
+        buttons[next]?.focus();
+      });
+      const selected = popover.querySelector<HTMLButtonElement>('.is-selected') ?? popover.querySelector('button');
+      selected?.focus();
+      const rect = trigger.getBoundingClientRect();
+      popover.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 308))}px`;
+      const top = rect.bottom + 6;
+      popover.style.top = `${top + popover.offsetHeight > window.innerHeight ? Math.max(8, rect.top - popover.offsetHeight - 6) : top}px`;
+      activeColorPickerClose = close;
+      paint();
+    };
+    trigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (popover) close(); else open();
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (!popover) return;
+      const target = event.target as Node;
+      if (!trigger.contains(target) && !popover.contains(target)) close();
+    }, true);
+    paint();
+    return { element: wrap, value: () => current, close };
+  };
+
+  const updateTabNav = (): void => {
+    const nav = document.querySelector<HTMLElement>('.hub-resource-tabs');
+    if (!nav) return;
+    const byId = new Map(data.tabs.map(tab => [String(tab.id), tab]));
+    data.tabs.forEach((tab) => {
+      const link = nav.querySelector<HTMLAnchorElement>(`[data-tab-id="${tab.id}"]`);
+      if (link) {
+        const label = link.querySelector('.hub-workspace-tab-label');
+        if (label) label.textContent = displayName(tab);
+        const use = link.querySelector('use');
+        use?.setAttribute('href', `#hub-icon-${tab.icon}`);
+        nav.append(link);
+      }
+    });
+    byId.forEach((tab) => {
+      if (!nav.querySelector(`[data-tab-id="${tab.id}"]`)) {
+        const link = document.createElement('a');
+        link.href = `?tab=${tab.id}`;
+        link.dataset.tabId = String(tab.id);
+        link.className = 'hub-workspace-tab';
+        link.innerHTML = `<svg class='hub-workspace-tab-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-${tab.icon}'></use></svg><span class='hub-workspace-tab-label'></span>`;
+        link.querySelector('span')!.textContent = displayName(tab);
+        nav.append(link);
+      }
+    });
+  };
+
+  const renderTabManager = (): void => {
+    if (!tabManagerBody) return;
+    tabManagerBody.replaceChildren();
+    if (tabEdit) {
+      const form = el('div', 'hub-resource-manager-form');
+      form.innerHTML = `
+        <label for='resourceTabNameEn'>${i18next.t('English name')}</label>
+        <input id='resourceTabNameEn' class='form-control' type='text' value='${escapeAttr(tabEdit.name_en)}'>
+        <label for='resourceTabNameZh' class='mt-2'>${i18next.t('中文名称')}</label>
+        <input id='resourceTabNameZh' class='form-control' type='text' value='${escapeAttr(tabEdit.name_zh)}'>
+        <label for='resourceTabIcon' class='mt-2'>${i18next.t('Icon')}</label>
+        <select id='resourceTabIcon' class='form-control'>${data.icons.map(icon => `<option value='${icon}' ${icon === tabEdit!.icon ? 'selected' : ''}>${icon}</option>`).join('')}</select>
+        <label for='resourceTabDescription' class='mt-2'>${i18next.t('Description')}</label>
+        <textarea id='resourceTabDescription' class='form-control' rows='2'>${escapeHtml(tabEdit.description)}</textarea>
+        <p class='text-danger mt-2' data-resource-error hidden></p>
+        <div class='hub-resource-manager-actions'>
+          <button type='button' class='btn btn-ghost' data-resource-action='tab-cancel'>${i18next.t('Cancel')}</button>
+          <button type='button' class='btn btn-primary hub-primary-action' data-resource-action='tab-save'>${i18next.t('Save')}</button>
+        </div>`;
+      tabManagerBody.append(form);
+      return;
+    }
+    if (data.canManageTabs) {
+      const create = el('button', 'btn btn-primary btn-sm mb-3 hub-primary-action', i18next.t('New Tab'));
+      create.type = 'button';
+      create.dataset.resourceAction = 'tab-create';
+      tabManagerBody.append(create);
+    }
+    const list = el('div', 'hub-resource-manager-list');
+    data.tabs.forEach((tab, index) => {
+      const row = el('div', 'hub-resource-manager-row');
+      const icon = el('span', 'hub-resource-manager-icon');
+      icon.innerHTML = `<svg aria-hidden='true' focusable='false'><use href='#hub-icon-${tab.icon}'></use></svg>`;
+      const label = el('div', 'hub-resource-manager-label');
+      label.append(el('strong', '', displayName(tab)));
+      if (tab.description) label.append(el('span', 'hub-resource-muted', tab.description));
+      const actions = el('div', 'hub-resource-manager-actions');
+      const up = el('button', 'btn btn-ghost btn-sm', '↑') as HTMLButtonElement;
+      up.type = 'button';
+      up.disabled = index === 0 || pending;
+      up.dataset.resourceAction = 'tab-up';
+      up.dataset.tabId = String(tab.id);
+      const down = el('button', 'btn btn-ghost btn-sm', '↓') as HTMLButtonElement;
+      down.type = 'button';
+      down.disabled = index === data.tabs.length - 1 || pending;
+      down.dataset.resourceAction = 'tab-down';
+      down.dataset.tabId = String(tab.id);
+      actions.append(up, down);
+      if (data.canManageTabs) {
+        const edit = el('button', 'btn btn-ghost btn-sm', i18next.t('Edit')) as HTMLButtonElement;
+        edit.type = 'button';
+        edit.dataset.resourceAction = 'tab-edit';
+        edit.dataset.tabId = String(tab.id);
+        const remove = el('button', 'btn btn-ghost btn-sm', i18next.t('Delete')) as HTMLButtonElement;
+        remove.type = 'button';
+        remove.dataset.resourceAction = 'tab-delete';
+        remove.dataset.tabId = String(tab.id);
+        remove.dataset.tabName = displayName(tab);
+        actions.append(edit, remove);
+      }
+      row.append(icon, label, actions);
+      list.append(row);
+    });
+    tabManagerBody.append(list);
+    const reset = el('button', 'btn btn-ghost btn-sm mt-3', i18next.t('Reset order')) as HTMLButtonElement;
+    reset.type = 'button';
+    reset.dataset.resourceAction = 'tab-reset';
+    tabManagerBody.append(reset);
+    if (!data.canManageTabs) {
+      tabManagerBody.append(el('p', 'hub-resource-muted mt-3', i18next.t('Only a Team Admin can create or edit Tab definitions.')));
+    }
+  };
+
+  const saveTab = async (): Promise<void> => {
+    if (!tabEdit) return;
+    const en = (document.getElementById('resourceTabNameEn') as HTMLInputElement).value.trim();
+    const zh = (document.getElementById('resourceTabNameZh') as HTMLInputElement).value.trim();
+    const icon = (document.getElementById('resourceTabIcon') as HTMLSelectElement).value;
+    const description = (document.getElementById('resourceTabDescription') as HTMLTextAreaElement).value.trim();
+    const error = tabManagerBody?.querySelector<HTMLElement>('[data-resource-error]');
+    if (!en && !zh) {
+      if (error) { error.textContent = i18next.t('A Tab name is required.'); error.hidden = false; }
+      return;
+    }
+    pending = true;
+    try {
+      if (tabEdit.id === null) {
+        await request('tab_create', { name_en: en || null, name_zh: zh || null, icon, description: description || null });
+      } else {
+        await request('tab_update', { id: tabEdit.id, name_en: en || null, name_zh: zh || null, icon, description: description || null });
+      }
+      window.location.reload();
+    } catch (errorObject) {
+      pending = false;
+      if (error) { error.textContent = errorObject instanceof Error ? errorObject.message : String(errorObject); error.hidden = false; }
+    }
+  };
+
+  const renderCategoryManager = (): void => {
+    if (!categoryManagerBody) return;
+    categoryManagerBody.replaceChildren();
+    if (categoryDelete) {
+      const panel = el('div', 'hub-resource-confirm');
+      const question = el('p', 'hub-resource-confirm-question', `${i18next.t('Delete')} “${categoryDelete.title}”?`);
+      panel.append(question);
+      panel.append(el('p', 'hub-resource-muted', i18next.t('Items using this Category become Uncategorized. The Items, content and files are preserved.')));
+      const error = el('p', 'text-danger', '');
+      error.hidden = true;
+      panel.append(error);
+      const actions = el('div', 'hub-resource-manager-actions');
+      const cancel = el('button', 'btn btn-ghost', i18next.t('Cancel')) as HTMLButtonElement;
+      cancel.type = 'button'; cancel.dataset.resourceAction = 'category-delete-cancel';
+      const confirm = el('button', 'btn wzh-classification-delete-submit', i18next.t('Delete')) as HTMLButtonElement;
+      confirm.type = 'button'; confirm.dataset.resourceAction = 'category-delete-confirm'; confirm.disabled = pending;
+      actions.append(cancel, confirm);
+      panel.append(actions);
+      categoryManagerBody.append(panel);
+      return;
+    }
+    if (categoryEdit) {
+      const form = el('div', 'hub-resource-manager-form');
+      form.innerHTML = `<label for='resourceCategoryTitle'>${i18next.t('Name')}</label>
+        <input id='resourceCategoryTitle' class='form-control' type='text' value='${escapeAttr(categoryEdit.title)}'>
+        <label class='mt-2'>${i18next.t('Color')}</label>
+        <div class='d-flex align-items-center gap-2'>
+          <div data-resource-color-slot></div>
+          <span class='hub-category-chip' data-resource-category-preview></span>
+        </div>
+        <p class='text-danger mt-2' data-resource-error hidden></p>
+        <div class='hub-resource-manager-actions'>
+          <button type='button' class='btn btn-ghost' data-resource-action='category-cancel'>${i18next.t('Cancel')}</button>
+          <button type='button' class='btn btn-primary hub-primary-action' data-resource-action='category-save'>${i18next.t('Save')}</button>
+        </div>`;
+      const preview = form.querySelector<HTMLElement>('[data-resource-category-preview]');
+      const paintPreview = (): void => {
+        if (!preview || !categoryEdit) return;
+        preview.textContent = categoryEdit.title || i18next.t('Preview');
+        preview.style.setProperty('--bg', `#${categoryEdit.color}`);
+      };
+      const picker = colorPicker(categoryEdit.color, (color) => {
+        if (categoryEdit) categoryEdit.color = color;
+        paintPreview();
+      });
+      form.querySelector('[data-resource-color-slot]')?.append(picker.element);
+      const titleInput = form.querySelector<HTMLInputElement>('#resourceCategoryTitle');
+      titleInput?.addEventListener('input', () => {
+        if (categoryEdit) categoryEdit.title = titleInput.value;
+        paintPreview();
+      });
+      paintPreview();
+      categoryManagerBody.append(form);
+      return;
+    }
+    if (data.canManageCategories) {
+      const create = el('button', 'btn btn-primary btn-sm mb-3 hub-primary-action', i18next.t('New Category')) as HTMLButtonElement;
+      create.type = 'button'; create.dataset.resourceAction = 'category-create';
+      categoryManagerBody.append(create);
+    }
+    const table = el('table', 'table hub-classification-table');
+    table.innerHTML = `<thead><tr><th>${i18next.t('Name')}</th><th>${i18next.t('Color')}</th><th>${i18next.t('Preview')}</th><th class='text-right'>${i18next.t('Actions')}</th></tr></thead><tbody></tbody>`;
+    const body = table.querySelector('tbody')!;
+    data.categories.forEach((category) => {
+      const row = el('tr');
+      const name = el('td', '', category.title);
+      const color = el('td');
+      const swatch = el('span', 'hub-classification-swatch');
+      swatch.style.setProperty('--bg', `#${category.color}`);
+      color.append(swatch);
+      const preview = el('td');
+      const chip = el('span', 'hub-category-chip', category.title);
+      chip.style.setProperty('--bg', `#${category.color}`);
+      preview.append(chip);
+      const actions = el('td', 'text-right');
+      if (data.canManageCategories) {
+        const edit = el('button', 'btn hub-classification-edit', '') as HTMLButtonElement;
+        edit.type = 'button'; edit.dataset.resourceAction = 'category-edit'; edit.dataset.categoryId = String(category.id);
+        edit.setAttribute('aria-label', i18next.t('Edit'));
+        edit.innerHTML = '<svg class="hub-classification-action-icon" aria-hidden="true" focusable="false"><use href="#hub-icon-pencil"></use></svg>';
+        const remove = el('button', 'btn hub-classification-delete', '') as HTMLButtonElement;
+        remove.type = 'button'; remove.dataset.resourceAction = 'category-delete'; remove.dataset.categoryId = String(category.id);
+        remove.setAttribute('aria-label', i18next.t('Delete'));
+        remove.innerHTML = '<svg class="hub-classification-action-icon is-danger" aria-hidden="true" focusable="false"><use href="#hub-icon-trash-2"></use></svg>';
+        actions.append(edit, remove);
+      }
+      row.append(name, color, preview, actions);
+      body.append(row);
+    });
+    categoryManagerBody.append(table);
+  };
+
+  const updateCategoryDependentUI = (): void => {
+    const activeCategories = data.categories;
+    const filter = document.querySelector<HTMLSelectElement>('select[name=category]');
+    if (filter) {
+      const selected = filter.value;
+      filter.replaceChildren(new Option(i18next.t('All categories'), ''));
+      filter.append(new Option(i18next.t('Uncategorized'), 'uncategorized'));
+      activeCategories.forEach(category => filter.append(new Option(category.title, String(category.id))));
+      filter.value = activeCategories.some(category => String(category.id) === selected) ? selected : '';
+    }
+    const select = document.getElementById('resourcesItemCategory') as HTMLSelectElement | null;
+    if (select) {
+      select.replaceChildren(new Option(i18next.t('Uncategorized'), ''));
+      data.categories.forEach(category => select.append(new Option(category.title, String(category.id))));
+    }
+    document.querySelectorAll<HTMLElement>('tr[data-item-id]').forEach((row) => {
+      const category = data.categories.find(item => String(item.id) === row.dataset.itemCategory);
+      const cell = row.children[1];
+      if (!cell) return;
+      if (category) {
+        cell.replaceChildren();
+        const chip = el('span', 'hub-category-chip', category.title);
+        chip.style.setProperty('--bg', `#${category.color}`);
+        cell.append(chip);
+      } else {
+        cell.replaceChildren(el('span', 'hub-resource-muted', i18next.t('Uncategorized')));
+        row.dataset.itemCategory = '';
+      }
+    });
+  };
+
+  const saveCategory = async (): Promise<void> => {
+    if (!categoryEdit || data.activeTabId === null) return;
+    const title = (document.getElementById('resourceCategoryTitle') as HTMLInputElement).value.trim();
+    const error = categoryManagerBody?.querySelector<HTMLElement>('[data-resource-error]');
+    if (!title) {
+      if (error) { error.textContent = i18next.t('A Category name is required.'); error.hidden = false; }
+      return;
+    }
+    pending = true;
+    try {
+      if (categoryEdit.id === null) {
+        const created = await request('category_create', { tab_id: data.activeTabId, title, color: categoryEdit.color });
+        data.categories.push(created);
+      } else {
+        const updated = await request('category_update', { id: categoryEdit.id, title, color: categoryEdit.color });
+        data.categories = data.categories.map(category => category.id === updated.id ? updated : category);
+      }
+      categoryEdit = null;
+      pending = false;
+      renderCategoryManager();
+      updateCategoryDependentUI();
+    } catch (errorObject) {
+      pending = false;
+      if (error) { error.textContent = errorObject instanceof Error ? errorObject.message : String(errorObject); error.hidden = false; }
+    }
+  };
+
+  const handleResourceClick = async (event: Event): Promise<void> => {
+    const target = event.target as HTMLElement;
+    const actionElement = target.closest<HTMLElement>('[data-action], [data-resource-action]');
+    if (!actionElement) return;
+    const action = actionElement.dataset.action ?? actionElement.dataset.resourceAction ?? '';
+    if (action === 'resources-open-item' || action === 'resources-edit-item') {
+      if (!data.canCreateItems) return;
+      const row = actionElement.closest<HTMLElement>('tr[data-item-id]');
+      if (!row) return;
+      if (itemId) itemId.value = row.dataset.itemId ?? '';
+      if (itemTitleInput) itemTitleInput.value = row.dataset.itemTitle ?? '';
+      if (itemCategory) itemCategory.value = row.dataset.itemCategory ?? '';
+      if (itemTitle) itemTitle.textContent = i18next.t('Edit Item');
+      if (itemError) itemError.hidden = true;
+      $(itemModal!).modal('show');
+      return;
+    }
+    if (action === 'resources-restore-item') {
+      if (!data.canDeleteItems) return;
+      const row = actionElement.closest<HTMLElement>('tr[data-item-id]');
+      if (!row) return;
+      try {
+        await request('item_restore', { id: Number(row.dataset.itemId) });
+        window.location.reload();
+      } catch (error) {
+        notify.error(error instanceof Error ? error.message : String(error));
+      }
+      return;
+    }
+    if (action === 'resources-delete-item') {
+      if (!data.canDeleteItems) return;
+      const row = actionElement.closest<HTMLElement>('tr[data-item-id]');
+      if (!row) return;
+      itemToDelete = { id: Number(row.dataset.itemId), title: row.dataset.itemTitle ?? '' };
+      if (deleteQuestion) deleteQuestion.textContent = `${i18next.t('Delete')} “${itemToDelete.title}”?`;
+      if (deleteError) deleteError.hidden = true;
+      $(deleteModal!).modal('show');
+      return;
+    }
+    if (action === 'resources-open-tab-manager') {
+      tabEdit = null;
+      renderTabManager();
+      $(tabManager!).modal('show');
+      return;
+    }
+    if (action === 'tab-create' && data.canManageTabs) {
+      tabEdit = { id: null, name_en: '', name_zh: '', icon: 'boxes', description: '' };
+      renderTabManager();
+      return;
+    }
+    if (action === 'tab-edit' && data.canManageTabs) {
+      const tab = data.tabs.find(item => String(item.id) === actionElement.dataset.tabId);
+      if (!tab) return;
+      tabEdit = { id: tab.id, name_en: tab.name_en ?? '', name_zh: tab.name_zh ?? '', icon: tab.icon, description: tab.description ?? '' };
+      renderTabManager();
+      return;
+    }
+    if (action === 'tab-cancel') { tabEdit = null; renderTabManager(); return; }
+    if (action === 'tab-save') { await saveTab(); return; }
+    if (action === 'tab-delete' && data.canManageTabs) {
+      const tab = data.tabs.find(item => String(item.id) === actionElement.dataset.tabId);
+      if (!tab) return;
+      const confirmation = window.prompt(i18next.t('Type the exact Tab name to confirm deletion.'), '');
+      if (confirmation === null) return;
+      pending = true;
+      try {
+        await request('tab_delete', { id: tab.id, confirmation });
+        window.location.href = 'resources.php';
+      } catch (error) {
+        pending = false;
+        notify.error(error instanceof Error ? error.message : String(error));
+      }
+      return;
+    }
+    if ((action === 'tab-up' || action === 'tab-down') && data.activeTabId !== null) {
+      const currentIndex = data.tabs.findIndex(tab => String(tab.id) === actionElement.dataset.tabId);
+      const direction = action === 'tab-up' ? -1 : 1;
+      const swapIndex = currentIndex + direction;
+      if (currentIndex < 0 || swapIndex < 0 || swapIndex >= data.tabs.length) return;
+      const ids = data.tabs.map(tab => tab.id);
+      [ids[currentIndex], ids[swapIndex]] = [ids[swapIndex], ids[currentIndex]];
+      pending = true;
+      try {
+        const result = await request('tab_order', { ids });
+        data.tabs = result.tabs;
+        pending = false;
+        renderTabManager();
+        updateTabNav();
+      } catch (error) {
+        pending = false;
+        notify.error(error instanceof Error ? error.message : String(error));
+      }
+      return;
+    }
+    if (action === 'tab-reset') {
+      pending = true;
+      try {
+        const result = await request('tab_reset', {});
+        data.tabs = result.tabs;
+        pending = false;
+        renderTabManager();
+        updateTabNav();
+      } catch (error) { pending = false; notify.error(error instanceof Error ? error.message : String(error)); }
+      return;
+    }
+    if (action === 'category-create' && data.canManageCategories) {
+      categoryEdit = { id: null, title: '', color: data.palette.includes('5689c3') ? '5689c3' : data.palette[0] };
+      categoryDelete = null;
+      renderCategoryManager();
+      return;
+    }
+    if (action === 'category-edit' && data.canManageCategories) {
+      const category = data.categories.find(item => String(item.id) === actionElement.dataset.categoryId);
+      if (!category) return;
+      categoryEdit = { id: category.id, title: category.title, color: category.color };
+      categoryDelete = null;
+      renderCategoryManager();
+      return;
+    }
+    if (action === 'category-cancel') { categoryEdit = null; closeColorPicker(); renderCategoryManager(); return; }
+    if (action === 'category-save') { await saveCategory(); return; }
+    if (action === 'category-delete' && data.canManageCategories) {
+      const category = data.categories.find(item => String(item.id) === actionElement.dataset.categoryId);
+      if (!category) return;
+      categoryDelete = category;
+      categoryEdit = null;
+      renderCategoryManager();
+      return;
+    }
+    if (action === 'category-delete-cancel') { categoryDelete = null; renderCategoryManager(); return; }
+    if (action === 'category-delete-confirm') {
+      if (!categoryDelete) return;
+      pending = true;
+      try {
+        await request('category_delete', { id: categoryDelete.id });
+        data.categories = data.categories.filter(category => category.id !== categoryDelete!.id);
+        categoryDelete = null;
+        pending = false;
+        renderCategoryManager();
+        updateCategoryDependentUI();
+      } catch (error) {
+        pending = false;
+        const errorNode = categoryManagerBody?.querySelector<HTMLElement>('.text-danger');
+        if (errorNode) { errorNode.textContent = error instanceof Error ? error.message : String(error); errorNode.hidden = false; }
+      }
+    }
+  };
+
+  document.addEventListener('click', (event) => { void handleResourceClick(event); });
+  document.getElementById('resourcesManageTabs')?.addEventListener('click', () => {
+    tabEdit = null;
+    renderTabManager();
+    $(tabManager!).modal('show');
+  });
+  document.getElementById('resourcesManageCategories')?.addEventListener('click', () => {
+    categoryEdit = null;
+    categoryDelete = null;
+    const title = categoryManager?.querySelector('.modal-title');
+    if (title) title.textContent = `${i18next.t('Manage')} ${displayName(data.tabs.find(tab => tab.id === data.activeTabId) ?? { id: 0, name_en: '', name_zh: '', icon: 'boxes', description: null })} ${i18next.t('Categories')}`;
+    renderCategoryManager();
+    $(categoryManager!).modal('show');
+  });
+  document.getElementById('resourcesNewItem')?.addEventListener('click', () => {
+    if (!data.canCreateItems || data.activeTabId === null) return;
+    if (itemId) itemId.value = '';
+    if (itemTitleInput) itemTitleInput.value = '';
+    if (itemCategory) itemCategory.value = '';
+    if (itemTitle) itemTitle.textContent = i18next.t('New Item');
+    if (itemError) itemError.hidden = true;
+    $(itemModal!).modal('show');
+  });
+  document.getElementById('resourcesItemSave')?.addEventListener('click', async () => {
+    if (!data.canCreateItems || !itemTitleInput) return;
+    const id = itemId?.value ? Number(itemId.value) : null;
+    const title = itemTitleInput.value.trim();
+    const category = itemCategory?.value ? Number(itemCategory.value) : null;
+    if (!title) {
+      if (itemError) { itemError.textContent = i18next.t('A Resource title is required.'); itemError.hidden = false; }
+      return;
+    }
+    const button = document.getElementById('resourcesItemSave') as HTMLButtonElement;
+    button.disabled = true;
+    try {
+      if (id === null) await request('item_create', { tab_id: data.activeTabId, title, category });
+      else await request('item_update', { id, title, category });
+      window.location.reload();
+    } catch (error) {
+      button.disabled = false;
+      if (itemError) { itemError.textContent = error instanceof Error ? error.message : String(error); itemError.hidden = false; }
+    }
+  });
+  deleteConfirm?.addEventListener('click', async () => {
+    if (!itemToDelete || pending) return;
+    pending = true;
+    deleteConfirm.disabled = true;
+    try {
+      await request('item_delete', { id: itemToDelete.id });
+      window.location.reload();
+    } catch (error) {
+      pending = false;
+      deleteConfirm.disabled = false;
+      if (deleteError) { deleteError.textContent = error instanceof Error ? error.message : String(error); deleteError.hidden = false; }
+    }
+  });
+  [tabManager, categoryManager].forEach((modal) => {
+    $(modal!).on('hide.bs.modal', (event) => {
+      closeColorPicker();
+      if (pending) {
+        event.preventDefault();
+        notify.warning(i18next.t('Wait for the current change to finish.'));
+      }
+    });
+  });
+}
+
+function escapeAttr(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}

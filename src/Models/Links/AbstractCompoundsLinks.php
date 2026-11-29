@@ -72,6 +72,9 @@ abstract class AbstractCompoundsLinks extends AbstractRest
     #[Override]
     public function postAction(Action $action, array $reqBody): int
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource relationship is not enabled in Stage 5A.');
+        }
         $this->Entity->canOrExplode(AccessType::Write);
         return match ($action) {
             Action::Create => $this->create(),

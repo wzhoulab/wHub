@@ -51,13 +51,17 @@ final class RevisionsCleaner implements CleanerInterface
     private function removeRows(string $table): void
     {
         // from https://stackoverflow.com/a/14261704
+        $managed = $table === 'items'
+            ? ' AND item_id NOT IN (SELECT id FROM items WHERE resource_tab_id IS NOT NULL)'
+            : '';
         $sql = 'DELETE FROM ' . $table . "_revisions
                 WHERE id IN (
                     SELECT `id` FROM (
                         SELECT @row := @row + 1 AS 'rownum', t.`id`
                         FROM (SELECT @row :=0) r, (SELECT `id` FROM " . $table . '_revisions ORDER BY `id`) t
                     ) rev
-                WHERE `rownum` % 2 = 0)';
+                WHERE `rownum` % 2 = 0)'
+                . $managed;
         $req = $this->Db->prepare($sql);
         $this->Db->execute($req);
     }

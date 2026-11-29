@@ -25,6 +25,7 @@ use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\AbstractRest;
+use Elabftw\Models\Items;
 use Elabftw\Models\Changelog;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\Templates;
@@ -97,6 +98,9 @@ abstract class AbstractLinks extends AbstractRest
     #[Override]
     public function postAction(Action $action, array $reqBody): int
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource relationship is not enabled in Stage 5A.');
+        }
         return match ($action) {
             Action::Create => $this->create(),
             Action::Duplicate => $this->import(),
@@ -107,6 +111,9 @@ abstract class AbstractLinks extends AbstractRest
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('This Resource relationship is not enabled in Stage 5A.');
+        }
         $this->Entity->canOrExplode(AccessType::Write);
 
         $sql = 'DELETE FROM ' . $this->getTable() . ' WHERE link_id = :link_id AND item_id = :item_id';

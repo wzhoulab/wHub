@@ -38,7 +38,8 @@ final class UploadsPruner implements CleanerInterface
     #[Override]
     public function cleanup(): int
     {
-        $sql = 'SELECT id, long_name, storage FROM uploads WHERE state = :state';
+        $sql = 'SELECT id, long_name, storage FROM uploads WHERE state = :state
+            AND NOT EXISTS (SELECT 1 FROM items WHERE items.id = uploads.item_id AND items.resource_tab_id IS NOT NULL)';
         $req = $this->Db->prepare($sql);
         $req->bindValue(':state', State::Deleted->value, PDO::PARAM_INT);
         $this->Db->execute($req);
@@ -56,7 +57,8 @@ final class UploadsPruner implements CleanerInterface
 
     private function deleteFromDb(): bool
     {
-        $sql = 'DELETE FROM uploads WHERE state = :state';
+        $sql = 'DELETE FROM uploads WHERE state = :state
+            AND NOT EXISTS (SELECT 1 FROM items WHERE items.id = uploads.item_id AND items.resource_tab_id IS NOT NULL)';
         $req = $this->Db->prepare($sql);
         $req->bindValue(':state', State::Deleted->value, PDO::PARAM_INT);
         return $this->Db->execute($req);

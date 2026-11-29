@@ -30,6 +30,7 @@ use Exception;
 use GuzzleHttp\Client;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
+use PDO;
 
 use function array_filter;
 use function _;
@@ -66,6 +67,13 @@ try {
     $statusArr = $Status->readAll($Status->getQueryParams(new InputBag(array('limit' => 9999))));
     $teamGroupsArr = $TeamGroups->readAll();
     $allTeamUsersArr = $App->Users->readAllFromTeam();
+    $resourceEditorMap = array();
+    $resourceEditorReq = \Elabftw\Elabftw\Db::getConnection()->prepare('SELECT users_id, resources_editor FROM users2teams WHERE teams_id = :team');
+    $resourceEditorReq->bindValue(':team', (int) $App->Users->team, PDO::PARAM_INT);
+    \Elabftw\Elabftw\Db::getConnection()->execute($resourceEditorReq);
+    foreach ($resourceEditorReq->fetchAll() as $row) {
+        $resourceEditorMap[(int) $row['users_id']] = (int) $row['resources_editor'];
+    }
     // only the unvalidated ones
     $unvalidatedUsersArr = array_filter(
         $allTeamUsersArr,
@@ -109,6 +117,7 @@ try {
     $template = 'admin.html';
     $renderArr = array(
         'allTeamUsersArr' => $allTeamUsersArr,
+        'resourceEditorMap' => $resourceEditorMap,
         'tagsArr' => $TeamTags->readAll(),
         'metadataGroups' => $metadataGroups,
         'allTeamgroupsArr' => $TeamGroups->readAllEverything(),

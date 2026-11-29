@@ -141,6 +141,20 @@
 
   </div>
 
+  <p class='pl-3 smallgray'>{{ 'Stage 5A Resources use the explicit Resources Editor role below. The legacy team-wide resource switches above no longer grant access to the new Resources workspace.'|trans }}</p>
+
+  <h2 class='p-2 pl-3 section-title' id='resourcesEditors'>{{ 'Resources editors'|trans }}</h2>
+  <div class='pl-3 mb-4'>
+    <p class='smallgray'>{{ 'Grant explicit Resources Editor capability to active members. Team Admins can always manage Resources. Ordinary members remain Viewers.'|trans }}</p>
+    {% for user in allTeamUsersArr|filter(u => u.is_archived_in_current_team == 0) %}
+      <label class='d-flex align-items-center gap-2 mb-2' for='resourceEditor_{{ user.userid }}'>
+        <input type='checkbox' id='resourceEditor_{{ user.userid }}' data-resource-editor-userid='{{ user.userid }}' {{ resourceEditorMap[user.userid]|default(0) == 1 ? 'checked' }} />
+        <span>{{ user.fullname|default(user.email) }}</span>
+        <span class='smallgray'>{{ user.email }}</span>
+      </label>
+    {% endfor %}
+  </div>
+
   <h2 class='p-2 pl-3 section-title' id='existingRors'>{{ 'Research Organization Registry (ROR)'|trans }}</h2>
 
   <div class='mb-2' data-svelte-component='rors' data-endpoint='teams/current/rors'></div>

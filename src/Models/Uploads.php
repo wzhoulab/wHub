@@ -84,6 +84,7 @@ final class Uploads extends AbstractRest
      */
     public function create(CreateUploadParamsInterface $params, bool $isTimestamp = false): int
     {
+        $this->assertManagedMutationAllowed();
         // by default we need write access to an entity to upload files
         $rw = AccessType::Write;
         // but timestamping/sign only needs read access
@@ -358,6 +359,7 @@ final class Uploads extends AbstractRest
     #[Override]
     public function patch(Action $action, array $params): array
     {
+        $this->assertManagedMutationAllowed();
         $this->canWriteOrExplode();
         $this->Entity->touch();
         if ($action === Action::Archive) {
@@ -415,6 +417,7 @@ final class Uploads extends AbstractRest
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
+        $this->assertManagedMutationAllowed();
         $this->canWriteOrExplode();
         $this->Entity->touch();
         $this->checkUploadIsNotReferenced();
@@ -581,6 +584,13 @@ final class Uploads extends AbstractRest
             throw new ForbiddenException('User tried to edit an immutable upload.');
         }
         $this->Entity->canOrExplode(AccessType::Write);
+    }
+
+    private function assertManagedMutationAllowed(): void
+    {
+        if ($this->Entity instanceof Items && $this->Entity->isManagedResource()) {
+            throw new ImproperActionException('Attachment editing is not enabled for managed public Resources in Stage 5A.');
+        }
     }
 
     private function archive(): array
