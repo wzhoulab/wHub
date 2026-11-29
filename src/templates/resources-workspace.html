@@ -1,13 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}
-  <div class='hub-title-row hub-resource-title-row'>
+  <div class='hub-title-row'>
     <h1 id='pageTitle'>{{ 'Resources'|trans }}</h1>
-    <div class='hub-resource-title-actions'>
-      <button type='button' id='resourcesManageTabs' class='btn btn-ghost'>{{ 'Manage Tabs'|trans }}</button>
-      {% if resourceCanCreateItems and resourceActiveTab %}
-        <button type='button' id='resourcesNewItem' class='btn btn-primary hub-primary-action'>+ {{ 'New Item'|trans }}</button>
-      {% endif %}
-    </div>
   </div>
 {% endblock %}
 {% block body %}
@@ -19,32 +13,37 @@
   data-can-create-items='{{ resourceCanCreateItems ? '1' : '0' }}'
   data-can-delete-items='{{ resourceCanDeleteItems ? '1' : '0' }}'
   data-locale='{{ resourceLocale|e('html_attr') }}'>
-  {% if resourceTabs|length %}
-    <nav class='hub-resource-tabs hub-workspace-tabs' aria-label='{{ 'Resource Tabs'|trans }}'>
-      {% for tab in resourceTabs %}
-        <a href='?tab={{ tab.id }}' data-tab-id='{{ tab.id }}' class='hub-workspace-tab {{ resourceActiveTab.id == tab.id ? 'is-active' }}' {{ resourceActiveTab.id == tab.id ? 'aria-current="page"' }}>
-          <svg class='hub-workspace-tab-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-{{ tab.icon }}'></use></svg>
-          <span class='hub-workspace-tab-label'>{{ tab.display_name }}</span>
-        </a>
-      {% endfor %}
-    </nav>
-  {% endif %}
-
-  <div class='hub-resource-scope-row'>
-    <div class='hub-resource-scope' role='tablist' aria-label='{{ 'Resource scope'|trans }}'>
-      <span class='hub-resource-scope-option is-active' aria-current='page'>{{ 'Lab Resources'|trans }}</span>
-      <span class='hub-resource-scope-option is-disabled' aria-disabled='true' title='{{ 'My Resources is planned for a later stage.'|trans }}'>{{ 'My Resources'|trans }}</span>
-    </div>
-    <div class='d-flex align-items-center gap-2'>
-      {% if resourceCanRestoreItems and resourceActiveTab %}
-        <a class='btn btn-ghost btn-sm' href='?tab={{ resourceActiveTab.id }}{{ resourceShowDeleted ? '' : '&deleted=1' }}{{ resourceSearch ? '&q=' ~ resourceSearch|url_encode : '' }}{{ resourceSelectedCategory ? '&category=' ~ resourceSelectedCategory|url_encode : '' }}'>{{ resourceShowDeleted ? 'Hide deleted'|trans : 'Show deleted'|trans }}</a>
+  <div class='hub-resource-nav-row'>
+    {% if resourceTabs|length %}
+      <nav class='hub-resource-tabs hub-workspace-tabs' aria-label='{{ 'Resource Tabs'|trans }}'>
+        {% for tab in resourceTabs %}
+          <a href='?tab={{ tab.id }}' data-tab-id='{{ tab.id }}' class='hub-workspace-tab {{ resourceActiveTab.id == tab.id ? 'is-active' }}' {{ resourceActiveTab.id == tab.id ? 'aria-current="page"' }}>
+            <svg class='hub-workspace-tab-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-{{ tab.icon }}'></use></svg>
+            <span class='hub-workspace-tab-label'>{{ tab.display_name }}</span>
+          </a>
+        {% endfor %}
+      </nav>
+    {% endif %}
+    <div class='hub-resource-title-actions'>
+      <button type='button' id='resourcesManageTabs' class='btn btn-ghost hub-project-archive-action'>{{ 'Manage Tabs'|trans }}</button>
+      {% if resourceCanCreateItems and resourceActiveTab %}
+        <button type='button' id='resourcesNewItem' class='btn btn-primary hub-primary-action'>+ {{ 'New Item'|trans }}</button>
       {% endif %}
-      {% if resourceActiveTab %}
-        <button type='button' id='resourcesManageCategories' class='btn btn-ghost hub-resource-category-manage'>
+    </div>
+  </div>
+
+  <div class='hub-exp-scope-row hub-resource-scope-row'>
+    <nav class='hub-scope-switch' aria-label='{{ 'Resource scope'|trans }}'>
+      <a href='?tab={{ resourceActiveTab.id|default('') }}' class='hub-scope-option is-active' aria-current='page'>{{ 'Lab Resources'|trans }}</a>
+      <span class='hub-scope-option is-disabled' aria-disabled='true' title='{{ 'My Resources is planned for a later stage.'|trans }}'>{{ 'My Resources'|trans }}</span>
+    </nav>
+    {% if resourceActiveTab %}
+      <div class='hub-exp-manage-actions'>
+        <button type='button' id='resourcesManageCategories' class='btn btn-ghost hub-project-archive-action'>
           {{ 'Manage'|trans }}{% if not (resourceLocale starts with 'zh') %} {% endif %}{{ resourceActiveTab.display_name }}{% if not (resourceLocale starts with 'zh') %} {% endif %}{{ 'Categories'|trans }}
         </button>
-      {% endif %}
-    </div>
+      </div>
+    {% endif %}
   </div>
 
   {% if not resourceTabs|length %}
