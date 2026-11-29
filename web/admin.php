@@ -68,11 +68,13 @@ try {
     $teamGroupsArr = $TeamGroups->readAll();
     $allTeamUsersArr = $App->Users->readAllFromTeam();
     $resourceEditorMap = array();
-    $resourceEditorReq = \Elabftw\Elabftw\Db::getConnection()->prepare('SELECT users_id, resources_editor FROM users2teams WHERE teams_id = :team');
+    $resourceAdminMap = array();
+    $resourceEditorReq = \Elabftw\Elabftw\Db::getConnection()->prepare('SELECT users_id, resources_editor, is_admin, is_owner FROM users2teams WHERE teams_id = :team');
     $resourceEditorReq->bindValue(':team', (int) $App->Users->team, PDO::PARAM_INT);
     \Elabftw\Elabftw\Db::getConnection()->execute($resourceEditorReq);
     foreach ($resourceEditorReq->fetchAll() as $row) {
         $resourceEditorMap[(int) $row['users_id']] = (int) $row['resources_editor'];
+        $resourceAdminMap[(int) $row['users_id']] = ((int) $row['is_admin'] === 1 || (int) $row['is_owner'] === 1) ? 1 : 0;
     }
     // only the unvalidated ones
     $unvalidatedUsersArr = array_filter(
@@ -118,6 +120,7 @@ try {
     $renderArr = array(
         'allTeamUsersArr' => $allTeamUsersArr,
         'resourceEditorMap' => $resourceEditorMap,
+        'resourceAdminMap' => $resourceAdminMap,
         'tagsArr' => $TeamTags->readAll(),
         'metadataGroups' => $metadataGroups,
         'allTeamgroupsArr' => $TeamGroups->readAllEverything(),

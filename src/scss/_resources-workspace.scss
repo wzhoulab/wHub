@@ -272,3 +272,189 @@
   padding: 0.1rem 0.35rem;
   text-transform: uppercase;
 }
+
+/* Stage 5A Owner review polish: actual Lucide icon picker */
+.hub-resource-icon-picker {
+  display: inline-flex;
+}
+
+.hub-resource-icon-picker-trigger {
+  align-items: center;
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 5px;
+  color: var(--mediumstrong);
+  display: inline-flex;
+  gap: 0.5rem;
+  height: 38px;
+  justify-content: center;
+  min-width: 72px;
+  padding: 0 0.55rem;
+
+  svg {
+    height: 21px;
+    width: 21px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--hub-sidebar-bg);
+    outline: 0;
+  }
+}
+
+.hub-resource-icon-picker-chevron {
+  color: var(--medium);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.hub-resource-icon-popover {
+  background: var(--white);
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgb(32 44 74 / 18%);
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(8, 38px);
+  padding: 8px;
+  width: 360px;
+}
+
+.hub-resource-icon-choice {
+  align-items: center;
+  background: var(--superlight);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--mediumstrong);
+  display: inline-flex;
+  height: 38px;
+  justify-content: center;
+  padding: 0;
+  width: 38px;
+
+  svg {
+    height: 19px;
+    width: 19px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--hub-sidebar-bg);
+    outline: 0;
+  }
+
+  &.is-selected {
+    background: var(--hub-sidebar-bg);
+    color: var(--white);
+  }
+}
+
+.hub-resource-category-table {
+  table-layout: fixed;
+
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 34%;
+  }
+
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 16%;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3) {
+    width: 26%;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4) {
+    width: 24%;
+  }
+
+  .form-control-sm {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+.hub-resource-empty-table {
+  color: var(--medium);
+  padding: 1.25rem 0.8rem !important;
+  text-align: center;
+}
+
+/* Resources Editor grants in Admin > Team */
+.hub-resource-editor-table-wrap {
+  border: 1px solid var(--firstlevel);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.hub-resource-editor-table {
+  margin: 0;
+
+  th {
+    background: var(--superlight);
+    border-bottom: 1px solid var(--firstlevel);
+    border-top: 0;
+    color: var(--medium);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+  }
+
+  td {
+    border-top: 1px solid var(--firstlevel);
+    vertical-align: middle;
+  }
+
+  tbody tr:first-child td {
+    border-top: 0;
+  }
+}
+
+.hub-resource-editor-toggle {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.55rem;
+  margin: 0;
+
+  input {
+    cursor: pointer;
+    height: 16px;
+    width: 16px;
+  }
+
+  &.is-pending {
+    cursor: progress;
+    opacity: 0.65;
+  }
+}
+
+.hub-resource-editor-badge {
+  align-items: center;
+  border: 1px solid var(--firstlevel);
+  border-radius: 20px;
+  color: var(--medium);
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 0.15rem;
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+
+  &.is-editor {
+    background: var(--hub-scope-active-bg, #eef2fb);
+    border-color: var(--hub-sidebar-bg);
+    color: var(--hub-sidebar-bg);
+  }
+
+  &.is-admin {
+    background: var(--hub-sidebar-bg);
+    border-color: var(--hub-sidebar-bg);
+    color: var(--white) !important;
+  }
+}

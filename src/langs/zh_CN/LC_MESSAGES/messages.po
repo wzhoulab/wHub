@@ -7779,3 +7779,39 @@ msgstr "管理%name%分类"
 
 msgid "Deleting..."
 msgstr "删除中..."
+
+msgid "Move up"
+msgstr "上移"
+
+msgid "Move down"
+msgstr "下移"
+
+msgid "Choose an icon"
+msgstr "选择图标"
+
+msgid "Resources Editor"
+msgstr "资源编辑者"
+
+msgid "Viewer"
+msgstr "查看者"
+
+msgid "No Categories in this Tab yet."
+msgstr "此标签中暂无类别。"
+
+msgid "This deletes the Tab definition from the workspace. It is rejected if any Items or Categories remain."
+msgstr "这将从工作区删除标签定义；如果仍有条目或类别，则不会执行。"
+
+msgid "Finish Save or Cancel before closing this manager."
+msgstr "请先保存或取消，再关闭此管理器。"
+
+msgid "Member"
+msgstr "成员"
+
+msgid "Team Admin"
+msgstr "团队管理员"
+
+msgid "Resources access"
+msgstr "资源访问权限"
+
+msgid "Manage all Resources"
+msgstr "管理所有资源"

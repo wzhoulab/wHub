@@ -146,13 +146,35 @@
   <h2 class='p-2 pl-3 section-title' id='resourcesEditors'>{{ 'Resources editors'|trans }}</h2>
   <div class='pl-3 mb-4'>
     <p class='smallgray'>{{ 'Grant explicit Resources Editor capability to active members. Team Admins can always manage Resources. Ordinary members remain Viewers.'|trans }}</p>
-    {% for user in allTeamUsersArr|filter(u => u.is_archived_in_current_team == 0) %}
-      <label class='d-flex align-items-center gap-2 mb-2' for='resourceEditor_{{ user.userid }}'>
-        <input type='checkbox' id='resourceEditor_{{ user.userid }}' data-resource-editor-userid='{{ user.userid }}' {{ resourceEditorMap[user.userid]|default(0) == 1 ? 'checked' }} />
-        <span>{{ user.fullname|default(user.email) }}</span>
-        <span class='smallgray'>{{ user.email }}</span>
-      </label>
-    {% endfor %}
+    <div class='hub-resource-editor-table-wrap'>
+      <table class='table table-sm hub-resource-editor-table'>
+        <thead><tr><th>{{ 'Member'|trans }}</th><th>{{ 'Resources access'|trans }}</th></tr></thead>
+        <tbody>
+          {% for user in allTeamUsersArr|filter(u => u.is_archived_in_current_team == 0) %}
+            <tr>
+              <td>
+                <strong>{{ user.fullname }}</strong>
+                <span class='smallgray d-block'>{{ user.email }}</span>
+              </td>
+              <td>
+                {% if resourceAdminMap[user.userid]|default(0) == 1 %}
+                  <span class='hub-resource-editor-badge is-admin'>{{ 'Team Admin'|trans }}</span>
+                  <span class='smallgray d-block'>{{ 'Manage all Resources'|trans }}</span>
+                {% else %}
+                  <label class='hub-resource-editor-toggle' for='resourceEditor_{{ user.userid }}'>
+                    <input type='checkbox' id='resourceEditor_{{ user.userid }}'
+                      data-resource-editor-userid='{{ user.userid }}'
+                      data-resource-editor-label='resourceEditorLabel_{{ user.userid }}'
+                      {{ resourceEditorMap[user.userid]|default(0) == 1 ? 'checked' }} />
+                    <span class='hub-resource-editor-badge {{ resourceEditorMap[user.userid]|default(0) == 1 ? 'is-editor' }}' data-resource-editor-label-target='resourceEditorLabel_{{ user.userid }}' aria-live='polite'>{{ resourceEditorMap[user.userid]|default(0) == 1 ? 'Resources Editor'|trans : 'Viewer'|trans }}</span>
+                  </label>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <h2 class='p-2 pl-3 section-title' id='existingRors'>{{ 'Research Organization Registry (ROR)'|trans }}</h2>
