@@ -158,7 +158,7 @@ const createColorControl = (
         trigger.focus();
       });
       button.addEventListener('keydown', (event) => {
-        const buttons = [...grid.querySelectorAll<HTMLButtonElement>('button')];
+        const buttons = Array.from(grid.querySelectorAll<HTMLButtonElement>('button'));
         const at = buttons.indexOf(button);
         let next: number;
         if (event.key === 'ArrowRight') next = Math.min(buttons.length - 1, at + 1);
@@ -622,7 +622,7 @@ async function synchronizeEditableRecord(kind: ManagerKind, deleted: Set<number>
 
   selects.forEach((select) => {
     const selected = select.value;
-    for (const option of [...select.options]) {
+    for (const option of Array.from(select.options)) {
       if (option.value === '') continue;
       const row = rows.get(option.value);
       if (row) {
@@ -636,13 +636,13 @@ async function synchronizeEditableRecord(kind: ManagerKind, deleted: Set<number>
       return;
     }
     if (deleted.size === 0 && rows.size === 0) return;
-    const existing = new Set([...select.options].map(option => option.value));
+    const existing = new Set(Array.from(select.options, option => option.value));
     rows.forEach((row, id) => {
       if (existing.has(id)) return;
       const groupLabel = kind === 'category'
         ? (row.visibility === '1' ? 'My categories' : 'Lab')
         : (row.visibility === '1' ? 'My statuses' : 'Lab');
-      let group = [...select.querySelectorAll<HTMLOptGroupElement>('optgroup')]
+      let group = Array.from(select.querySelectorAll<HTMLOptGroupElement>('optgroup'))
         .find(candidate => candidate.label === groupLabel);
       if (!group) {
         group = document.createElement('optgroup');
