@@ -192,7 +192,7 @@ if (root) {
           trigger.focus();
           return;
         }
-        const buttons = [...popover!.querySelectorAll<HTMLButtonElement>('[data-color]')];
+        const buttons = Array.from(popover!.querySelectorAll<HTMLButtonElement>('[data-color]'));
         const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
         let next: number;
         if (event.key === 'ArrowRight') next = Math.min(buttons.length - 1, currentIndex + 1);
@@ -310,7 +310,7 @@ if (root) {
           trigger.focus();
           return;
         }
-        const buttons = [...popover!.querySelectorAll<HTMLButtonElement>('[data-icon]')];
+        const buttons = Array.from(popover!.querySelectorAll<HTMLButtonElement>('[data-icon]'));
         const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
         let next: number;
         if (event.key === 'ArrowRight') next = Math.min(buttons.length - 1, currentIndex + 1);
