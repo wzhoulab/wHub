@@ -22,6 +22,8 @@ use function in_array;
 use function json_encode;
 use function array_column;
 use function array_merge;
+use function mb_strtolower;
+use function trim;
 
 final class ResourcesController extends AbstractHtmlController
 {
@@ -89,8 +91,18 @@ final class ResourcesController extends AbstractHtmlController
                 ->readList((int) $activeTab['id'], $q, $selectedCategory, $showDeleted, $statusFilter);
         }
 
+        $reservedInventoryNames = array(mb_strtolower(ResourceTabs::INVENTORY_NAME_EN), mb_strtolower(ResourceTabs::INVENTORY_NAME_ZH));
         foreach ($tabs as &$tab) {
-            $tab['display_name'] = $Tabs->displayName($tab, (string) $this->app->Users->userData['lang']);
+            $displayName = $Tabs->displayName($tab, (string) $this->app->Users->userData['lang']);
+            if (empty($tab['system_key'])) {
+                foreach (array($tab['name_en'] ?? null, $tab['name_zh'] ?? null) as $name) {
+                    if ($name !== null && in_array(mb_strtolower(trim((string) $name)), $reservedInventoryNames, true)) {
+                        $displayName .= ' (' . _('custom') . ')';
+                        break;
+                    }
+                }
+            }
+            $tab['display_name'] = $displayName;
         }
         unset($tab);
         if ($activeTab !== null) {

@@ -7851,3 +7851,6 @@ msgstr "已经用完"
 
 msgid "Laboratory supplies and availability"
 msgstr "实验室用品及可用情况"
+
+msgid "custom"
+msgstr "自定义"

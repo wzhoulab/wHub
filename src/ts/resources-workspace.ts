@@ -72,6 +72,7 @@ if (root) {
   let tabDelete: ResourceTab | null = null;
 
   const displayName = (tab: ResourceTab): string => {
+    if (tab.display_name) return tab.display_name;
     if (data.locale.startsWith('zh') && tab.name_zh) return tab.name_zh;
     return tab.name_en || tab.name_zh || '';
   };
