@@ -29,6 +29,8 @@ use function is_array;
 use function is_string;
 use function sprintf;
 use function str_starts_with;
+use function array_merge;
+use function mb_strtolower;
 
 final class ResourceTabs
 {
@@ -40,20 +42,82 @@ final class ResourceTabs
         'user-round', 'earth', 'inbox', 'bookmark', 'calendar-days', 'calendar-check', 'upload', 'download',
         'file', 'file-down', 'repeat', 'refresh-cw', 'sparkles', 'puzzle', 'pencil', 'plus', 'trash-2',
         'lock', 'lock-open', 'search', 'info', 'circle-help', 'messages-square', 'monitor-cog',
+        'package',
     );
 
-    public function __construct(private Users $Users, private int $team) {}
+    public const string SYSTEM_KEY_INVENTORY = 'inventory';
+
+    public const string INVENTORY_NAME_EN = 'Inventory';
+
+    public const string INVENTORY_NAME_ZH = '库存';
+
+    /** @var array<int, bool> Inventory initialization is idempotent per request. */
+    private static array $initializedTeams = array();
+
+    public function __construct(private Users $Users, private int $team)
+    {
+        if (!isset(self::$initializedTeams[$team])) {
+            self::ensureSystemInventory($team);
+            self::$initializedTeams[$team] = true;
+        }
+    }
+
+    /**
+     * Ensure the permanent Inventory Tab exists for a Team.
+     * The unique (team, system_key) index makes concurrent initialization safe.
+     */
+    public static function ensureSystemInventory(int $teamId): int
+    {
+        $Db = Db::getConnection();
+        $req = $Db->prepare('INSERT INTO resource_tabs
+            (team, system_key, name_en, name_zh, icon, description, ordering, state, created_by)
+            VALUES (:team, :system_key, :name_en, :name_zh, :icon, :description, 0, :state, NULL)
+            ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)');
+        $req->bindValue(':team', $teamId, PDO::PARAM_INT);
+        $req->bindValue(':system_key', self::SYSTEM_KEY_INVENTORY);
+        $req->bindValue(':name_en', self::INVENTORY_NAME_EN);
+        $req->bindValue(':name_zh', self::INVENTORY_NAME_ZH);
+        $req->bindValue(':icon', 'package');
+        $req->bindValue(':description', 'Laboratory supplies and availability');
+        $req->bindValue(':state', State::Normal->value, PDO::PARAM_INT);
+        $Db->execute($req);
+        $id = (int) $Db->lastInsertId();
+        if ($id === 0) {
+            $lookup = $Db->prepare('SELECT id FROM resource_tabs WHERE team = :team AND system_key = :system_key');
+            $lookup->bindValue(':team', $teamId, PDO::PARAM_INT);
+            $lookup->bindValue(':system_key', self::SYSTEM_KEY_INVENTORY);
+            $Db->execute($lookup);
+            $id = (int) $lookup->fetchColumn();
+        }
+        if ($id === 0) {
+            throw new ImproperActionException('The Inventory Tab could not be initialized.');
+        }
+        return $id;
+    }
+
+    public static function isInventoryTabId(int $teamId, int $tabId): bool
+    {
+        $req = Db::getConnection()->prepare('SELECT 1 FROM resource_tabs
+            WHERE id = :id AND team = :team AND system_key = :system_key AND state <> :deleted');
+        $req->bindValue(':id', $tabId, PDO::PARAM_INT);
+        $req->bindValue(':team', $teamId, PDO::PARAM_INT);
+        $req->bindValue(':system_key', self::SYSTEM_KEY_INVENTORY);
+        $req->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
+        Db::getConnection()->execute($req);
+        return $req->fetchColumn() !== false;
+    }
 
     public function readAll(bool $includeDeleted = false): array
     {
-        $sql = 'SELECT id, team, name_en, name_zh, icon, description, ordering, state, created_by, created_at, modified_at
+        $sql = 'SELECT id, team, system_key, name_en, name_zh, icon, description, ordering, state, created_by, created_at, modified_at
             FROM resource_tabs WHERE team = :team';
         if (!$includeDeleted) {
             $sql .= ' AND state <> :deleted';
         }
-        $sql .= ' ORDER BY ordering ASC, id ASC';
+        $sql .= ' ORDER BY CASE WHEN system_key = :system_key THEN 0 ELSE 1 END, ordering ASC, id ASC';
         $req = Db::getConnection()->prepare($sql);
         $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+        $req->bindValue(':system_key', self::SYSTEM_KEY_INVENTORY);
         if (!$includeDeleted) {
             $req->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
         }
@@ -64,22 +128,31 @@ final class ResourceTabs
     public function readForUser(): array
     {
         $tabs = $this->readAll();
+        $system = array();
+        $custom = array();
+        foreach ($tabs as $tab) {
+            if (!empty($tab['system_key'])) {
+                $system[] = $tab;
+            } else {
+                $custom[] = $tab;
+            }
+        }
         $stored = $this->readUserOrder();
         if ($stored === array()) {
-            return $tabs;
+            return array_merge($system, $custom);
         }
         $byId = array();
-        foreach ($tabs as $tab) {
+        foreach ($custom as $tab) {
             $byId[(int) $tab['id']] = $tab;
         }
-        $ordered = array();
+        $ordered = $system;
         foreach ($stored as $id) {
             if (isset($byId[$id])) {
                 $ordered[] = $byId[$id];
                 unset($byId[$id]);
             }
         }
-        foreach ($tabs as $tab) {
+        foreach ($custom as $tab) {
             if (isset($byId[(int) $tab['id']])) {
                 $ordered[] = $tab;
             }
@@ -89,7 +162,7 @@ final class ResourceTabs
 
     public function readOne(int $id): array
     {
-        $sql = 'SELECT id, team, name_en, name_zh, icon, description, ordering, state, created_by, created_at, modified_at
+        $sql = 'SELECT id, team, system_key, name_en, name_zh, icon, description, ordering, state, created_by, created_at, modified_at
             FROM resource_tabs WHERE id = :id AND team = :team';
         $req = Db::getConnection()->prepare($sql);
         $req->bindValue(':id', $id, PDO::PARAM_INT);
@@ -111,8 +184,9 @@ final class ResourceTabs
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
+            $this->assertNotReservedNames($nameEn, $nameZh);
             $this->assertUniqueNames($nameEn, $nameZh);
-            $req = $Db->prepare('SELECT COALESCE(MAX(ordering), 0) + 1 FROM resource_tabs WHERE team = :team');
+            $req = $Db->prepare('SELECT COALESCE(MAX(ordering), 0) + 1 FROM resource_tabs WHERE team = :team AND system_key IS NULL');
             $req->bindValue(':team', $this->team, PDO::PARAM_INT);
             $Db->execute($req);
             $ordering = (int) $req->fetchColumn();
@@ -141,10 +215,14 @@ final class ResourceTabs
     {
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
         $before = $this->readOne($id);
+        if (!empty($before['system_key'])) {
+            throw new ImproperActionException('The system Inventory Tab cannot be edited.');
+        }
         if ((int) $before['state'] === State::Deleted->value) {
             throw new ResourceNotFoundException();
         }
         [$nameEn, $nameZh] = $this->normalizeNames($nameEn, $nameZh);
+        $this->assertNotReservedNames($nameEn, $nameZh, $id);
         $icon = $this->normalizeIcon($icon);
         $description = $this->normalizeDescription($description);
         $Db = Db::getConnection();
@@ -183,6 +261,9 @@ final class ResourceTabs
     {
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
         $before = $this->readOne($id);
+        if (!empty($before['system_key'])) {
+            throw new ImproperActionException('The system Inventory Tab cannot be deleted.');
+        }
         $display = $this->displayName($before, $this->Users->userData['lang'] ?? 'en_GB');
         if (trim($confirmation) !== $display) {
             throw new ImproperActionException('Type the exact Tab name to confirm deletion.');
@@ -231,7 +312,12 @@ final class ResourceTabs
     public function setUserOrder(array $ids): void
     {
         (new ResourcesAccess($this->Users, $this->team))->assertReader();
-        $active = array_map(fn(array $tab): int => (int) $tab['id'], $this->readAll());
+        $active = array();
+        foreach ($this->readAll() as $tab) {
+            if (empty($tab['system_key'])) {
+                $active[] = (int) $tab['id'];
+            }
+        }
         $order = array();
         foreach ($ids as $id) {
             $id = (int) $id;
@@ -263,6 +349,32 @@ final class ResourceTabs
             return (string) $tab['name_zh'];
         }
         return (string) (($tab['name_en'] ?? null) ?: ($tab['name_zh'] ?? ''));
+    }
+
+    private function assertNotReservedNames(?string $nameEn, ?string $nameZh, ?int $excludeId = null): void
+    {
+        $reserved = array(mb_strtolower(self::INVENTORY_NAME_EN), self::INVENTORY_NAME_ZH);
+        foreach (array($nameEn, $nameZh) as $name) {
+            if ($name === null) {
+                continue;
+            }
+            if (!in_array(mb_strtolower($name), $reserved, true)) {
+                continue;
+            }
+            // Existing custom Tabs must keep their identity, but no new custom
+            // duplicate of the permanent Inventory name may be introduced.
+            if ($excludeId !== null) {
+                $req = Db::getConnection()->prepare('SELECT system_key FROM resource_tabs WHERE id = :id AND team = :team');
+                $req->bindValue(':id', $excludeId, PDO::PARAM_INT);
+                $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+                Db::getConnection()->execute($req);
+                if ($req->fetchColumn() === null) {
+                    throw new ImproperActionException('This name is reserved for the system Inventory Tab.');
+                }
+            } else {
+                throw new ImproperActionException('This name is reserved for the system Inventory Tab.');
+            }
+        }
     }
 
     private function readUserOrder(): array
@@ -335,6 +447,9 @@ final class ResourceTabs
         $row['team'] = (int) $row['team'];
         $row['ordering'] = (int) $row['ordering'];
         $row['state'] = (int) $row['state'];
+        $row['system_key'] ??= null;
+        $row['is_system'] = $row['system_key'] !== null;
+        $row['is_inventory'] = $row['system_key'] === self::SYSTEM_KEY_INVENTORY;
         return $row;
     }
 }

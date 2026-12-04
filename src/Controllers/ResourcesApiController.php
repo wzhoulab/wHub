@@ -97,6 +97,10 @@ final class ResourcesApiController implements ControllerInterface
                         (int) ($body['tab_id'] ?? 0),
                         (string) ($body['title'] ?? ''),
                         $this->nullableId($body['category'] ?? null),
+                        $this->nullableString($body['brand'] ?? null),
+                        $this->nullableString($body['catalog_number'] ?? null),
+                        $this->nullableString($body['status'] ?? null),
+                        $this->nullableString($body['note'] ?? null),
                     );
                     return $Workspace->readOne($id);
                 })(),
@@ -104,6 +108,10 @@ final class ResourcesApiController implements ControllerInterface
                     (int) ($body['id'] ?? 0),
                     (string) ($body['title'] ?? ''),
                     $this->nullableId($body['category'] ?? null),
+                    $this->nullableString($body['brand'] ?? null),
+                    $this->nullableString($body['catalog_number'] ?? null),
+                    $this->nullableString($body['status'] ?? null),
+                    $this->nullableString($body['note'] ?? null),
                 ),
                 'item_delete' => array('deleted' => (new ResourceWorkspace($this->app->Users, $team))->deleteItem((int) ($body['id'] ?? 0))),
                 'item_restore' => (new ResourceWorkspace($this->app->Users, $team))->restoreItem((int) ($body['id'] ?? 0)),

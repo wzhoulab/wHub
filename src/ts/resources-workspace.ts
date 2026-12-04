@@ -9,6 +9,9 @@ type ResourceTab = {
   icon: string;
   description: string | null;
   display_name?: string;
+  system_key?: string | null;
+  is_system?: boolean;
+  is_inventory?: boolean;
 };
 
 type ResourceCategory = {
@@ -25,6 +28,8 @@ type ResourceData = {
   palette: string[];
   icons: string[];
   activeTabId: number | null;
+  isInventory: boolean;
+  statuses: Record<string, { label: string; color: string }>;
   locale: string;
   canManageTabs: boolean;
   canManageCategories: boolean;
@@ -47,6 +52,11 @@ if (root) {
   const itemId = document.getElementById('resourcesItemId') as HTMLInputElement | null;
   const itemTitleInput = document.getElementById('resourcesItemTitle') as HTMLInputElement | null;
   const itemCategory = document.getElementById('resourcesItemCategory') as HTMLSelectElement | null;
+  const inventoryFields = document.getElementById('resourcesInventoryFields');
+  const itemBrand = document.getElementById('resourcesItemBrand') as HTMLInputElement | null;
+  const itemCatalog = document.getElementById('resourcesItemCatalog') as HTMLInputElement | null;
+  const itemStatus = document.getElementById('resourcesItemStatus') as HTMLSelectElement | null;
+  const itemNote = document.getElementById('resourcesItemNote') as HTMLTextAreaElement | null;
   const itemError = document.getElementById('resourcesItemError');
   const deleteModal = document.getElementById('resourcesItemDeleteModal');
   const deleteQuestion = document.getElementById('resourcesItemDeleteQuestion');
@@ -416,29 +426,36 @@ if (root) {
     }
     const list = el('div', 'hub-resource-manager-list');
     data.tabs.forEach((tab, index) => {
-      const row = el('div', 'hub-resource-manager-row');
+      const isSystem = Boolean(tab.is_system || tab.system_key);
+      const previousIsSystem = index > 0 && Boolean(data.tabs[index - 1].is_system || data.tabs[index - 1].system_key);
+      const row = el('div', `hub-resource-manager-row${isSystem ? ' is-system' : ''}`);
       const icon = el('span', 'hub-resource-manager-icon');
       icon.innerHTML = `<svg aria-hidden='true' focusable='false'><use href='#hub-icon-${tab.icon}'></use></svg>`;
       const label = el('div', 'hub-resource-manager-label');
       label.append(el('strong', '', displayName(tab)));
-      if (tab.description) label.append(el('span', 'hub-resource-muted', tab.description));
+      if (isSystem) label.append(el('span', 'hub-resource-system-label', i18next.t('System')));
+      if (isSystem && tab.is_inventory) {
+        label.append(el('span', 'hub-resource-muted', i18next.t('Laboratory supplies and availability')));
+      } else if (tab.description) {
+        label.append(el('span', 'hub-resource-muted', tab.description));
+      }
       const actions = el('div', 'hub-resource-manager-actions');
       const up = el('button', 'btn btn-ghost btn-sm', '') as HTMLButtonElement;
       up.type = 'button';
       up.innerHTML = '<svg class="hub-classification-action-icon" aria-hidden="true" focusable="false"><use href="#hub-icon-arrow-up"></use></svg>';
       up.setAttribute('aria-label', i18next.t('Move up'));
-      up.disabled = index === 0 || pending;
+      up.disabled = index === 0 || isSystem || previousIsSystem || pending;
       up.dataset.resourceAction = 'tab-up';
       up.dataset.tabId = String(tab.id);
       const down = el('button', 'btn btn-ghost btn-sm', '') as HTMLButtonElement;
       down.type = 'button';
       down.innerHTML = '<svg class="hub-classification-action-icon" aria-hidden="true" focusable="false"><use href="#hub-icon-arrow-down"></use></svg>';
       down.setAttribute('aria-label', i18next.t('Move down'));
-      down.disabled = index === data.tabs.length - 1 || pending;
+      down.disabled = index === data.tabs.length - 1 || isSystem || pending;
       down.dataset.resourceAction = 'tab-down';
       down.dataset.tabId = String(tab.id);
-      actions.append(up, down);
-      if (data.canManageTabs) {
+      if (!isSystem) actions.append(up, down);
+      if (data.canManageTabs && !isSystem) {
         const edit = el('button', 'btn btn-ghost btn-sm', i18next.t('Edit')) as HTMLButtonElement;
         edit.type = 'button';
         edit.dataset.resourceAction = 'tab-edit';
@@ -700,6 +717,11 @@ if (root) {
       if (itemId) itemId.value = row.dataset.itemId ?? '';
       if (itemTitleInput) itemTitleInput.value = row.dataset.itemTitle ?? '';
       if (itemCategory) itemCategory.value = row.dataset.itemCategory ?? '';
+      if (inventoryFields) inventoryFields.hidden = !data.isInventory;
+      if (itemBrand) itemBrand.value = row.dataset.itemBrand ?? '';
+      if (itemCatalog) itemCatalog.value = row.dataset.itemCatalog ?? '';
+      if (itemStatus) itemStatus.value = row.dataset.itemStatus || Object.keys(data.statuses)[0] || 'available';
+      if (itemNote) itemNote.value = row.dataset.itemNote ?? '';
       if (itemTitle) itemTitle.textContent = i18next.t('Edit Item');
       if (itemError) itemError.hidden = true;
       $(itemModal!).modal('show');
@@ -742,7 +764,7 @@ if (root) {
     }
     if (action === 'tab-edit' && data.canManageTabs) {
       const tab = data.tabs.find(item => String(item.id) === actionElement.dataset.tabId);
-      if (!tab) return;
+      if (!tab || tab.is_system || tab.system_key) return;
       tabDelete = null;
       tabEdit = { id: tab.id, name_en: tab.name_en ?? '', name_zh: tab.name_zh ?? '', icon: tab.icon, description: tab.description ?? '' };
       renderTabManager();
@@ -752,7 +774,7 @@ if (root) {
     if (action === 'tab-save') { await saveTab(); return; }
     if (action === 'tab-delete' && data.canManageTabs) {
       const tab = data.tabs.find(item => String(item.id) === actionElement.dataset.tabId);
-      if (!tab) return;
+      if (!tab || tab.is_system || tab.system_key) return;
       tabEdit = null;
       tabDelete = tab;
       renderTabManager();
@@ -878,6 +900,11 @@ if (root) {
     if (itemId) itemId.value = '';
     if (itemTitleInput) itemTitleInput.value = '';
     if (itemCategory) itemCategory.value = '';
+    if (inventoryFields) inventoryFields.hidden = !data.isInventory;
+    if (itemBrand) itemBrand.value = '';
+    if (itemCatalog) itemCatalog.value = '';
+    if (itemStatus) itemStatus.value = Object.keys(data.statuses)[0] || 'available';
+    if (itemNote) itemNote.value = '';
     if (itemTitle) itemTitle.textContent = i18next.t('New Item');
     if (itemError) itemError.hidden = true;
     $(itemModal!).modal('show');
@@ -886,16 +913,23 @@ if (root) {
     if (!data.canCreateItems || !itemTitleInput) return;
     const id = itemId?.value ? Number(itemId.value) : null;
     const title = itemTitleInput.value.trim();
-    const category = itemCategory?.value ? Number(itemCategory.value) : null;
+    const category = data.isInventory ? null : (itemCategory?.value ? Number(itemCategory.value) : null);
     if (!title) {
       if (itemError) { itemError.textContent = i18next.t('A Resource title is required.'); itemError.hidden = false; }
       return;
     }
+    const payload: Record<string, unknown> = { title, category };
+    if (data.isInventory) {
+      payload.brand = itemBrand?.value.trim() || null;
+      payload.catalog_number = itemCatalog?.value.trim() || null;
+      payload.status = itemStatus?.value || 'available';
+      payload.note = itemNote?.value.trim() || null;
+    }
     const button = document.getElementById('resourcesItemSave') as HTMLButtonElement;
     button.disabled = true;
     try {
-      if (id === null) await request('item_create', { tab_id: data.activeTabId, title, category });
-      else await request('item_update', { id, title, category });
+      if (id === null) await request('item_create', { tab_id: data.activeTabId, ...payload });
+      else await request('item_update', { id, ...payload });
       window.location.reload();
     } catch (error) {
       button.disabled = false;

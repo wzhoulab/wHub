@@ -7815,3 +7815,39 @@ msgstr "资源访问权限"
 
 msgid "Manage all Resources"
 msgstr "管理所有资源"
+
+msgid "Item Name"
+msgstr "物品名称"
+
+msgid "Brand"
+msgstr "品牌"
+
+msgid "Catalog Number"
+msgstr "货号"
+
+msgid "Note"
+msgstr "备注"
+
+msgid "Search inventory..."
+msgstr "搜索库存..."
+
+msgid "Search inventory"
+msgstr "搜索库存"
+
+msgid "No Inventory Items yet."
+msgstr "暂无库存物品。"
+
+msgid "Product URL or short note"
+msgstr "产品链接或简短备注"
+
+msgid "Available"
+msgstr "可用"
+
+msgid "Reorder Needed"
+msgstr "需要再订"
+
+msgid "Out of Stock"
+msgstr "已经用完"
+
+msgid "Laboratory supplies and availability"
+msgstr "实验室用品及可用情况"

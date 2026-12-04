@@ -241,6 +241,8 @@ const t = {
     "Resources Editor": "资源编辑者",
     "Choose an icon": "选择图标",
     "Move down": "下移",
+    "System": "系统",
+    "Laboratory supplies and availability": "实验室用品及可用情况",
     "Move up": "上移",
   },
 };

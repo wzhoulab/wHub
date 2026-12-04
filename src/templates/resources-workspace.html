@@ -37,7 +37,7 @@
       <a href='?tab={{ resourceActiveTab.id|default('') }}' class='hub-scope-option is-active' aria-current='page'>{{ 'Lab Resources'|trans }}</a>
       <span class='hub-scope-option is-disabled' aria-disabled='true' title='{{ 'My Resources is planned for a later stage.'|trans }}'>{{ 'My Resources'|trans }}</span>
     </nav>
-    {% if resourceActiveTab %}
+    {% if resourceActiveTab and not resourceIsInventory %}
       <div class='hub-exp-manage-actions'>
         <button type='button' id='resourcesManageCategories' class='btn btn-ghost hub-project-archive-action'>
           {{ 'Manage'|trans }}{% if not (resourceLocale starts with 'zh') %} {% endif %}{{ resourceActiveTab.display_name }}{% if not (resourceLocale starts with 'zh') %} {% endif %}{{ 'Categories'|trans }}
@@ -58,45 +58,41 @@
       {% endif %}
     </div>
   {% else %}
-    <form method='get' action='resources.php' class='hub-exp-directory-toolbar' role='search'>
-      <input type='hidden' name='tab' value='{{ resourceActiveTab.id }}' />
-      {% if resourceShowDeleted %}<input type='hidden' name='deleted' value='1' />{% endif %}
-      <div class='input-group hub-exp-directory-search wzh-search-field'>
-        <input type='search' name='q' class='form-control' value='{{ resourceSearch|e('html_attr') }}' placeholder='{{ 'Search resources...'|trans }}' aria-label='{{ 'Search resources'|trans }}' />
-        <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
-      </div>
-      <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}' onchange='this.form.submit()'>
-        <option value=''>{{ 'All categories'|trans }}</option>
-        <option value='uncategorized' {{ resourceSelectedCategory == 'uncategorized' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
-        {% for category in resourceCategories %}
-          <option value='{{ category.id }}' {{ resourceSelectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>
-        {% endfor %}
-      </select>
-      {% if resourceSearch or resourceSelectedCategory %}<a class='hub-exp-clear-filter' href='resources.php?tab={{ resourceActiveTab.id }}'>{{ 'Reset'|trans }}</a>{% endif %}
-    </form>
+    {% if resourceIsInventory %}
+      <form method='get' action='resources.php' class='hub-exp-directory-toolbar' role='search'>
+        <input type='hidden' name='tab' value='{{ resourceActiveTab.id }}' />
+        <div class='input-group hub-exp-directory-search wzh-search-field'>
+          <input type='search' name='q' class='form-control' value='{{ resourceSearch|e('html_attr') }}' placeholder='{{ 'Search inventory...'|trans }}' aria-label='{{ 'Search inventory'|trans }}' />
+          <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
+        </div>
+        <select name='status' class='form-control' aria-label='{{ 'Status'|trans }}' onchange='this.form.submit()'>
+          <option value=''>{{ 'All statuses'|trans }}</option>
+          {% for code, status in resourceInventoryStatuses %}
+            <option value='{{ code }}' {{ resourceInventoryStatusFilter == code ? 'selected' }}>{{ status.label }}</option>
+          {% endfor %}
+        </select>
+        {% if resourceSearch or resourceInventoryStatusFilter %}<a class='hub-exp-clear-filter' href='resources.php?tab={{ resourceActiveTab.id }}'>{{ 'Reset'|trans }}</a>{% endif %}
+      </form>
 
-    <div class='hub-resource-directory' aria-live='polite'>
-      {% if resourceItems|length %}
+      <div class='hub-resource-directory' aria-live='polite'>
         <div class='hub-resource-table-wrap'>
-          <table class='table hub-resource-table'>
+          <table class='table hub-resource-table hub-inventory-table'>
             <thead><tr>
-              <th>{{ 'Title'|trans }}</th>
-              <th>{{ 'Category'|trans }}</th>
-              <th>{{ 'Last modified'|trans }}</th>
+              <th>{{ 'Item Name'|trans }}</th>
+              <th>{{ 'Brand'|trans }}</th>
+              <th>{{ 'Catalog Number'|trans }}</th>
+              <th>{{ 'Status'|trans }}</th>
+              <th>{{ 'Note'|trans }}</th>
               <th class='text-right'>{{ 'Actions'|trans }}</th>
             </tr></thead>
             <tbody>
               {% for item in resourceItems %}
-                <tr data-item-id='{{ item.id }}' data-item-title='{{ item.title|e('html_attr') }}' data-item-category='{{ item.category|default('') }}' data-item-state='{{ item.state }}'>
+                <tr data-item-id='{{ item.id }}' data-item-title='{{ item.title|e('html_attr') }}' data-item-brand='{{ item.brand|default('')|e('html_attr') }}' data-item-catalog='{{ item.catalog_number|default('')|e('html_attr') }}' data-item-status='{{ item.inventory_status|default('')|e('html_attr') }}' data-item-note='{{ item.inventory_note|default('')|e('html_attr') }}' data-item-state='{{ item.state }}'>
                   <td>{% if resourceCanCreateItems and item.state == 1 %}<button type='button' class='hub-resource-item-title' data-action='resources-open-item'>{{ item.title }}</button>{% else %}<span class='hub-resource-item-title-static'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
-                  <td>
-                    {% if item.category_title %}
-                      <span class='hub-category-chip' style='--bg: #{{ item.category_color|default('bdbdbd') }}'>{{ item.category_title }}</span>
-                    {% else %}
-                      <span class='hub-resource-muted'>{{ 'Uncategorized'|trans }}</span>
-                    {% endif %}
-                  </td>
-                  <td class='hub-resource-muted'>{{ item.modified_at|date('Y-m-d') }}</td>
+                  <td>{% if item.brand %}{{ item.brand }}{% else %}<span class='hub-resource-muted'>—</span>{% endif %}</td>
+                  <td>{% if item.catalog_number %}<span class='hub-inventory-catalog'>{{ item.catalog_number }}</span>{% else %}<span class='hub-resource-muted'>—</span>{% endif %}</td>
+                  <td><span class='hub-inventory-status' style='--status-color: #{{ item.inventory_status_color|default('bdbdbd') }}'><span class='hub-inventory-status-dot' aria-hidden='true'></span>{{ item.inventory_status_label }}</span></td>
+                  <td class='hub-inventory-note'>{% if item.inventory_note %}{% if item.note_is_url %}<a href='{{ item.inventory_note|e('html_attr') }}' target='_blank' rel='noopener noreferrer'>{{ item.inventory_note }}</a>{% else %}{{ item.inventory_note }}{% endif %}{% else %}<span class='hub-resource-muted'>—</span>{% endif %}</td>
                   <td class='text-right hub-resource-row-actions'>
                     {% if item.state == 3 and resourceCanRestoreItems %}
                       <button type='button' class='btn btn-ghost btn-sm' data-action='resources-restore-item' aria-label='{{ 'Restore'|trans }}'>{{ 'Restore'|trans }}</button>
@@ -111,17 +107,79 @@
                   </td>
                 </tr>
               {% endfor %}
+              {% if not resourceItems|length %}
+                <tr><td colspan='6' class='hub-resource-empty-table'>{{ 'No Inventory Items yet.'|trans }}</td></tr>
+              {% endif %}
             </tbody>
           </table>
         </div>
-      {% else %}
-        <div class='hub-resource-empty'>
-          <svg class='hub-resource-empty-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-inbox'></use></svg>
-          <h2>{{ 'No Items in this Tab'|trans }}</h2>
-          <p>{{ resourceSearch or resourceSelectedCategory ? 'No Items match the current search or Category.'|trans : 'Create the first Item in this Tab.'|trans }}</p>
+      </div>
+    {% else %}
+      <form method='get' action='resources.php' class='hub-exp-directory-toolbar' role='search'>
+        <input type='hidden' name='tab' value='{{ resourceActiveTab.id }}' />
+        {% if resourceShowDeleted %}<input type='hidden' name='deleted' value='1' />{% endif %}
+        <div class='input-group hub-exp-directory-search wzh-search-field'>
+          <input type='search' name='q' class='form-control' value='{{ resourceSearch|e('html_attr') }}' placeholder='{{ 'Search resources...'|trans }}' aria-label='{{ 'Search resources'|trans }}' />
+          <div class='input-group-append'><button type='submit' class='btn btn-secondary' aria-label='{{ 'Search'|trans }}'><svg class='lucide-search-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-search'></use></svg></button></div>
         </div>
-      {% endif %}
-    </div>
+        <select name='category' class='form-control' aria-label='{{ 'Category'|trans }}' onchange='this.form.submit()'>
+          <option value=''>{{ 'All categories'|trans }}</option>
+          <option value='uncategorized' {{ resourceSelectedCategory == 'uncategorized' ? 'selected' }}>{{ 'Uncategorized'|trans }}</option>
+          {% for category in resourceCategories %}
+            <option value='{{ category.id }}' {{ resourceSelectedCategory == category.id ? 'selected' }}>{{ category.title }}</option>
+          {% endfor %}
+        </select>
+        {% if resourceSearch or resourceSelectedCategory %}<a class='hub-exp-clear-filter' href='resources.php?tab={{ resourceActiveTab.id }}'>{{ 'Reset'|trans }}</a>{% endif %}
+      </form>
+
+      <div class='hub-resource-directory' aria-live='polite'>
+        {% if resourceItems|length %}
+          <div class='hub-resource-table-wrap'>
+            <table class='table hub-resource-table'>
+              <thead><tr>
+                <th>{{ 'Title'|trans }}</th>
+                <th>{{ 'Category'|trans }}</th>
+                <th>{{ 'Last modified'|trans }}</th>
+                <th class='text-right'>{{ 'Actions'|trans }}</th>
+              </tr></thead>
+              <tbody>
+                {% for item in resourceItems %}
+                  <tr data-item-id='{{ item.id }}' data-item-title='{{ item.title|e('html_attr') }}' data-item-category='{{ item.category|default('') }}' data-item-state='{{ item.state }}'>
+                    <td>{% if resourceCanCreateItems and item.state == 1 %}<button type='button' class='hub-resource-item-title' data-action='resources-open-item'>{{ item.title }}</button>{% else %}<span class='hub-resource-item-title-static'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
+                    <td>
+                      {% if item.category_title %}
+                        <span class='hub-category-chip' style='--bg: #{{ item.category_color|default('bdbdbd') }}'>{{ item.category_title }}</span>
+                      {% else %}
+                        <span class='hub-resource-muted'>{{ 'Uncategorized'|trans }}</span>
+                      {% endif %}
+                    </td>
+                    <td class='hub-resource-muted'>{{ item.modified_at|date('Y-m-d') }}</td>
+                    <td class='text-right hub-resource-row-actions'>
+                      {% if item.state == 3 and resourceCanRestoreItems %}
+                        <button type='button' class='btn btn-ghost btn-sm' data-action='resources-restore-item' aria-label='{{ 'Restore'|trans }}'>{{ 'Restore'|trans }}</button>
+                      {% elseif item.state == 1 %}
+                        {% if resourceCanCreateItems %}
+                          <button type='button' class='btn btn-ghost btn-sm' data-action='resources-edit-item' aria-label='{{ 'Edit'|trans }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
+                        {% endif %}
+                        {% if resourceCanDeleteItems %}
+                          <button type='button' class='btn btn-ghost btn-sm' data-action='resources-delete-item' aria-label='{{ 'Delete'|trans }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
+                        {% endif %}
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class='hub-resource-empty'>
+            <svg class='hub-resource-empty-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-inbox'></use></svg>
+            <h2>{{ 'No Items in this Tab'|trans }}</h2>
+            <p>{{ resourceSearch or resourceSelectedCategory ? 'No Items match the current search or Category.'|trans : 'Create the first Item in this Tab.'|trans }}</p>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
   {% endif %}
 </div>
 
@@ -146,13 +204,27 @@
     <div class='modal-header'><h5 class='modal-title' id='resourcesItemModalTitle'>{{ 'New Item'|trans }}</h5><button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button></div>
     <div class='modal-body'>
       <input type='hidden' id='resourcesItemId' />
-      <label for='resourcesItemTitle'>{{ 'Title'|trans }}</label>
+      <label for='resourcesItemTitle'>{{ resourceIsInventory ? 'Item Name'|trans : 'Title'|trans }}</label>
       <input class='form-control' id='resourcesItemTitle' type='text' maxlength='255' required />
-      <label for='resourcesItemCategory' class='mt-3'>{{ 'Category'|trans }}</label>
-      <select class='form-control' id='resourcesItemCategory'>
-        <option value=''>{{ 'Uncategorized'|trans }}</option>
-        {% for category in resourceCategories %}<option value='{{ category.id }}'>{{ category.title }}</option>{% endfor %}
-      </select>
+      <div id='resourcesInventoryFields' {% if not resourceIsInventory %}hidden{% endif %}>
+        <label for='resourcesItemBrand' class='mt-3'>{{ 'Brand'|trans }}</label>
+        <input class='form-control' id='resourcesItemBrand' type='text' maxlength='255' />
+        <label for='resourcesItemCatalog' class='mt-3'>{{ 'Catalog Number'|trans }}</label>
+        <input class='form-control' id='resourcesItemCatalog' type='text' maxlength='255' />
+        <label for='resourcesItemStatus' class='mt-3'>{{ 'Status'|trans }}</label>
+        <select class='form-control' id='resourcesItemStatus'>
+          {% for code, status in resourceInventoryStatuses %}<option value='{{ code }}'>{{ status.label }}</option>{% endfor %}
+        </select>
+        <label for='resourcesItemNote' class='mt-3'>{{ 'Note'|trans }}</label>
+        <textarea class='form-control' id='resourcesItemNote' rows='2' maxlength='4096' placeholder='{{ 'Product URL or short note'|trans }}'></textarea>
+      </div>
+      <div id='resourcesItemCategoryField' {% if resourceIsInventory %}hidden{% endif %}>
+        <label for='resourcesItemCategory' class='mt-3'>{{ 'Category'|trans }}</label>
+        <select class='form-control' id='resourcesItemCategory'>
+          <option value=''>{{ 'Uncategorized'|trans }}</option>
+          {% for category in resourceCategories %}<option value='{{ category.id }}'>{{ category.title }}</option>{% endfor %}
+        </select>
+      </div>
       <p class='text-danger mt-2' id='resourcesItemError' hidden></p>
     </div>
     <div class='modal-footer'><button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button><button type='button' id='resourcesItemSave' class='btn btn-primary hub-primary-action'>{{ 'Save'|trans }}</button></div>

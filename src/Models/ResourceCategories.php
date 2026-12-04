@@ -71,6 +71,9 @@ final class ResourceCategories
     public function create(int $tabId, string $title, ?string $color): int
     {
         (new ResourcesAccess($this->Users, $this->team))->assertEditor();
+        if (ResourceTabs::isInventoryTabId($this->team, $tabId)) {
+            throw new ImproperActionException('Inventory does not use Categories.');
+        }
         $title = $this->normalizeTitle($title);
         $color = LabNotebookClassification::assertPaletteColor($color ?? LabNotebookClassification::DEFAULT_COLOR);
         $Db = Db::getConnection();
@@ -107,6 +110,9 @@ final class ResourceCategories
     {
         (new ResourcesAccess($this->Users, $this->team))->assertEditor();
         $before = $this->readOne($id);
+        if (ResourceTabs::isInventoryTabId($this->team, (int) $before['resource_tab_id'])) {
+            throw new ImproperActionException('Inventory does not use Categories.');
+        }
         if ((int) $before['state'] === State::Deleted->value) {
             throw new ResourceNotFoundException();
         }
@@ -139,6 +145,9 @@ final class ResourceCategories
     {
         (new ResourcesAccess($this->Users, $this->team))->assertEditor();
         $before = $this->readOne($id);
+        if (ResourceTabs::isInventoryTabId($this->team, (int) $before['resource_tab_id'])) {
+            throw new ImproperActionException('Inventory does not use Categories.');
+        }
         if ((int) $before['state'] === State::Deleted->value) {
             throw new ResourceNotFoundException();
         }
@@ -180,6 +189,9 @@ final class ResourceCategories
 
     public function assertAssignable(int $categoryId, int $tabId): array
     {
+        if (ResourceTabs::isInventoryTabId($this->team, $tabId)) {
+            throw new ImproperActionException('Inventory does not use Categories.');
+        }
         $sql = 'SELECT id, resource_tab_id, title, color, state FROM items_categories
             WHERE id = :id AND team = :team AND state = :normal';
         $req = Db::getConnection()->prepare($sql);

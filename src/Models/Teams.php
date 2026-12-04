@@ -371,6 +371,7 @@ final class Teams extends AbstractRest
         // create default experiments status set
         $Status = new ExperimentsStatus($this);
         $Status->createDefault();
+        ResourceTabs::ensureSystemInventory((int) $newId);
 
         return $newId;
     }

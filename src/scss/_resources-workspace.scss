@@ -439,3 +439,83 @@
     color: var(--white) !important;
   }
 }
+
+/* Inventory: fixed five business columns, no Category */
+.hub-inventory-table {
+  th:nth-child(1),
+  td:nth-child(1) {
+    min-width: 190px;
+  }
+
+  th:nth-child(2),
+  td:nth-child(2) {
+    min-width: 120px;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3) {
+    min-width: 140px;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4) {
+    min-width: 125px;
+  }
+
+  th:nth-child(5),
+  td:nth-child(5) {
+    min-width: 220px;
+  }
+
+  td {
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+  }
+}
+
+.hub-inventory-catalog {
+  font-family: var(--font-monospace, monospace);
+  white-space: normal;
+}
+
+.hub-inventory-status {
+  align-items: center;
+  color: var(--mediumstrong);
+  display: inline-flex;
+  font-size: 0.86rem;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.hub-inventory-status-dot {
+  background: var(--status-color, #bdbdbd);
+  border-radius: 50%;
+  display: inline-block;
+  flex: 0 0 7px;
+  height: 7px;
+  width: 7px;
+}
+
+.hub-inventory-note a {
+  color: var(--hub-sidebar-bg);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.hub-inventory-note {
+  line-height: 1.35;
+}
+
+.hub-resource-system-label {
+  align-self: flex-start;
+  background: var(--superlight);
+  border-radius: 3px;
+  color: var(--medium);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  margin-top: 0.15rem;
+  padding: 0.08rem 0.3rem;
+  text-transform: uppercase;
+}

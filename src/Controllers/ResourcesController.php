@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Elabftw\Controllers;
 
 use Elabftw\Elabftw\App;
+use Elabftw\Enums\InventoryStatus;
 use Elabftw\Models\LabNotebookClassification;
 use Elabftw\Models\ResourceCategories;
 use Elabftw\Models\ResourceTabs;
@@ -68,15 +69,24 @@ final class ResourcesController extends AbstractHtmlController
         $isAdmin = $Access->isAdmin();
         $showDeleted = $isAdmin && $this->app->Request->query->getBoolean('deleted');
         $isEditor = $Access->isEditor();
+        $isInventory = $activeTab !== null && !empty($activeTab['is_inventory']);
+        $statusFilter = $isInventory ? $this->app->Request->query->getString('status') : '';
+        if (InventoryStatus::tryFrom($statusFilter) === null) {
+            $statusFilter = '';
+        }
         if ($activeTab !== null) {
-            $Categories = new ResourceCategories($this->app->Users, $team);
-            $categories = $Categories->readForTab((int) $activeTab['id']);
-            if ($selectedCategory !== '' && $selectedCategory !== 'uncategorized'
-                && !in_array((int) $selectedCategory, array_column($categories, 'id'), true)) {
+            if (!$isInventory) {
+                $Categories = new ResourceCategories($this->app->Users, $team);
+                $categories = $Categories->readForTab((int) $activeTab['id']);
+                if ($selectedCategory !== '' && $selectedCategory !== 'uncategorized'
+                    && !in_array((int) $selectedCategory, array_column($categories, 'id'), true)) {
+                    $selectedCategory = '';
+                }
+            } else {
                 $selectedCategory = '';
             }
             $items = (new ResourceWorkspace($this->app->Users, $team))
-                ->readList((int) $activeTab['id'], $q, $selectedCategory, $showDeleted);
+                ->readList((int) $activeTab['id'], $q, $selectedCategory, $showDeleted, $statusFilter);
         }
 
         foreach ($tabs as &$tab) {
@@ -100,9 +110,11 @@ final class ResourcesController extends AbstractHtmlController
             'activeTabId' => $activeTab['id'] ?? null,
             'locale' => (string) $this->app->Users->userData['lang'],
             'canManageTabs' => $isAdmin,
-            'canManageCategories' => $isEditor,
+            'canManageCategories' => $isEditor && !$isInventory,
             'canCreateItems' => $isEditor,
             'canDeleteItems' => $isAdmin,
+            'isInventory' => $isInventory,
+            'statuses' => InventoryStatus::options(),
         );
         return array_merge(parent::getData(), array(
             'resourceTeam' => $team,
@@ -113,8 +125,11 @@ final class ResourcesController extends AbstractHtmlController
             'resourceSearch' => $q,
             'resourceSelectedCategory' => $selectedCategory,
             'resourceCanManageTabs' => $isAdmin,
-            'resourceCanManageCategories' => $isEditor,
+            'resourceCanManageCategories' => $isEditor && !$isInventory,
             'resourceCanCreateItems' => $isEditor,
+            'resourceIsInventory' => $isInventory,
+            'resourceInventoryStatusFilter' => $statusFilter,
+            'resourceInventoryStatuses' => InventoryStatus::options(),
             'resourceCanDeleteItems' => $isAdmin,
             'resourceShowDeleted' => $showDeleted,
             'resourceCanRestoreItems' => $isAdmin,

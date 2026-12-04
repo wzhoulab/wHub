@@ -8,8 +8,10 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use DateTimeImmutable;
 use Elabftw\Elabftw\Db;
 use Elabftw\Elabftw\Tools;
+use Elabftw\Enums\InventoryStatus;
 use Elabftw\Enums\State;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
@@ -18,21 +20,33 @@ use Elabftw\Services\Filter;
 use Elabftw\Services\ResourcesAccess;
 use PDO;
 use Throwable;
-use DateTimeImmutable;
 
 use function array_map;
 use function ctype_digit;
+use function filter_var;
+use function in_array;
+use function is_string;
+use function mb_strlen;
+use function parse_url;
+use function strtolower;
 use function trim;
 
 final class ResourceWorkspace
 {
     public function __construct(private Users $Users, private int $team) {}
 
-    public function readList(int $tabId, string $search = '', string $categoryFilter = '', bool $includeDeleted = false): array
-    {
+    public function readList(
+        int $tabId,
+        string $search = '',
+        string $categoryFilter = '',
+        bool $includeDeleted = false,
+        string $statusFilter = '',
+    ): array {
         (new ResourcesAccess($this->Users, $this->team))->assertReader();
-        (new ResourceTabs($this->Users, $this->team))->readOne($tabId);
-        $sql = 'SELECT i.id, i.title, i.resource_tab_id, i.category, i.state, i.created_at, i.modified_at,
+        $tab = (new ResourceTabs($this->Users, $this->team))->readOne($tabId);
+        $isInventory = !empty($tab['is_inventory']);
+        $sql = 'SELECT i.id, i.title, i.brand, i.catalog_number, i.inventory_status, i.inventory_note,
+                i.resource_tab_id, i.category, i.state, i.created_at, i.modified_at,
                 c.title AS category_title, c.color AS category_color
             FROM items i
             LEFT JOIN items_categories c ON c.id = i.category AND c.state = :normal_category
@@ -53,10 +67,19 @@ final class ResourceWorkspace
         }
         $search = trim($search);
         if ($search !== '') {
-            $sql .= ' AND (i.title LIKE :search OR c.title LIKE :search)';
+            if ($isInventory) {
+                $sql .= ' AND (i.title LIKE :search OR i.brand LIKE :search OR i.catalog_number LIKE :search)';
+            } else {
+                $sql .= ' AND (i.title LIKE :search OR c.title LIKE :search)';
+            }
             $binds[':search'] = array('%' . $search . '%', PDO::PARAM_STR);
         }
-        if ($categoryFilter === 'uncategorized') {
+        if ($isInventory) {
+            if (InventoryStatus::tryFrom($statusFilter) !== null) {
+                $sql .= ' AND i.inventory_status = :status';
+                $binds[':status'] = array($statusFilter, PDO::PARAM_STR);
+            }
+        } elseif ($categoryFilter === 'uncategorized') {
             $sql .= ' AND i.category IS NULL';
         } elseif ($categoryFilter !== '' && ctype_digit($categoryFilter)) {
             $sql .= ' AND i.category = :category';
@@ -68,19 +91,14 @@ final class ResourceWorkspace
             $req->bindValue($name, $bind[0], $bind[1]);
         }
         Db::getConnection()->execute($req);
-        return array_map(static function (array $row): array {
-            $row['id'] = (int) $row['id'];
-            $row['resource_tab_id'] = (int) $row['resource_tab_id'];
-            $row['category'] = $row['category'] === null ? null : (int) $row['category'];
-            $row['state'] = (int) $row['state'];
-            return $row;
-        }, $req->fetchAll());
+        return array_map(fn(array $row): array => self::decorateRow($row), $req->fetchAll());
     }
 
     public function readOne(int $id): array
     {
         (new ResourcesAccess($this->Users, $this->team))->assertReader();
-        $sql = 'SELECT i.id, i.team, i.title, i.resource_tab_id, i.category, i.state, i.created_at, i.modified_at,
+        $sql = 'SELECT i.id, i.team, i.title, i.brand, i.catalog_number, i.inventory_status, i.inventory_note,
+                i.resource_tab_id, i.category, i.state, i.created_at, i.modified_at,
                 c.title AS category_title, c.color AS category_color
             FROM items i
             LEFT JOIN items_categories c ON c.id = i.category AND c.state = :normal_category
@@ -94,34 +112,55 @@ final class ResourceWorkspace
         if ($row === false) {
             throw new ResourceNotFoundException();
         }
-        $row['id'] = (int) $row['id'];
-        $row['resource_tab_id'] = (int) $row['resource_tab_id'];
-        $row['category'] = $row['category'] === null ? null : (int) $row['category'];
-        return $row;
+        return self::decorateRow($row);
     }
 
-    public function createItem(int $tabId, string $title, ?int $categoryId): int
-    {
+    public function createItem(
+        int $tabId,
+        string $title,
+        ?int $categoryId,
+        ?string $brand = null,
+        ?string $catalogNumber = null,
+        ?string $status = null,
+        ?string $note = null,
+    ): int {
         (new ResourcesAccess($this->Users, $this->team))->assertEditor();
         $title = $this->normalizeTitle($title);
+        $tab = (new ResourceTabs($this->Users, $this->team))->readOne($tabId);
+        $isInventory = !empty($tab['is_inventory']);
+        [$brand, $catalogNumber, $status, $note] = $this->normalizeInventoryFields(
+            $isInventory,
+            $categoryId,
+            $brand,
+            $catalogNumber,
+            $status,
+            $note,
+            true,
+        );
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
             $this->lockActiveTab($tabId);
-            if ($categoryId !== null) {
+            if (!$isInventory && $categoryId !== null) {
                 (new ResourceCategories($this->Users, $this->team))->assertAssignable($categoryId, $tabId);
             }
             $req = $Db->prepare('INSERT INTO items
-                (team, title, date, status, body, userid, category, resource_tab_id, elabid, canread_base, canwrite_base,
-                 canbook_base, canread, canwrite, canbook, metadata, content_type, state, is_bookable)
-                VALUES (:team, :title, :date, NULL, NULL, :userid, :category, :tab, :elabid, :canread_base, :canwrite_base,
-                 :canbook_base, :canread, :canwrite, :canbook, NULL, 1, :state, 0)');
+                (team, title, date, status, body, userid, category, resource_tab_id, brand, catalog_number,
+                 inventory_status, inventory_note, elabid, canread_base, canwrite_base, canbook_base,
+                 canread, canwrite, canbook, metadata, content_type, state, is_bookable)
+                VALUES (:team, :title, :date, NULL, NULL, :userid, :category, :tab, :brand, :catalog_number,
+                 :inventory_status, :inventory_note, :elabid, :canread_base, :canwrite_base, :canbook_base,
+                 :canread, :canwrite, :canbook, NULL, 1, :state, 0)');
             $req->bindValue(':team', $this->team, PDO::PARAM_INT);
             $req->bindValue(':title', $title);
             $req->bindValue(':date', (new DateTimeImmutable())->format('Y-m-d'));
             $req->bindValue(':userid', $this->Users->getUserid(), PDO::PARAM_INT);
             $req->bindValue(':category', $categoryId, $categoryId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $req->bindValue(':tab', $tabId, PDO::PARAM_INT);
+            $req->bindValue(':brand', $brand, $brand === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+            $req->bindValue(':catalog_number', $catalogNumber, $catalogNumber === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+            $req->bindValue(':inventory_status', $status, $status === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+            $req->bindValue(':inventory_note', $note, $note === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $req->bindValue(':elabid', Tools::generateElabid());
             $req->bindValue(':canread_base', 30, PDO::PARAM_INT);
             $req->bindValue(':canwrite_base', 20, PDO::PARAM_INT);
@@ -142,29 +181,56 @@ final class ResourceWorkspace
         }
     }
 
-    public function updateItem(int $id, string $title, ?int $categoryId): array
-    {
+    public function updateItem(
+        int $id,
+        string $title,
+        ?int $categoryId,
+        ?string $brand = null,
+        ?string $catalogNumber = null,
+        ?string $status = null,
+        ?string $note = null,
+    ): array {
         (new ResourcesAccess($this->Users, $this->team))->assertEditor();
-        $before = $this->readOne($id);
-        if ((int) $before['state'] !== State::Normal->value) {
-            throw new ImproperActionException('Only active Resources can be edited.');
-        }
+        $route = $this->readOne($id);
+        $tabId = (int) $route['resource_tab_id'];
         $title = $this->normalizeTitle($title);
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
-            $this->lockActiveTab((int) $before['resource_tab_id']);
-            if ($categoryId !== null) {
-                (new ResourceCategories($this->Users, $this->team))
-                    ->assertAssignable($categoryId, (int) $before['resource_tab_id']);
+            $this->lockActiveTab($tabId);
+            // Re-read the committed state only after the Tab lock is held so
+            // history never records a stale pre-lock snapshot.
+            $before = $this->readOne($id);
+            if ((int) $before['state'] !== State::Normal->value) {
+                throw new ImproperActionException('Only active Resources can be edited.');
             }
-            $req = $Db->prepare('UPDATE items SET title = :title, category = :category
+            $isInventory = ResourceTabs::isInventoryTabId($this->team, $tabId);
+            [$brand, $catalogNumber, $status, $note] = $this->normalizeInventoryFields(
+                $isInventory,
+                $categoryId,
+                $brand,
+                $catalogNumber,
+                $status,
+                $note,
+                false,
+            );
+            if (!$isInventory && $categoryId !== null) {
+                (new ResourceCategories($this->Users, $this->team))
+                    ->assertAssignable($categoryId, $tabId);
+            }
+            $req = $Db->prepare('UPDATE items SET title = :title, category = :category,
+                brand = :brand, catalog_number = :catalog_number, inventory_status = :inventory_status,
+                inventory_note = :inventory_note
                 WHERE id = :id AND team = :team AND resource_tab_id = :tab');
             $req->bindValue(':title', $title);
             $req->bindValue(':category', $categoryId, $categoryId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+            $req->bindValue(':brand', $brand, $brand === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+            $req->bindValue(':catalog_number', $catalogNumber, $catalogNumber === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+            $req->bindValue(':inventory_status', $status, $status === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+            $req->bindValue(':inventory_note', $note, $note === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $req->bindValue(':id', $id, PDO::PARAM_INT);
             $req->bindValue(':team', $this->team, PDO::PARAM_INT);
-            $req->bindValue(':tab', (int) $before['resource_tab_id'], PDO::PARAM_INT);
+            $req->bindValue(':tab', $tabId, PDO::PARAM_INT);
             $Db->execute($req);
             $after = $this->readOne($id);
             (new ResourceHistory($this->team, $this->Users->getUserid()))->record('item', $id, 'updated', $before, $after);
@@ -179,14 +245,16 @@ final class ResourceWorkspace
     public function deleteItem(int $id): bool
     {
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
-        $before = $this->readOne($id);
-        if ((int) $before['state'] !== State::Normal->value) {
-            throw new ResourceNotFoundException();
-        }
+        $route = $this->readOne($id);
+        $tabId = (int) $route['resource_tab_id'];
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
-            $this->lockActiveTab((int) $before['resource_tab_id']);
+            $this->lockActiveTab($tabId);
+            $before = $this->readOne($id);
+            if ((int) $before['state'] !== State::Normal->value) {
+                throw new ResourceNotFoundException();
+            }
             $req = $Db->prepare('UPDATE items SET state = :deleted WHERE id = :id AND team = :team AND resource_tab_id IS NOT NULL');
             $req->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
             $req->bindValue(':id', $id, PDO::PARAM_INT);
@@ -204,14 +272,16 @@ final class ResourceWorkspace
     public function restoreItem(int $id): array
     {
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
-        $before = $this->readOne($id);
-        if ((int) $before['state'] !== State::Deleted->value) {
-            throw new ImproperActionException('Only deleted Resources can be restored.');
-        }
+        $route = $this->readOne($id);
+        $tabId = (int) $route['resource_tab_id'];
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
-            $this->lockActiveTab((int) $before['resource_tab_id']);
+            $this->lockActiveTab($tabId);
+            $before = $this->readOne($id);
+            if ((int) $before['state'] !== State::Deleted->value) {
+                throw new ImproperActionException('Only deleted Resources can be restored.');
+            }
             $req = $Db->prepare('UPDATE items SET state = :normal WHERE id = :id AND team = :team AND resource_tab_id IS NOT NULL');
             $req->bindValue(':normal', State::Normal->value, PDO::PARAM_INT);
             $req->bindValue(':id', $id, PDO::PARAM_INT);
@@ -225,6 +295,72 @@ final class ResourceWorkspace
             $Db->rollBack();
             throw $e;
         }
+    }
+
+    private function normalizeInventoryFields(
+        bool $isInventory,
+        ?int $categoryId,
+        ?string $brand,
+        ?string $catalogNumber,
+        ?string $status,
+        ?string $note,
+        bool $creating,
+    ): array {
+        if (!$isInventory) {
+            if ($status !== null || $brand !== null || $catalogNumber !== null || $note !== null) {
+                throw new ImproperActionException('Inventory fields cannot be used for a custom Resource Tab.');
+            }
+            return array(null, null, null, null);
+        }
+        if ($categoryId !== null) {
+            throw new ImproperActionException('Inventory Items cannot have a Category.');
+        }
+        $brand = $this->normalizeOptionalText($brand, 255, 'Brand');
+        $catalogNumber = $this->normalizeOptionalText($catalogNumber, 255, 'Catalog Number');
+        $note = $this->normalizeOptionalText($note, 4096, 'Note');
+        $inventoryStatus = InventoryStatus::normalize($status, $creating)->value;
+        return array($brand, $catalogNumber, $inventoryStatus, $note);
+    }
+
+    private function normalizeOptionalText(?string $value, int $maxLength, string $label): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        if (mb_strlen($value) > $maxLength) {
+            throw new ImproperActionException($label . ' is too long.');
+        }
+        return $value;
+    }
+
+    private static function decorateRow(array $row): array
+    {
+        $row['id'] = (int) $row['id'];
+        $row['resource_tab_id'] = (int) $row['resource_tab_id'];
+        $row['category'] = $row['category'] === null ? null : (int) $row['category'];
+        $row['state'] = (int) $row['state'];
+        foreach (array('brand', 'catalog_number', 'inventory_note') as $field) {
+            $row[$field] = $row[$field] === null ? null : (string) $row[$field];
+        }
+        $row['inventory_status'] = $row['inventory_status'] === null ? null : (string) $row['inventory_status'];
+        $status = $row['inventory_status'] === null ? null : InventoryStatus::tryFrom($row['inventory_status']);
+        $row['inventory_status_label'] = $status?->label();
+        $row['inventory_status_color'] = $status?->color();
+        $row['note_is_url'] = self::isSafeHttpUrl($row['inventory_note']);
+        return $row;
+    }
+
+    private static function isSafeHttpUrl(?string $value): bool
+    {
+        if ($value === null || $value === '') {
+            return false;
+        }
+        $scheme = parse_url($value, PHP_URL_SCHEME);
+        if (!is_string($scheme) || !in_array(strtolower($scheme), array('http', 'https'), true)) {
+            return false;
+        }
+        return filter_var($value, FILTER_VALIDATE_URL) !== false;
     }
 
     private function lockActiveTab(int $tabId): void

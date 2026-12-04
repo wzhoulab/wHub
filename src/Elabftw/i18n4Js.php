@@ -266,6 +266,8 @@ final class i18n4Js
             'Categories' => _('Categories'),
             'Close' => _('Close'),
             'Done' => _('Done'),
+            'System' => _('System'),
+            'Laboratory supplies and availability' => _('Laboratory supplies and availability'),
             'Move up' => _('Move up'),
             'Move down' => _('Move down'),
             'Choose an icon' => _('Choose an icon'),
