@@ -113,8 +113,15 @@
     border-bottom: 1px solid var(--firstlevel);
     color: var(--mediumstrong);
     font-size: 0.9375rem;
+    line-height: 1.4;
     padding: 0.7rem 0.8rem;
     vertical-align: middle;
+  }
+
+  .hub-resource-row-actions {
+    line-height: 1;
+    padding-bottom: 0;
+    padding-top: 0;
   }
 
   tbody tr:last-child td {
