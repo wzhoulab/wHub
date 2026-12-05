@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Elabftw\Controllers;
 
 use Elabftw\Elabftw\App;
-use Elabftw\Enums\InventoryStatus;
+use Elabftw\Models\InventoryStatuses;
 use Elabftw\Models\LabNotebookClassification;
 use Elabftw\Models\ResourceCategories;
 use Elabftw\Models\ResourceTabs;
@@ -74,8 +74,9 @@ final class ResourcesController extends AbstractHtmlController
         $showDeleted = $isAdmin && $this->app->Request->query->getBoolean('deleted');
         $isEditor = $Access->isEditor();
         $isInventory = $activeTab !== null && !empty($activeTab['is_inventory']);
+        $Statuses = $isInventory ? new InventoryStatuses($this->app->Users, $team) : null;
         $statusFilter = $isInventory ? $this->app->Request->query->getString('status') : '';
-        if (InventoryStatus::tryFrom($statusFilter) === null) {
+        if ($Statuses !== null && $statusFilter !== '' && $Statuses->findByKey($statusFilter) === null) {
             $statusFilter = '';
         }
         $allowedOrders = $isInventory
@@ -158,7 +159,7 @@ final class ResourcesController extends AbstractHtmlController
             'canCreateItems' => $isEditor,
             'canDeleteItems' => $isAdmin,
             'isInventory' => $isInventory,
-            'statuses' => InventoryStatus::options(),
+            'statuses' => $Statuses?->options() ?? array(),
         );
         return array_merge(parent::getData(), array(
             'resourceTeam' => $team,
@@ -173,7 +174,9 @@ final class ResourcesController extends AbstractHtmlController
             'resourceCanCreateItems' => $isEditor,
             'resourceIsInventory' => $isInventory,
             'resourceInventoryStatusFilter' => $statusFilter,
-            'resourceInventoryStatuses' => InventoryStatus::options(),
+            'resourceInventoryStatuses' => $Statuses?->options() ?? array(),
+            'resourceInventoryStatusRows' => $Statuses?->readManagerRows() ?? array(),
+            'resourceCanManageStatuses' => $isAdmin && $isInventory,
             'resourceCurrentOrder' => $currentOrder,
             'resourceCurrentSort' => $currentSort,
             'resourceSortLinks' => $sortLinks,

@@ -47,6 +47,10 @@ if (root) {
   const tabManagerBody = document.getElementById('resourcesTabManagerBody');
   const categoryManager = document.getElementById('resourcesCategoryManagerModal');
   const categoryManagerBody = document.getElementById('resourcesCategoryManagerBody');
+  const statusManager = document.getElementById('resourcesStatusManagerModal');
+  const statusManagerBody = document.getElementById('resourcesStatusManagerBody');
+  const statusManagerError = document.getElementById('resourcesStatusManagerError');
+  const newStatusButton = document.getElementById('resourcesNewStatus');
   const itemModal = document.getElementById('resourcesItemModal');
   const itemTitle = document.getElementById('resourcesItemModalTitle');
   const itemId = document.getElementById('resourcesItemId') as HTMLInputElement | null;
@@ -70,6 +74,8 @@ if (root) {
   let activeColorPickerClose: (() => void) | null = null;
   let activeIconPickerClose: (() => void) | null = null;
   let tabDelete: ResourceTab | null = null;
+  let statusPending = false;
+  let statusEditingRow: HTMLTableRowElement | null = null;
 
   const displayName = (tab: ResourceTab): string => {
     if (tab.display_name) return tab.display_name;
@@ -706,11 +712,130 @@ if (root) {
     }
   };
 
+  const showStatusError = (message: string): void => {
+    if (!statusManagerError) return;
+    statusManagerError.textContent = message;
+    statusManagerError.hidden = false;
+  };
+
+  const statusPreview = (title: string, color: string): HTMLElement => {
+    const wrap = el('span', 'hub-status-indicator');
+    wrap.style.setProperty('--bg', `#${color}`);
+    wrap.append(el('span', 'hub-status-dot'), document.createTextNode(title));
+    return wrap;
+  };
+
+  const editStatusRow = (row: HTMLTableRowElement): void => {
+    if (statusPending || statusEditingRow) return;
+    const id = Number(row.dataset.statusId ?? 0);
+    const isDraft = !id;
+    const original = isDraft ? '' : row.innerHTML;
+    const originalTitle = row.dataset.title ?? '';
+    const initialColor = (row.dataset.color ?? (data.palette.includes('5689c3') ? '5689c3' : data.palette[0])).replace('#', '');
+    const cells = Array.from(row.children) as HTMLElement[];
+    if (cells.length < 4) return;
+    const nameCell = cells[0];
+    const colorCell = cells[1];
+    const previewCell = cells[2];
+    const actionsCell = cells[3];
+    const nameInput = el('input', 'form-control form-control-sm') as HTMLInputElement;
+    nameInput.type = 'text';
+    nameInput.required = true;
+    nameInput.value = isDraft ? '' : originalTitle;
+    nameInput.setAttribute('aria-label', i18next.t('Status name'));
+    nameCell.replaceChildren(nameInput);
+    const colorControl = colorPicker(initialColor, () => {
+      previewCell.replaceChildren(statusPreview(nameInput.value.trim() || i18next.t('Status'), colorControl.value()));
+    });
+    colorCell.replaceChildren(colorControl.element);
+    previewCell.replaceChildren(statusPreview(nameInput.value.trim() || i18next.t('Status'), colorControl.value()));
+    actionsCell.replaceChildren();
+    const save = el('button', 'btn btn-primary btn-sm wzh-classification-save', i18next.t('Save')) as HTMLButtonElement;
+    save.type = 'button';
+    const cancel = el('button', 'btn btn-ghost btn-sm wzh-classification-cancel', i18next.t('Cancel')) as HTMLButtonElement;
+    cancel.type = 'button';
+    nameInput.addEventListener('input', () => {
+      previewCell.replaceChildren(statusPreview(nameInput.value.trim() || i18next.t('Status'), colorControl.value()));
+    });
+    const reset = (): void => {
+      closeColorPicker();
+      if (isDraft) row.remove(); else row.innerHTML = original;
+      if (statusEditingRow === row) statusEditingRow = null;
+    };
+    cancel.addEventListener('click', () => {
+      if (statusPending) return;
+      reset();
+    });
+    save.addEventListener('click', async () => {
+      if (statusPending) return;
+      const title = nameInput.value.trim();
+      if (!title) {
+        showStatusError(i18next.t('A status name is required.'));
+        nameInput.focus();
+        return;
+      }
+      statusPending = true;
+      save.disabled = true;
+      cancel.disabled = true;
+      nameInput.disabled = true;
+      colorControl.close();
+      if (statusManagerError) statusManagerError.hidden = true;
+      try {
+        if (isDraft) {
+          await request('status_create', { title, color: colorControl.value() });
+        } else {
+          await request('status_update', { id, title, color: colorControl.value() });
+        }
+        window.location.reload();
+      } catch (error) {
+        statusPending = false;
+        save.disabled = false;
+        cancel.disabled = false;
+        nameInput.disabled = false;
+        showStatusError(error instanceof Error ? error.message : String(error));
+      }
+    });
+    actionsCell.append(save, cancel);
+    statusEditingRow = row;
+    nameInput.focus();
+  };
+
+  const createStatusDraft = (): void => {
+    if (statusPending || statusEditingRow || !statusManagerBody) return;
+    const row = el('tr') as HTMLTableRowElement;
+    row.dataset.canEdit = '1';
+    row.dataset.canDelete = '0';
+    row.dataset.color = data.palette.includes('5689c3') ? '5689c3' : data.palette[0];
+    row.append(el('td', 'hub-classification-name'), el('td'), el('td', 'hub-classification-preview'), el('td', 'text-right hub-classification-actions'));
+    statusManagerBody.append(row);
+    editStatusRow(row);
+  };
+
   const handleResourceClick = async (event: Event): Promise<void> => {
     const target = event.target as HTMLElement;
     const actionElement = target.closest<HTMLElement>('[data-action], [data-resource-action]');
     if (!actionElement) return;
     const action = actionElement.dataset.action ?? actionElement.dataset.resourceAction ?? '';
+    if (action === 'status-edit') {
+      const row = actionElement.closest<HTMLTableRowElement>('tr[data-status-id]');
+      if (row && row.dataset.canEdit === '1') editStatusRow(row);
+      return;
+    }
+    if (action === 'status-delete') {
+      const row = actionElement.closest<HTMLTableRowElement>('tr[data-status-id]');
+      if (!row || row.dataset.canDelete !== '1' || statusPending) return;
+      const title = row.dataset.title ?? '';
+      if (!window.confirm(`${i18next.t('Delete')} “${title}”?`)) return;
+      statusPending = true;
+      void request('status_delete', { id: Number(row.dataset.statusId) })
+        .then(() => window.location.reload())
+        .catch((error) => {
+          statusPending = false;
+          $(statusManager!).modal('show');
+          showStatusError(error instanceof Error ? error.message : String(error));
+        });
+      return;
+    }
     if (action === 'resources-open-item' || action === 'resources-edit-item') {
       if (!data.canCreateItems) return;
       const row = actionElement.closest<HTMLElement>('tr[data-item-id]');
@@ -881,6 +1006,13 @@ if (root) {
   };
 
   document.addEventListener('click', (event) => { void handleResourceClick(event); });
+  document.getElementById('resourcesManageStatuses')?.addEventListener('click', () => {
+    statusEditingRow = null;
+    statusPending = false;
+    if (statusManagerError) statusManagerError.hidden = true;
+    $(statusManager!).modal('show');
+  });
+  newStatusButton?.addEventListener('click', createStatusDraft);
   document.getElementById('resourcesManageTabs')?.addEventListener('click', () => {
     tabEdit = null;
     tabDelete = null;

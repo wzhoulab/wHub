@@ -24,6 +24,7 @@
   data-tab-id='{{ resourceActiveTab.id|default('') }}'
   data-can-manage-tabs='{{ resourceCanManageTabs ? '1' : '0' }}'
   data-can-manage-categories='{{ resourceCanManageCategories ? '1' : '0' }}'
+  data-can-manage-statuses='{{ resourceCanManageStatuses ? '1' : '0' }}'
   data-can-create-items='{{ resourceCanCreateItems ? '1' : '0' }}'
   data-can-delete-items='{{ resourceCanDeleteItems ? '1' : '0' }}'
   data-locale='{{ resourceLocale|e('html_attr') }}'>
@@ -56,6 +57,10 @@
         <button type='button' id='resourcesManageCategories' class='btn btn-ghost hub-project-archive-action'>
           {{ 'Manage'|trans }}{% if not (resourceLocale starts with 'zh') %} {% endif %}{{ resourceActiveTab.display_name }}{% if not (resourceLocale starts with 'zh') %} {% endif %}{{ 'Categories'|trans }}
         </button>
+      </div>
+    {% elseif resourceActiveTab and resourceIsInventory and resourceCanManageStatuses %}
+      <div class='hub-exp-manage-actions'>
+        <button type='button' id='resourcesManageStatuses' class='btn btn-ghost hub-project-archive-action'>{{ 'Manage statuses'|trans }}</button>
       </div>
     {% endif %}
   </div>
@@ -211,6 +216,37 @@
     <div class='modal-header'><h5 class='modal-title' id='resourcesCategoryManagerTitle'>{{ 'Manage Categories'|trans }}</h5><button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button></div>
     <div class='modal-body' id='resourcesCategoryManagerBody'></div>
     <div class='modal-footer'><button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Done'|trans }}</button></div>
+  </div></div>
+</div>
+
+<div class='modal fade' id='resourcesStatusManagerModal' tabindex='-1' role='dialog' aria-labelledby='resourcesStatusManagerTitle'>
+  <div class='modal-dialog modal-dialog-centered modal-lg'><div class='modal-content'>
+    <div class='modal-header hub-resource-status-manager-header'><h5 class='modal-title' id='resourcesStatusManagerTitle'>{{ 'Inventory Statuses'|trans }}</h5><button type='button' id='resourcesNewStatus' class='btn btn-primary hub-primary-action'>+ {{ 'New Status'|trans }}</button><button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button></div>
+    <div class='modal-body'>
+      <p class='hub-classification-intro'>{{ 'Statuses describe Inventory availability. The three system statuses are fixed; teams can add their own.'|trans }}</p>
+      <div class='table-responsive hub-classification-table-wrap'>
+        <table class='table hub-classification-table hub-resource-status-table'>
+          <thead><tr><th scope='col'>{{ 'Name'|trans }}</th><th scope='col'>{{ 'Color'|trans }}</th><th scope='col'>{{ 'Preview'|trans }}</th><th scope='col' class='text-right'>{{ 'Actions'|trans }}</th></tr></thead>
+          <tbody id='resourcesStatusManagerBody'>
+            {% for status in resourceInventoryStatusRows %}
+              <tr data-status-id='{{ status.id }}' data-title='{{ status.display_title|e('html_attr') }}' data-color='{{ status.color|e('html_attr') }}' data-system='{{ status.is_system ? '1' : '0' }}' data-can-edit='{{ status.can_edit ? '1' : '0' }}' data-can-delete='{{ status.can_delete ? '1' : '0' }}'>
+                <td class='hub-classification-name'><span class='hub-classification-name-text'>{{ status.display_title }}</span>{% if status.is_system %}<span class='hub-classification-system'>{{ 'System'|trans }}</span>{% endif %}</td>
+                <td><span class='hub-classification-swatch' style='--bg: #{{ status.color|e('html_attr') }}' aria-hidden='true'></span></td>
+                <td class='hub-classification-preview'><span class='hub-status-indicator' style='--bg: #{{ status.color|e('html_attr') }}'><span class='hub-status-dot' aria-hidden='true'></span>{{ status.display_title }}</span></td>
+                <td class='text-right hub-classification-actions'>
+                  {% if status.can_edit %}<button type='button' class='btn btn-ghost btn-sm hub-classification-edit' data-resource-action='status-edit' aria-label='{{ 'Edit'|trans }} {{ status.display_title|e('html_attr') }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>{% endif %}
+                  {% if status.can_delete %}<button type='button' class='btn btn-ghost btn-sm hub-classification-delete' data-resource-action='status-delete' aria-label='{{ 'Delete'|trans }} {{ status.display_title|e('html_attr') }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class='text-danger mt-2' id='resourcesStatusManagerError' role='alert' hidden></p>
+    </div>
+    <div class='modal-footer'>
+      <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Done'|trans }}</button>
+    </div>
   </div></div>
 </div>
 

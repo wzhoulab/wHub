@@ -5,7 +5,7 @@
 > **wHub — Stage 5A development source.** This repository is an
 > eLabFTW 6.0.9 (AGPL-3.0-only) derivative for the wzhoulab lab. Accepted
 > Lab Notebook work covers Stages 4A–4J (Issues #22–#31); current work
-> is Stage 5A Resources Foundation (Issue #33). Dev only: schema 236 at
+> is Stage 5A Resources Foundation (Issue #33). Dev only: schema 237 at
 > <https://elab.localhost:3148>. No tag, release or Live deployment is derived
 > from this source. Start with [`wzhoulab/README.md`](wzhoulab/README.md).
 > The original upstream README follows below for reference.

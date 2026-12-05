@@ -13,6 +13,7 @@ use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Interfaces\ControllerInterface;
+use Elabftw\Models\InventoryStatuses;
 use Elabftw\Models\ResourceCategories;
 use Elabftw\Models\ResourceTabs;
 use Elabftw\Models\ResourceWorkspace;
@@ -115,6 +116,16 @@ final class ResourcesApiController implements ControllerInterface
                 ),
                 'item_delete' => array('deleted' => (new ResourceWorkspace($this->app->Users, $team))->deleteItem((int) ($body['id'] ?? 0))),
                 'item_restore' => (new ResourceWorkspace($this->app->Users, $team))->restoreItem((int) ($body['id'] ?? 0)),
+                'status_create' => (new InventoryStatuses($this->app->Users, $team))->create(
+                    (string) ($body['title'] ?? ''),
+                    $this->nullableString($body['color'] ?? null),
+                ),
+                'status_update' => (new InventoryStatuses($this->app->Users, $team))->update(
+                    (int) ($body['id'] ?? 0),
+                    (string) ($body['title'] ?? ''),
+                    $this->nullableString($body['color'] ?? null),
+                ),
+                'status_delete' => array('deleted' => (new InventoryStatuses($this->app->Users, $team))->delete((int) ($body['id'] ?? 0))),
                 'editor_set' => (function () use ($Access, $team, $body): array {
                     $Access->assertAdmin();
                     (new Users2Teams($this->app->Users))->patchUser2Team(array(

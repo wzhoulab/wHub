@@ -7866,3 +7866,18 @@ msgstr "产品链接"
 
 msgid "Vendor"
 msgstr "品牌"
+
+msgid "Inventory Statuses"
+msgstr "库存状态"
+
+msgid "Manage Statuses"
+msgstr "管理状态"
+
+msgid "New Status"
+msgstr "新建状态"
+
+msgid "Statuses describe Inventory availability. The three system statuses are fixed; teams can add their own."
+msgstr "状态用于描述库存可用情况。三个系统状态固定，团队可以添加自定义状态。"
+
+msgid "A status name is required."
+msgstr "请输入状态名称。"

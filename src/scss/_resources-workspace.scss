@@ -559,3 +559,37 @@
   color: var(--medium);
   font-size: 0.82rem;
 }
+
+.hub-resource-status-table {
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 42%;
+  }
+
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 16%;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3) {
+    width: 28%;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4) {
+    width: 14%;
+  }
+}
+
+.hub-resource-status-manager-header {
+  gap: 0.5rem;
+
+  #resourcesNewStatus {
+    margin-left: auto;
+  }
+
+  .close {
+    margin-left: 0.5rem;
+  }
+}

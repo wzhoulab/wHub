@@ -5,7 +5,7 @@
   and closed.
 - Current work: **Post Stage 4**, Issue #32 (reliability, read-only Spreadsheet,
   migration guard, restore rehearsal).
-- Dev: isolated Compose project `wzhoulab-hub-dev`, schema **236**,
+- Dev: isolated Compose project `wzhoulab-hub-dev`, schema **237**,
   <https://elab.localhost:3148>.
 - Repository: `wzhoulab/wHub` (private fork).
 - There is **no Live deployment, no tag and no release** from this source.
@@ -48,8 +48,11 @@ not commit or post them.
   authorization before rebuilding a small Stage 5A fixture set through the new
   entry paths.
 - Schema **236** adds one permanent system Inventory Tab per Team plus
-  `items.brand`, `items.catalog_number`, fixed `items.inventory_status`, and
-  `items.inventory_note`. Inventory is flat (no Categories), has a fixed
-  five-column directory, and uses initializer idempotency for existing/new Teams.
+  `items.brand`, `items.catalog_number`, `items.inventory_status`, and
+  `items.inventory_note`. Inventory is flat (no Categories), has a five-column
+  directory, and uses initializer idempotency for existing/new Teams.
+- Schema **237** adds Team-scoped `inventory_statuses`: the three protected
+  defaults (Available, Reorder Needed, Out of Stock) plus custom Team Statuses.
+  Custom Status deletion is blocked while Items reference it.
 - My Resources, Resource Templates UI, attachments, the full Item document and
   the History browser/restore engine remain future work.

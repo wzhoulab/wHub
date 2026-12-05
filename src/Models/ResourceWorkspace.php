@@ -33,6 +33,8 @@ use function trim;
 
 final class ResourceWorkspace
 {
+    private ?InventoryStatuses $Statuses = null;
+
     public function __construct(private Users $Users, private int $team) {}
 
     public function readList(
@@ -77,7 +79,7 @@ final class ResourceWorkspace
             $binds[':search'] = array('%' . $search . '%', PDO::PARAM_STR);
         }
         if ($isInventory) {
-            if (InventoryStatus::tryFrom($statusFilter) !== null) {
+            if ($statusFilter !== '' && $this->statuses()->findByKey($statusFilter) !== null) {
                 $sql .= ' AND i.inventory_status = :status';
                 $binds[':status'] = array($statusFilter, PDO::PARAM_STR);
             }
@@ -108,7 +110,7 @@ final class ResourceWorkspace
             $req->bindValue($name, $bind[0], $bind[1]);
         }
         Db::getConnection()->execute($req);
-        return array_map(fn(array $row): array => self::decorateRow($row), $req->fetchAll());
+        return array_map(fn(array $row): array => $this->decorateRow($row), $req->fetchAll());
     }
 
     public function readOne(int $id): array
@@ -129,7 +131,7 @@ final class ResourceWorkspace
         if ($row === false) {
             throw new ResourceNotFoundException();
         }
-        return self::decorateRow($row);
+        return $this->decorateRow($row);
     }
 
     public function createItem(
@@ -314,6 +316,11 @@ final class ResourceWorkspace
         }
     }
 
+    private function statuses(): InventoryStatuses
+    {
+        return $this->Statuses ??= new InventoryStatuses($this->Users, $this->team);
+    }
+
     private function normalizeInventoryFields(
         bool $isInventory,
         ?int $categoryId,
@@ -335,7 +342,7 @@ final class ResourceWorkspace
         $brand = $this->normalizeOptionalText($brand, 255, 'Brand');
         $catalogNumber = $this->normalizeOptionalText($catalogNumber, 255, 'Catalog Number');
         $note = $this->normalizeOptionalText($note, 4096, 'Note');
-        $inventoryStatus = InventoryStatus::normalize($status, $creating)->value;
+        $inventoryStatus = $this->statuses()->assertAssignable($status, $creating);
         return array($brand, $catalogNumber, $inventoryStatus, $note);
     }
 
@@ -351,7 +358,7 @@ final class ResourceWorkspace
         return $value;
     }
 
-    private static function decorateRow(array $row): array
+    private function decorateRow(array $row): array
     {
         $row['id'] = (int) $row['id'];
         $row['resource_tab_id'] = (int) $row['resource_tab_id'];
@@ -361,9 +368,10 @@ final class ResourceWorkspace
             $row[$field] = $row[$field] === null ? null : (string) $row[$field];
         }
         $row['inventory_status'] = $row['inventory_status'] === null ? null : (string) $row['inventory_status'];
-        $status = $row['inventory_status'] === null ? null : InventoryStatus::tryFrom($row['inventory_status']);
-        $row['inventory_status_label'] = $status?->label();
-        $row['inventory_status_color'] = $status?->color();
+        $definition = $row['inventory_status'] === null ? null : $this->statuses()->findByKey((string) $row['inventory_status']);
+        $fallback = $row['inventory_status'] === null ? null : InventoryStatus::tryFrom($row['inventory_status']);
+        $row['inventory_status_label'] = $definition['display_title'] ?? $fallback?->label();
+        $row['inventory_status_color'] = $definition['color'] ?? $fallback?->color();
         $row['note_is_url'] = self::isSafeHttpUrl($row['inventory_note']);
         $row['note_link_label'] = $row['note_is_url'] ? self::compactUrlLabel($row['inventory_note']) : null;
         return $row;
