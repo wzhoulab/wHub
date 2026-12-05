@@ -551,3 +551,11 @@
   color: var(--medium);
   font-size: 0.82rem;
 }
+
+/* Vendor and Catalog No. are secondary metadata, matching the Notebook
+   Owner/Project text scale rather than the 15px Item Name. */
+.hub-resource-table td.hub-resource-vendor,
+.hub-resource-table td.hub-resource-catalog {
+  color: var(--medium);
+  font-size: 0.82rem;
+}
