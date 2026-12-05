@@ -27,7 +27,6 @@ use function filter_var;
 use function in_array;
 use function is_string;
 use function mb_strlen;
-use function mb_substr;
 use function parse_url;
 use function strtolower;
 use function trim;
@@ -367,18 +366,7 @@ final class ResourceWorkspace
         $row['inventory_status_color'] = $status?->color();
         $row['note_is_url'] = self::isSafeHttpUrl($row['inventory_note']);
         $row['note_link_label'] = $row['note_is_url'] ? self::compactUrlLabel($row['inventory_note']) : null;
-        $row['note_tooltip'] = $row['note_is_url'] && $row['inventory_note'] !== null
-            ? self::truncateUrlTooltip($row['inventory_note'])
-            : null;
         return $row;
-    }
-
-    private static function truncateUrlTooltip(string $value): string
-    {
-        if (mb_strlen($value) <= 80) {
-            return $value;
-        }
-        return mb_substr($value, 0, 79) . '…';
     }
 
     private static function compactUrlLabel(string $value): string

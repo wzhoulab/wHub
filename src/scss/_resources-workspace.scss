@@ -559,30 +559,3 @@
   color: var(--medium);
   font-size: 0.82rem;
 }
-
-/* wHub-styled URL tooltip for Item Name links. Positioned by resources-workspace.ts
-   so it can escape the table's horizontal scroll container. */
-.hub-resource-url-tooltip {
-  background: #1e1e1e;
-  border: 1px solid rgb(255 255 255 / 16%);
-  border-radius: 6px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
-  color: var(--chrome-fg, #fff);
-  font-size: 0.75rem;
-  line-height: 1.35;
-  max-width: min(480px, calc(100vw - 2rem));
-  opacity: 0;
-  overflow-wrap: anywhere;
-  padding: 6px 10px;
-  pointer-events: none;
-  position: fixed;
-  transition: opacity 0.12s ease, visibility 0.12s ease;
-  visibility: hidden;
-  white-space: normal;
-  z-index: 1080;
-
-  &.is-visible {
-    opacity: 1;
-    visibility: visible;
-  }
-}
