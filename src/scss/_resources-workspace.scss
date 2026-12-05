@@ -544,3 +544,10 @@
   padding: 0.08rem 0.3rem;
   text-transform: uppercase;
 }
+
+/* Match Lab Notebook's muted 13px Last modified text; keep the table cell
+   typography from overriding the shared directory-modified style. */
+.hub-resource-table td.hub-exp-directory-modified {
+  color: var(--medium);
+  font-size: 0.82rem;
+}
