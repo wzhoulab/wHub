@@ -113,7 +113,6 @@
     border-bottom: 1px solid var(--firstlevel);
     color: var(--mediumstrong);
     font-size: 0.9375rem;
-    line-height: 1.4;
     padding: 0.7rem 0.8rem;
     vertical-align: middle;
   }
@@ -499,6 +498,11 @@
 
 /* Inventory: fixed five business columns, no Category */
 .hub-inventory-table {
+  .hub-resource-row-actions {
+    padding-bottom: 0.38rem;
+    padding-top: 0.38rem;
+  }
+
   th:nth-child(1) {
     width: 34%;
   }
