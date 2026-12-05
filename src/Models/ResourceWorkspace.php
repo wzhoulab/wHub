@@ -30,6 +30,7 @@ use function mb_strlen;
 use function parse_url;
 use function strtolower;
 use function trim;
+use function strlen;
 
 final class ResourceWorkspace
 {
@@ -348,7 +349,22 @@ final class ResourceWorkspace
         $row['inventory_status_label'] = $status?->label();
         $row['inventory_status_color'] = $status?->color();
         $row['note_is_url'] = self::isSafeHttpUrl($row['inventory_note']);
+        $row['note_link_label'] = $row['note_is_url'] ? self::compactUrlLabel($row['inventory_note']) : null;
         return $row;
+    }
+
+    private static function compactUrlLabel(string $value): string
+    {
+        $host = parse_url($value, PHP_URL_HOST);
+        if (!is_string($host) || $host === '') {
+            return $value;
+        }
+        $path = parse_url($value, PHP_URL_PATH);
+        $label = $host;
+        if (is_string($path) && $path !== '' && $path !== '/') {
+            $label .= strlen($path) <= 28 ? $path : '/…';
+        }
+        return $label;
     }
 
     private static function isSafeHttpUrl(?string $value): bool
