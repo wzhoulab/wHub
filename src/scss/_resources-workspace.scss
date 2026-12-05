@@ -151,6 +151,7 @@
   font-weight: 600;
   max-width: 100%;
   overflow: hidden;
+  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -487,48 +488,32 @@
 /* Inventory: fixed five business columns, no Category */
 .hub-inventory-table {
   th:nth-child(1) {
-    width: 32%;
+    width: 34%;
   }
 
   th:nth-child(2) {
-    width: 11%;
+    width: 12%;
   }
 
   th:nth-child(3) {
-    width: 17%;
+    width: 18%;
   }
 
   th:nth-child(4) {
-    width: 13%;
+    width: 14%;
   }
 
   th:nth-child(5) {
-    width: 17%;
+    width: 14%;
   }
 
   th:nth-child(6) {
-    width: 10%;
+    width: 8%;
   }
 
   td {
     overflow-wrap: anywhere;
   }
-}
-
-.hub-inventory-catalog {
-  font-family: var(--font-monospace, monospace);
-  white-space: normal;
-}
-
-.hub-inventory-note a {
-  color: var(--hub-sidebar-bg);
-  overflow-wrap: anywhere;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.hub-inventory-note {
-  line-height: 1.35;
 }
 
 .hub-resource-system-label {

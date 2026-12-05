@@ -80,19 +80,19 @@
             <thead><tr>
               <th>{{ 'Item Name'|trans }}</th>
               <th>{{ 'Brand'|trans }}</th>
-              <th>{{ 'Catalog Number'|trans }}</th>
+              <th>{{ 'Catalog No.'|trans }}</th>
               <th>{{ 'Status'|trans }}</th>
-              <th>{{ 'Note'|trans }}</th>
+              <th>{{ 'Last modified'|trans }}</th>
               <th class='text-right'>{{ 'Actions'|trans }}</th>
             </tr></thead>
             <tbody>
               {% for item in resourceItems %}
                 <tr data-item-id='{{ item.id }}' data-item-title='{{ item.title|e('html_attr') }}' data-item-brand='{{ item.brand|default('')|e('html_attr') }}' data-item-catalog='{{ item.catalog_number|default('')|e('html_attr') }}' data-item-status='{{ item.inventory_status|default('')|e('html_attr') }}' data-item-note='{{ item.inventory_note|default('')|e('html_attr') }}' data-item-state='{{ item.state }}'>
-                  <td>{% if resourceCanCreateItems and item.state == 1 %}<button type='button' class='hub-resource-item-title' title='{{ item.title|e('html_attr') }}' data-action='resources-open-item'>{{ item.title }}</button>{% else %}<span class='hub-resource-item-title-static' title='{{ item.title|e('html_attr') }}'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
+                  <td>{% if item.note_is_url %}<a class='hub-resource-item-title' href='{{ item.inventory_note|e('html_attr') }}' target='_blank' rel='noopener noreferrer' title='{{ item.title|e('html_attr') }}'>{{ item.title }}</a>{% else %}<span class='hub-resource-item-title-static' title='{{ item.title|e('html_attr') }}'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
                   <td>{% if item.brand %}{{ item.brand }}{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</td>
-                  <td>{% if item.catalog_number %}<span class='hub-inventory-catalog'>{{ item.catalog_number }}</span>{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</td>
+                  <td>{% if item.catalog_number %}{{ item.catalog_number }}{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</td>
                   <td><span class='hub-status-indicator' style='--bg: #{{ item.inventory_status_color|default('bdbdbd') }}'><span class='hub-status-dot' aria-hidden='true'></span>{{ item.inventory_status_label }}</span></td>
-                  <td class='hub-inventory-note'>{% if item.inventory_note %}{% if item.note_is_url %}<a href='{{ item.inventory_note|e('html_attr') }}' target='_blank' rel='noopener noreferrer' title='{{ item.inventory_note|e('html_attr') }}'>{{ item.note_link_label|default(item.inventory_note) }}</a>{% else %}{{ item.inventory_note }}{% endif %}{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</td>
+                  <td class='hub-exp-directory-modified'><span class='relative-moment' title='{{ item.modified_at }}'></span></td>
                   <td class='text-right hub-resource-row-actions'>
                     {% if item.state == 3 and resourceCanRestoreItems %}
                       <button type='button' class='btn btn-ghost btn-sm' data-action='resources-restore-item' aria-label='{{ 'Restore'|trans }}'>{{ 'Restore'|trans }}</button>
@@ -145,7 +145,7 @@
               <tbody>
                 {% for item in resourceItems %}
                   <tr data-item-id='{{ item.id }}' data-item-title='{{ item.title|e('html_attr') }}' data-item-category='{{ item.category|default('') }}' data-item-state='{{ item.state }}'>
-                    <td>{% if resourceCanCreateItems and item.state == 1 %}<button type='button' class='hub-resource-item-title' title='{{ item.title|e('html_attr') }}' data-action='resources-open-item'>{{ item.title }}</button>{% else %}<span class='hub-resource-item-title-static' title='{{ item.title|e('html_attr') }}'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
+                    <td>{% if item.note_is_url %}<a class='hub-resource-item-title' href='{{ item.inventory_note|e('html_attr') }}' target='_blank' rel='noopener noreferrer' title='{{ item.title|e('html_attr') }}'>{{ item.title }}</a>{% else %}<span class='hub-resource-item-title-static' title='{{ item.title|e('html_attr') }}'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
                     <td>
                       {% if item.category_title %}
                         <span class='hub-category-chip' style='--bg: #{{ item.category_color|default('bdbdbd') }}'>{{ item.category_title }}</span>
@@ -153,7 +153,7 @@
                         <span class='hub-exp-muted'>{{ 'Uncategorized'|trans }}</span>
                       {% endif %}
                     </td>
-                    <td class='hub-exp-directory-modified'>{{ item.modified_at|date('Y-m-d') }}</td>
+                    <td class='hub-exp-directory-modified'><span class='relative-moment' title='{{ item.modified_at }}'></span></td>
                     <td class='text-right hub-resource-row-actions'>
                       {% if item.state == 3 and resourceCanRestoreItems %}
                         <button type='button' class='btn btn-ghost btn-sm' data-action='resources-restore-item' aria-label='{{ 'Restore'|trans }}'>{{ 'Restore'|trans }}</button>
@@ -209,14 +209,14 @@
       <div id='resourcesInventoryFields' {% if not resourceIsInventory %}hidden{% endif %}>
         <label for='resourcesItemBrand' class='mt-3'>{{ 'Brand'|trans }}</label>
         <input class='form-control' id='resourcesItemBrand' type='text' maxlength='255' />
-        <label for='resourcesItemCatalog' class='mt-3'>{{ 'Catalog Number'|trans }}</label>
+        <label for='resourcesItemCatalog' class='mt-3'>{{ 'Catalog No.'|trans }}</label>
         <input class='form-control' id='resourcesItemCatalog' type='text' maxlength='255' />
         <label for='resourcesItemStatus' class='mt-3'>{{ 'Status'|trans }}</label>
         <select class='form-control' id='resourcesItemStatus'>
           {% for code, status in resourceInventoryStatuses %}<option value='{{ code }}'>{{ status.label }}</option>{% endfor %}
         </select>
-        <label for='resourcesItemNote' class='mt-3'>{{ 'Note'|trans }}</label>
-        <textarea class='form-control' id='resourcesItemNote' rows='2' maxlength='4096' placeholder='{{ 'Product URL or short note'|trans }}'></textarea>
+        <label for='resourcesItemNote' class='mt-3'>{{ 'URL'|trans }}</label>
+        <textarea class='form-control' id='resourcesItemNote' rows='2' maxlength='4096' placeholder='{{ 'Product URL'|trans }}'></textarea>
       </div>
       <div id='resourcesItemCategoryField' {% if resourceIsInventory %}hidden{% endif %}>
         <label for='resourcesItemCategory' class='mt-3'>{{ 'Category'|trans }}</label>

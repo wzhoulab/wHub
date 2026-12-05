@@ -7854,3 +7854,12 @@ msgstr "实验室用品及可用情况"
 
 msgid "custom"
 msgstr "自定义"
+
+msgid "Catalog No."
+msgstr "货号"
+
+msgid "URL"
+msgstr "链接"
+
+msgid "Product URL"
+msgstr "产品链接"
