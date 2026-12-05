@@ -22,6 +22,17 @@ type ResourceCategory = {
   item_count?: number;
 };
 
+type InventoryStatusRow = {
+  id: number;
+  title: string;
+  display_title: string;
+  color: string;
+  status_key: string;
+  is_system: boolean;
+  can_edit: boolean;
+  can_delete: boolean;
+};
+
 type ResourceData = {
   tabs: ResourceTab[];
   categories: ResourceCategory[];
@@ -725,6 +736,71 @@ if (root) {
     return wrap;
   };
 
+  const statusActionButton = (action: string, row: InventoryStatusRow, icon: string): HTMLButtonElement => {
+    const button = el('button', 'btn btn-ghost btn-sm hub-classification-' + (action === 'status-delete' ? 'delete' : 'edit')) as HTMLButtonElement;
+    button.type = 'button';
+    button.dataset.resourceAction = action;
+    button.setAttribute('aria-label', `${i18next.t(action === 'status-delete' ? 'Delete' : 'Edit')} ${row.display_title}`);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.classList.add('hub-classification-action-icon');
+    if (action === 'status-delete') svg.classList.add('is-danger');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `#hub-icon-${icon}`);
+    svg.append(use);
+    button.append(svg);
+    return button;
+  };
+
+  const syncStatusOptions = (rows: InventoryStatusRow[]): void => {
+    data.statuses = Object.fromEntries(rows.map(row => [row.status_key, { label: row.display_title, color: row.color }]));
+    const selects: Array<HTMLSelectElement | null> = [
+      document.getElementById('resourcesItemStatus') as HTMLSelectElement | null,
+      document.querySelector<HTMLSelectElement>('select[name="status"]'),
+    ];
+    selects.forEach((select) => {
+      if (!select) return;
+      const current = select.value;
+      const first = select.options.length > 0 ? select.options[0].value : '';
+      select.replaceChildren();
+      if (first === '') select.append(new Option(i18next.t('All statuses'), ''));
+      rows.forEach((row) => select.append(new Option(row.display_title, row.status_key)));
+      select.value = current;
+    });
+  };
+
+  const refreshStatusRows = async (): Promise<void> => {
+    const rows = await request('status_list') as InventoryStatusRow[];
+    if (!statusManagerBody) return;
+    statusManagerBody.replaceChildren();
+    rows.forEach((status) => {
+      const row = el('tr') as HTMLTableRowElement;
+      row.dataset.statusId = String(status.id);
+      row.dataset.title = status.display_title;
+      row.dataset.color = status.color;
+      row.dataset.system = status.is_system ? '1' : '0';
+      row.dataset.canEdit = status.can_edit ? '1' : '0';
+      row.dataset.canDelete = status.can_delete ? '1' : '0';
+      const nameCell = el('td', 'hub-classification-name');
+      nameCell.append(el('span', 'hub-classification-name-text', status.display_title));
+      if (status.is_system) nameCell.append(el('span', 'hub-classification-system', i18next.t('System')));
+      const colorCell = el('td');
+      const swatch = el('span', 'hub-classification-swatch');
+      swatch.style.setProperty('--bg', `#${status.color}`);
+      swatch.setAttribute('aria-hidden', 'true');
+      colorCell.append(swatch);
+      const previewCell = el('td', 'hub-classification-preview');
+      previewCell.append(statusPreview(status.display_title, status.color));
+      const visibilityCell = el('td', 'hub-classification-visibility', i18next.t('Lab'));
+      const actionsCell = el('td', 'text-right hub-classification-actions');
+      if (status.can_edit) actionsCell.append(statusActionButton('status-edit', status, 'pencil'));
+      if (status.can_delete) actionsCell.append(statusActionButton('status-delete', status, 'trash-2'));
+      row.append(nameCell, colorCell, previewCell, visibilityCell, actionsCell);
+      statusManagerBody.append(row);
+    });
+    syncStatusOptions(rows);
+  };
+
   const editStatusRow = (row: HTMLTableRowElement): void => {
     if (statusPending || statusEditingRow) return;
     const id = Number(row.dataset.statusId ?? 0);
@@ -790,7 +866,10 @@ if (root) {
         } else {
           await request('status_update', { id, title, color: colorControl.value() });
         }
-        window.location.reload();
+        statusPending = false;
+        statusEditingRow = null;
+        if (statusManagerError) statusManagerError.hidden = true;
+        await refreshStatusRows();
       } catch (error) {
         statusPending = false;
         save.disabled = false;
