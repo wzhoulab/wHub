@@ -639,3 +639,11 @@
     overflow: auto;
   }
 }
+
+/* The management table stays white like Experiment Statuses rather than
+   inheriting the global odd-row Zebra background. */
+#resourcesStatusManagerModal {
+  .hub-classification-table tr {
+    background-color: var(--white);
+  }
+}
