@@ -950,6 +950,65 @@ if (root) {
       if (deleteError) { deleteError.textContent = error instanceof Error ? error.message : String(error); deleteError.hidden = false; }
     }
   });
+  const urlTooltip = document.createElement('div');
+  urlTooltip.className = 'hub-resource-url-tooltip';
+  urlTooltip.id = 'hub-resource-url-tooltip';
+  urlTooltip.setAttribute('role', 'tooltip');
+  document.body.append(urlTooltip);
+
+  const hideUrlTooltip = (): void => {
+    urlTooltip.classList.remove('is-visible');
+    document.querySelectorAll('[aria-describedby="hub-resource-url-tooltip"]').forEach((node) => {
+      node.removeAttribute('aria-describedby');
+    });
+  };
+
+  const showUrlTooltip = (target: HTMLElement): void => {
+    const url = target.dataset.hubTooltip;
+    if (!url) return;
+    urlTooltip.textContent = url;
+    urlTooltip.classList.remove('is-visible');
+    urlTooltip.style.left = '0px';
+    urlTooltip.style.top = '0px';
+    const targetRect = target.getBoundingClientRect();
+    const tooltipRect = urlTooltip.getBoundingClientRect();
+    const left = Math.min(Math.max(8, targetRect.left), Math.max(8, window.innerWidth - tooltipRect.width - 8));
+    let top = targetRect.bottom + 8;
+    if (top + tooltipRect.height > window.innerHeight - 8) {
+      top = Math.max(8, targetRect.top - tooltipRect.height - 8);
+    }
+    urlTooltip.style.left = `${Math.round(left)}px`;
+    urlTooltip.style.top = `${Math.round(top)}px`;
+    urlTooltip.classList.add('is-visible');
+    target.setAttribute('aria-describedby', 'hub-resource-url-tooltip');
+  };
+
+  const urlTooltipTarget = (event: Event): HTMLElement | null => {
+    const target = event.target;
+    if (!(target instanceof Element)) return null;
+    return target.closest<HTMLElement>('[data-hub-tooltip]');
+  };
+
+  document.addEventListener('mouseover', (event) => {
+    const target = urlTooltipTarget(event);
+    if (target) showUrlTooltip(target);
+  });
+  document.addEventListener('mouseout', (event) => {
+    const target = urlTooltipTarget(event);
+    if (!target) return;
+    if (event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
+    hideUrlTooltip();
+  });
+  document.addEventListener('focusin', (event) => {
+    const target = urlTooltipTarget(event);
+    if (target) showUrlTooltip(target);
+  });
+  document.addEventListener('focusout', () => {
+    hideUrlTooltip();
+  });
+  window.addEventListener('scroll', hideUrlTooltip, true);
+  window.addEventListener('resize', hideUrlTooltip);
+
   $(tabManager!).on('hide.bs.modal', (event) => {
     closeColorPicker();
     closeIconPicker();

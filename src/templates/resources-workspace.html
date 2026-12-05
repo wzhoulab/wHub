@@ -103,7 +103,7 @@
             <tbody>
               {% for item in resourceItems %}
                 <tr data-item-id='{{ item.id }}' data-item-title='{{ item.title|e('html_attr') }}' data-item-brand='{{ item.brand|default('')|e('html_attr') }}' data-item-catalog='{{ item.catalog_number|default('')|e('html_attr') }}' data-item-status='{{ item.inventory_status|default('')|e('html_attr') }}' data-item-note='{{ item.inventory_note|default('')|e('html_attr') }}' data-item-state='{{ item.state }}'>
-                  <td>{% if item.note_is_url %}<a class='hub-resource-item-title' href='{{ item.inventory_note|e('html_attr') }}' target='_blank' rel='noopener noreferrer'{% if item.note_tooltip %} title='{{ item.note_tooltip|e('html_attr') }}'{% endif %}>{{ item.title }}</a>{% else %}<span class='hub-resource-item-title-static'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
+                  <td>{% if item.note_is_url %}<a class='hub-resource-item-title' href='{{ item.inventory_note|e('html_attr') }}' target='_blank' rel='noopener noreferrer'{% if item.note_tooltip %} data-hub-tooltip='{{ item.note_tooltip|e('html_attr') }}'{% endif %}>{{ item.title }}</a>{% else %}<span class='hub-resource-item-title-static'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
                   <td class='hub-resource-vendor'>{% if item.brand %}{{ item.brand }}{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</td>
                   <td class='hub-resource-catalog'>{% if item.catalog_number %}{{ item.catalog_number }}{% else %}<span class='hub-exp-muted'>—</span>{% endif %}</td>
                   <td><span class='hub-status-indicator' style='--bg: #{{ item.inventory_status_color|default('bdbdbd') }}'><span class='hub-status-dot' aria-hidden='true'></span>{{ item.inventory_status_label }}</span></td>
@@ -160,7 +160,7 @@
               <tbody>
                 {% for item in resourceItems %}
                   <tr data-item-id='{{ item.id }}' data-item-title='{{ item.title|e('html_attr') }}' data-item-category='{{ item.category|default('') }}' data-item-state='{{ item.state }}'>
-                    <td>{% if item.note_is_url %}<a class='hub-resource-item-title' href='{{ item.inventory_note|e('html_attr') }}' target='_blank' rel='noopener noreferrer'{% if item.note_tooltip %} title='{{ item.note_tooltip|e('html_attr') }}'{% endif %}>{{ item.title }}</a>{% else %}<span class='hub-resource-item-title-static'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
+                    <td>{% if item.note_is_url %}<a class='hub-resource-item-title' href='{{ item.inventory_note|e('html_attr') }}' target='_blank' rel='noopener noreferrer'{% if item.note_tooltip %} data-hub-tooltip='{{ item.note_tooltip|e('html_attr') }}'{% endif %}>{{ item.title }}</a>{% else %}<span class='hub-resource-item-title-static'>{{ item.title }}</span>{% endif %}{% if item.state == 3 %}<span class='hub-resource-deleted-label'>{{ 'Deleted'|trans }}</span>{% endif %}</td>
                     <td>
                       {% if item.category_title %}
                         <span class='hub-category-chip' style='--bg: #{{ item.category_color|default('bdbdbd') }}'>{{ item.category_title }}</span>
