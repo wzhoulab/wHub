@@ -732,18 +732,22 @@ if (root) {
     const original = isDraft ? '' : row.innerHTML;
     const originalTitle = row.dataset.title ?? '';
     const initialColor = (row.dataset.color ?? (data.palette.includes('5689c3') ? '5689c3' : data.palette[0])).replace('#', '');
+    const system = row.dataset.system === '1';
     const cells = Array.from(row.children) as HTMLElement[];
-    if (cells.length < 4) return;
+    if (cells.length < 5) return;
     const nameCell = cells[0];
     const colorCell = cells[1];
     const previewCell = cells[2];
-    const actionsCell = cells[3];
+    const visibilityCell = cells[3];
+    const actionsCell = cells[4];
     const nameInput = el('input', 'form-control form-control-sm') as HTMLInputElement;
     nameInput.type = 'text';
     nameInput.required = true;
     nameInput.value = isDraft ? '' : originalTitle;
+    nameInput.disabled = system;
     nameInput.setAttribute('aria-label', i18next.t('Status name'));
     nameCell.replaceChildren(nameInput);
+    visibilityCell.textContent = i18next.t('Lab');
     const colorControl = colorPicker(initialColor, () => {
       previewCell.replaceChildren(statusPreview(nameInput.value.trim() || i18next.t('Status'), colorControl.value()));
     });
@@ -806,7 +810,13 @@ if (root) {
     row.dataset.canEdit = '1';
     row.dataset.canDelete = '0';
     row.dataset.color = data.palette.includes('5689c3') ? '5689c3' : data.palette[0];
-    row.append(el('td', 'hub-classification-name'), el('td'), el('td', 'hub-classification-preview'), el('td', 'text-right hub-classification-actions'));
+    row.append(
+      el('td', 'hub-classification-name'),
+      el('td'),
+      el('td', 'hub-classification-preview'),
+      el('td', 'hub-classification-visibility', i18next.t('Lab')),
+      el('td', 'text-right hub-classification-actions'),
+    );
     statusManagerBody.append(row);
     editStatusRow(row);
   };

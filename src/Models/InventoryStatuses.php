@@ -98,7 +98,7 @@ final class InventoryStatuses
     public function readManagerRows(): array
     {
         return array_map(function (array $row): array {
-            $row['can_edit'] = !(bool) $row['is_system'];
+            $row['can_edit'] = true;
             $row['can_delete'] = !(bool) $row['is_system'];
             return $row;
         }, $this->readAll());
@@ -161,7 +161,19 @@ final class InventoryStatuses
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
         $row = $this->readById($id);
         if ((bool) $row['is_system']) {
-            throw new ImproperActionException('System Inventory Statuses are fixed.');
+            $requested = trim($title);
+            if ($requested !== (string) $row['display_title'] && $requested !== (string) $row['title']) {
+                throw new ImproperActionException('System Inventory Status names are fixed.');
+            }
+            $color = LabNotebookClassification::assertPaletteColor($color ?? (string) $row['color']);
+            $req = Db::getConnection()->prepare(
+                'UPDATE inventory_statuses SET color = :color WHERE id = :id AND team = :team'
+            );
+            $req->bindValue(':color', $color);
+            $req->bindValue(':id', $id, PDO::PARAM_INT);
+            $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+            Db::getConnection()->execute($req);
+            return $this->readById($id);
         }
         $title = $this->normalizeTitle($title);
         $this->assertUniqueTitle($title, $id);
