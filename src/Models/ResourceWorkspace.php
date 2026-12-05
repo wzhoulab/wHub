@@ -30,7 +30,6 @@ use function mb_strlen;
 use function parse_url;
 use function strtolower;
 use function trim;
-use function strlen;
 
 final class ResourceWorkspace
 {
@@ -360,11 +359,7 @@ final class ResourceWorkspace
             return $value;
         }
         $path = parse_url($value, PHP_URL_PATH);
-        $label = $host;
-        if (is_string($path) && $path !== '' && $path !== '/') {
-            $label .= strlen($path) <= 28 ? $path : '/…';
-        }
-        return $label;
+        return is_string($path) && $path !== '' && $path !== '/' ? $host . '/…' : $host;
     }
 
     private static function isSafeHttpUrl(?string $value): bool
