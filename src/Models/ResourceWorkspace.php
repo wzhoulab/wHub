@@ -41,6 +41,8 @@ final class ResourceWorkspace
         string $categoryFilter = '',
         bool $includeDeleted = false,
         string $statusFilter = '',
+        string $order = 'lastchange',
+        string $sort = 'desc',
     ): array {
         (new ResourcesAccess($this->Users, $this->team))->assertReader();
         $tab = (new ResourceTabs($this->Users, $this->team))->readOne($tabId);
@@ -85,7 +87,22 @@ final class ResourceWorkspace
             $sql .= ' AND i.category = :category';
             $binds[':category'] = array((int) $categoryFilter, PDO::PARAM_INT);
         }
-        $sql .= ' ORDER BY i.modified_at DESC, i.id DESC';
+        $allowedOrders = $isInventory
+            ? array('title', 'brand', 'catalog', 'status', 'lastchange')
+            : array('title', 'category', 'lastchange');
+        if (!in_array($order, $allowedOrders, true)) {
+            $order = 'lastchange';
+        }
+        $orderColumn = match ($order) {
+            'title' => 'i.title',
+            'brand' => 'i.brand',
+            'catalog' => 'i.catalog_number',
+            'status' => 'i.inventory_status',
+            'category' => 'c.title',
+            default => 'i.modified_at',
+        };
+        $direction = strtolower($sort) === 'asc' ? 'ASC' : 'DESC';
+        $sql .= ' ORDER BY ' . $orderColumn . ' ' . $direction . ', i.id ' . $direction;
         $req = Db::getConnection()->prepare($sql);
         foreach ($binds as $name => $bind) {
             $req->bindValue($name, $bind[0], $bind[1]);

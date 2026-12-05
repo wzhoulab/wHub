@@ -7863,3 +7863,6 @@ msgstr "链接"
 
 msgid "Product URL"
 msgstr "产品链接"
+
+msgid "Vendor"
+msgstr "品牌"

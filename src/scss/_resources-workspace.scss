@@ -78,6 +78,7 @@
 }
 
 .hub-resource-table-wrap {
+  --hub-template-hover: #f3f5fa;
   border: 1px solid var(--firstlevel);
   border-radius: 8px;
   overflow-x: auto;
@@ -101,7 +102,7 @@
     font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    padding: 0.65rem 0.8rem;
+    padding: 0.5rem 0.8rem;
     text-align: left;
     text-transform: none;
   }
@@ -112,7 +113,7 @@
     border-bottom: 1px solid var(--firstlevel);
     color: var(--mediumstrong);
     font-size: 0.9375rem;
-    padding: 0.65rem 0.8rem;
+    padding: 0.7rem 0.8rem;
     vertical-align: middle;
   }
 
@@ -122,6 +123,10 @@
 
   tbody tr:hover td {
     background: var(--hub-exp-dir-hover, #f3f5fa);
+  }
+
+  th:not(:last-child) {
+    border-right: 0;
   }
 }
 

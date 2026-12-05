@@ -22,8 +22,10 @@ use function in_array;
 use function json_encode;
 use function array_column;
 use function array_merge;
+use function http_build_query;
 use function mb_strtolower;
 use function trim;
+use function strtolower;
 
 final class ResourcesController extends AbstractHtmlController
 {
@@ -76,6 +78,36 @@ final class ResourcesController extends AbstractHtmlController
         if (InventoryStatus::tryFrom($statusFilter) === null) {
             $statusFilter = '';
         }
+        $allowedOrders = $isInventory
+            ? array('title', 'brand', 'catalog', 'status', 'lastchange')
+            : array('title', 'category', 'lastchange');
+        $currentOrder = $this->app->Request->query->getString('order', 'lastchange');
+        if (!in_array($currentOrder, $allowedOrders, true)) {
+            $currentOrder = 'lastchange';
+        }
+        $currentSort = strtolower($this->app->Request->query->getString('sort', 'desc'));
+        if (!in_array($currentSort, array('asc', 'desc'), true)) {
+            $currentSort = 'desc';
+        }
+        $sortLinks = array();
+        if ($activeTab !== null) {
+            $baseParams = array('tab' => (int) $activeTab['id']);
+            if ($q !== '') {
+                $baseParams['q'] = $q;
+            }
+            if ($isInventory && $statusFilter !== '') {
+                $baseParams['status'] = $statusFilter;
+            }
+            if (!$isInventory && $selectedCategory !== '') {
+                $baseParams['category'] = $selectedCategory;
+            }
+            foreach ($allowedOrders as $orderField) {
+                foreach (array('asc', 'desc') as $direction) {
+                    $params = array_merge($baseParams, array('order' => $orderField, 'sort' => $direction));
+                    $sortLinks[$orderField][$direction] = 'resources.php?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+                }
+            }
+        }
         if ($activeTab !== null) {
             if (!$isInventory) {
                 $Categories = new ResourceCategories($this->app->Users, $team);
@@ -88,7 +120,7 @@ final class ResourcesController extends AbstractHtmlController
                 $selectedCategory = '';
             }
             $items = (new ResourceWorkspace($this->app->Users, $team))
-                ->readList((int) $activeTab['id'], $q, $selectedCategory, $showDeleted, $statusFilter);
+                ->readList((int) $activeTab['id'], $q, $selectedCategory, $showDeleted, $statusFilter, $currentOrder, $currentSort);
         }
 
         $reservedInventoryNames = array(mb_strtolower(ResourceTabs::INVENTORY_NAME_EN), mb_strtolower(ResourceTabs::INVENTORY_NAME_ZH));
@@ -142,6 +174,9 @@ final class ResourcesController extends AbstractHtmlController
             'resourceIsInventory' => $isInventory,
             'resourceInventoryStatusFilter' => $statusFilter,
             'resourceInventoryStatuses' => InventoryStatus::options(),
+            'resourceCurrentOrder' => $currentOrder,
+            'resourceCurrentSort' => $currentSort,
+            'resourceSortLinks' => $sortLinks,
             'resourceCanDeleteItems' => $isAdmin,
             'resourceShowDeleted' => $showDeleted,
             'resourceCanRestoreItems' => $isAdmin,
