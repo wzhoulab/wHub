@@ -113,10 +113,10 @@
                       <button type='button' class='btn btn-ghost btn-sm' data-action='resources-restore-item' aria-label='{{ 'Restore'|trans }}'>{{ 'Restore'|trans }}</button>
                     {% elseif item.state == 1 %}
                       {% if resourceCanCreateItems %}
-                        <button type='button' class='btn btn-ghost btn-sm' data-action='resources-edit-item' aria-label='{{ 'Edit'|trans }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
+                        <button type='button' class='btn btn-ghost btn-sm hub-classification-edit' data-action='resources-edit-item' aria-label='{{ 'Edit'|trans }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
                       {% endif %}
                       {% if resourceCanDeleteItems %}
-                        <button type='button' class='btn btn-ghost btn-sm' data-action='resources-delete-item' aria-label='{{ 'Delete'|trans }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
+                        <button type='button' class='btn btn-ghost btn-sm hub-classification-delete' data-action='resources-delete-item' aria-label='{{ 'Delete'|trans }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
                       {% endif %}
                     {% endif %}
                   </td>
@@ -174,10 +174,10 @@
                         <button type='button' class='btn btn-ghost btn-sm' data-action='resources-restore-item' aria-label='{{ 'Restore'|trans }}'>{{ 'Restore'|trans }}</button>
                       {% elseif item.state == 1 %}
                         {% if resourceCanCreateItems %}
-                          <button type='button' class='btn btn-ghost btn-sm' data-action='resources-edit-item' aria-label='{{ 'Edit'|trans }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
+                          <button type='button' class='btn btn-ghost btn-sm hub-classification-edit' data-action='resources-edit-item' aria-label='{{ 'Edit'|trans }}'><svg class='hub-classification-action-icon' aria-hidden='true' focusable='false'><use href='#hub-icon-pencil'></use></svg></button>
                         {% endif %}
                         {% if resourceCanDeleteItems %}
-                          <button type='button' class='btn btn-ghost btn-sm' data-action='resources-delete-item' aria-label='{{ 'Delete'|trans }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
+                          <button type='button' class='btn btn-ghost btn-sm hub-classification-delete' data-action='resources-delete-item' aria-label='{{ 'Delete'|trans }}'><svg class='hub-classification-action-icon is-danger' aria-hidden='true' focusable='false'><use href='#hub-icon-trash-2'></use></svg></button>
                         {% endif %}
                       {% endif %}
                     </td>
