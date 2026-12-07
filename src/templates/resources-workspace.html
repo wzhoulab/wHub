@@ -174,8 +174,7 @@
                         <span class='hub-category-chip' style='--bg: #{{ item.category_color|default('bdbdbd') }}'>{{ item.category_title }}</span>
                       {% else %}
                         <span class='hub-exp-muted'>{{ 'Uncategorized'|trans }}</span>
-                        </div>
-    {% endif %}
+                      {% endif %}
                     </td>
                     <td class='hub-exp-directory-modified'><span class='relative-moment' title='{{ item.modified_at }}'></span></td>
                     <td class='text-right hub-resource-row-actions'>
@@ -202,6 +201,7 @@
             <p>{{ resourceSearch or resourceSelectedCategory ? 'No Items match the current search or Category.'|trans : 'Create the first Item in this Tab.'|trans }}</p>
           </div>
         {% endif %}
+      </div>
       </div>
     {% endif %}
   {% endif %}
