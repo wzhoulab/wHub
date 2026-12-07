@@ -160,6 +160,9 @@ final class ResourceWorkspace
         $Db->beginTransaction();
         try {
             $this->lockActiveTab($tabId);
+            if ($isInventory) {
+                $status = $this->statuses()->assertAssignable($status, true);
+            }
             if (!$isInventory && $categoryId !== null) {
                 (new ResourceCategories($this->Users, $this->team))->assertAssignable($categoryId, $tabId);
             }
@@ -233,6 +236,9 @@ final class ResourceWorkspace
                 $note,
                 false,
             );
+            if ($isInventory) {
+                $status = $this->statuses()->assertAssignable($status, false);
+            }
             if (!$isInventory && $categoryId !== null) {
                 (new ResourceCategories($this->Users, $this->team))
                     ->assertAssignable($categoryId, $tabId);
@@ -342,7 +348,10 @@ final class ResourceWorkspace
         $brand = $this->normalizeOptionalText($brand, 255, 'Brand');
         $catalogNumber = $this->normalizeOptionalText($catalogNumber, 255, 'Catalog Number');
         $note = $this->normalizeOptionalText($note, 4096, 'Note');
-        $inventoryStatus = $this->statuses()->assertAssignable($status, $creating);
+        $inventoryStatus = $this->normalizeOptionalText($status, 32, 'Inventory Status');
+        if ($creating && $inventoryStatus === null) {
+            $inventoryStatus = 'available';
+        }
         return array($brand, $catalogNumber, $inventoryStatus, $note);
     }
 

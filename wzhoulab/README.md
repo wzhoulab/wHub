@@ -3,15 +3,15 @@
 This repository is the versioned source for **wHub**, built from the official
 [eLabFTW](https://github.com/elabftw/elabftw) 6.0.9 source (AGPL-3.0-only).
 The accepted Lab Notebook work covers **Stage 4A–4J** (Issues #22–#31); current
-stabilization is **Post Stage 4** (Issue #32). There is no release or Live
-deployment derived from this repository.
+work is **Stage 5A Resources Foundation** (Issue #33) in final review/closeout.
+There is no release or Live deployment derived from this repository.
 
 ## Status
 
 - Upstream source baseline: eLabFTW tag `6.0.9`
   (`ee270cacf8b745ad2783168cad11dcb55f2e80a6`).
 - Accepted Lab Notebook stages: **4A–4J**, Issues #22–#31.
-- Current work: **Post Stage 4**, Issue #32.
+- Current work: **Stage 5A Resources Foundation**, Issue #33 (final review/closeout).
 - Remote: `origin` → <https://github.com/wzhoulab/wHub> (private);
   `upstream` → <https://github.com/elabftw/elabftw>.
 - Dev: isolated Compose project `wzhoulab-hub-dev`, schema **237**,

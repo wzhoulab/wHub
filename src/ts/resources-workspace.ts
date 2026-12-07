@@ -61,6 +61,12 @@ if (root) {
   const statusManager = document.getElementById('resourcesStatusManagerModal');
   const statusManagerBody = document.getElementById('resourcesStatusManagerBody');
   const statusManagerError = document.getElementById('resourcesStatusManagerError');
+  const statusTableWrap = document.getElementById('resourcesStatusTableWrap');
+  const statusDeletePanel = document.getElementById('resourcesStatusDeletePanel');
+  const statusDeleteQuestion = document.getElementById('resourcesStatusDeleteQuestion');
+  const statusDeleteError = document.getElementById('resourcesStatusDeleteError');
+  const statusDeleteCancel = document.getElementById('resourcesStatusDeleteCancel');
+  const statusDeleteConfirm = document.getElementById('resourcesStatusDeleteConfirm') as HTMLButtonElement | null;
   const newStatusButton = document.getElementById('resourcesNewStatus');
   const itemModal = document.getElementById('resourcesItemModal');
   const itemTitle = document.getElementById('resourcesItemModalTitle');
@@ -87,6 +93,7 @@ if (root) {
   let tabDelete: ResourceTab | null = null;
   let statusPending = false;
   let statusEditingRow: HTMLTableRowElement | null = null;
+  let statusDeleteRow: HTMLTableRowElement | null = null;
 
   const displayName = (tab: ResourceTab): string => {
     if (tab.display_name) return tab.display_name;
@@ -519,6 +526,7 @@ if (root) {
     }
     closeIconPicker();
     pending = true;
+    let committed = false;
     try {
       if (tabEdit.id === null) {
         const created = await request('tab_create', { name_en: en || null, name_zh: zh || null, icon, description: description || null });
@@ -531,6 +539,7 @@ if (root) {
         const updated = await request('tab_update', { id: tabEdit.id, name_en: en || null, name_zh: zh || null, icon, description: description || null });
         data.tabs = data.tabs.map(tab => tab.id === updated.id ? updated : tab);
       }
+      committed = true;
       tabEdit = null;
       pending = false;
       updateTabNav();
@@ -538,6 +547,10 @@ if (root) {
       renderTabManager();
     } catch (errorObject) {
       pending = false;
+      if (committed) {
+        window.location.reload();
+        return;
+      }
       if (error) { error.textContent = errorObject instanceof Error ? errorObject.message : String(errorObject); error.hidden = false; }
     }
   };
@@ -705,6 +718,7 @@ if (root) {
     }
     closeColorPicker();
     pending = true;
+    let committed = false;
     try {
       if (categoryEdit.id === null) {
         const created = await request('category_create', { tab_id: data.activeTabId, title, color: categoryEdit.color });
@@ -713,12 +727,21 @@ if (root) {
         const updated = await request('category_update', { id: categoryEdit.id, title, color: categoryEdit.color });
         data.categories = data.categories.map(category => category.id === updated.id ? updated : category);
       }
+      committed = true;
       categoryEdit = null;
       pending = false;
+      if (new URLSearchParams(window.location.search).get('order') === 'category') {
+        window.location.reload();
+        return;
+      }
       renderCategoryManager();
       updateCategoryDependentUI();
     } catch (errorObject) {
       pending = false;
+      if (committed) {
+        window.location.reload();
+        return;
+      }
       if (error) { error.textContent = errorObject instanceof Error ? errorObject.message : String(errorObject); error.hidden = false; }
     }
   };
@@ -769,6 +792,16 @@ if (root) {
     });
   };
 
+  const syncStatusDirectory = (): void => {
+    document.querySelectorAll<HTMLElement>('tr[data-item-id]').forEach((row) => {
+      const key = row.dataset.itemStatus ?? '';
+      const status = data.statuses[key];
+      const indicator = row.querySelector<HTMLElement>('td .hub-status-indicator');
+      if (!status || !indicator) return;
+      indicator.replaceWith(statusPreview(status.label, status.color));
+    });
+  };
+
   const refreshStatusRows = async (): Promise<void> => {
     const rows = await request('status_list') as InventoryStatusRow[];
     if (!statusManagerBody) return;
@@ -799,10 +832,33 @@ if (root) {
       statusManagerBody.append(row);
     });
     syncStatusOptions(rows);
+    syncStatusDirectory();
+  };
+
+  const setStatusDeleting = (active: boolean): void => {
+    if (statusTableWrap) statusTableWrap.hidden = active;
+    if (newStatusButton) newStatusButton.hidden = active;
+    if (statusDeletePanel) statusDeletePanel.hidden = !active;
+  };
+
+  const closeStatusDelete = (): void => {
+    if (statusPending) return;
+    statusDeleteRow = null;
+    setStatusDeleting(false);
+    if (statusDeleteError) statusDeleteError.hidden = true;
+  };
+
+  const openStatusDelete = (row: HTMLTableRowElement): void => {
+    if (statusPending || statusEditingRow || row.dataset.canDelete !== '1') return;
+    statusDeleteRow = row;
+    if (statusDeleteQuestion) statusDeleteQuestion.textContent = `${i18next.t('Delete')} “${row.dataset.title ?? ''}”?`;
+    if (statusDeleteError) statusDeleteError.hidden = true;
+    setStatusDeleting(true);
+    statusDeleteCancel?.focus();
   };
 
   const editStatusRow = (row: HTMLTableRowElement): void => {
-    if (statusPending || statusEditingRow) return;
+    if (statusPending || statusEditingRow || statusDeleteRow) return;
     const id = Number(row.dataset.statusId ?? 0);
     const isDraft = !id;
     const original = isDraft ? '' : row.innerHTML;
@@ -855,6 +911,7 @@ if (root) {
         return;
       }
       statusPending = true;
+      let committed = false;
       save.disabled = true;
       cancel.disabled = true;
       nameInput.disabled = true;
@@ -866,16 +923,27 @@ if (root) {
         } else {
           await request('status_update', { id, title, color: colorControl.value() });
         }
+        committed = true;
+        await refreshStatusRows();
         statusPending = false;
         statusEditingRow = null;
         if (statusManagerError) statusManagerError.hidden = true;
-        await refreshStatusRows();
       } catch (error) {
         statusPending = false;
-        save.disabled = false;
-        cancel.disabled = false;
-        nameInput.disabled = false;
-        showStatusError(error instanceof Error ? error.message : String(error));
+        if (committed) {
+          // The mutation is already committed. Do not allow the same Save to
+          // submit it again; a reopen performs an authoritative status_list.
+          statusEditingRow = null;
+          save.disabled = true;
+          cancel.disabled = true;
+          nameInput.disabled = true;
+          showStatusError(i18next.t('The change was saved, but the Status list could not refresh. Close and reopen the manager to reload it.'));
+        } else {
+          save.disabled = false;
+          cancel.disabled = false;
+          nameInput.disabled = system;
+          showStatusError(error instanceof Error ? error.message : String(error));
+        }
       }
     });
     actionsCell.append(save, cancel);
@@ -884,7 +952,7 @@ if (root) {
   };
 
   const createStatusDraft = (): void => {
-    if (statusPending || statusEditingRow || !statusManagerBody) return;
+    if (statusPending || statusEditingRow || statusDeleteRow || !statusManagerBody) return;
     const row = el('tr') as HTMLTableRowElement;
     row.dataset.canEdit = '1';
     row.dataset.canDelete = '0';
@@ -912,17 +980,39 @@ if (root) {
     }
     if (action === 'status-delete') {
       const row = actionElement.closest<HTMLTableRowElement>('tr[data-status-id]');
-      if (!row || row.dataset.canDelete !== '1' || statusPending) return;
-      const title = row.dataset.title ?? '';
-      if (!window.confirm(`${i18next.t('Delete')} “${title}”?`)) return;
+      if (row) openStatusDelete(row);
+      return;
+    }
+    if (action === 'status-delete-cancel') {
+      closeStatusDelete();
+      return;
+    }
+    if (action === 'status-delete-confirm') {
+      if (!statusDeleteRow || statusPending || !statusDeleteConfirm) return;
       statusPending = true;
-      void request('status_delete', { id: Number(row.dataset.statusId) })
-        .then(() => window.location.reload())
-        .catch((error) => {
-          statusPending = false;
-          $(statusManager!).modal('show');
-          showStatusError(error instanceof Error ? error.message : String(error));
-        });
+      statusDeleteConfirm.disabled = true;
+      if (statusDeleteError) statusDeleteError.hidden = true;
+      let committed = false;
+      try {
+        await request('status_delete', { id: Number(statusDeleteRow.dataset.statusId) });
+        committed = true;
+        statusDeleteRow = null;
+        setStatusDeleting(false);
+        await refreshStatusRows();
+        statusPending = false;
+        statusDeleteConfirm.disabled = false;
+      } catch (error) {
+        statusPending = false;
+        statusDeleteConfirm.disabled = false;
+        if (committed) {
+          statusDeleteRow = null;
+          setStatusDeleting(false);
+          showStatusError(i18next.t('The change was saved, but the Status list could not refresh. Close and reopen the manager to reload it.'));
+        } else if (statusDeleteError) {
+          statusDeleteError.textContent = error instanceof Error ? error.message : String(error);
+          statusDeleteError.hidden = false;
+        }
+      }
       return;
     }
     if (action === 'resources-open-item' || action === 'resources-edit-item') {
@@ -972,12 +1062,14 @@ if (root) {
       return;
     }
     if (action === 'tab-create' && data.canManageTabs) {
+      if (tabEdit || tabDelete || pending) return;
       tabDelete = null;
       tabEdit = { id: null, name_en: '', name_zh: '', icon: 'boxes', description: '' };
       renderTabManager();
       return;
     }
     if (action === 'tab-edit' && data.canManageTabs) {
+      if (tabEdit || tabDelete || pending) return;
       const tab = data.tabs.find(item => String(item.id) === actionElement.dataset.tabId);
       if (!tab || tab.is_system || tab.system_key) return;
       tabDelete = null;
@@ -988,6 +1080,7 @@ if (root) {
     if (action === 'tab-cancel') { closeIconPicker(); tabEdit = null; renderTabManager(); return; }
     if (action === 'tab-save') { await saveTab(); return; }
     if (action === 'tab-delete' && data.canManageTabs) {
+      if (tabEdit || tabDelete || pending) return;
       const tab = data.tabs.find(item => String(item.id) === actionElement.dataset.tabId);
       if (!tab || tab.is_system || tab.system_key) return;
       tabEdit = null;
@@ -997,7 +1090,7 @@ if (root) {
     }
     if (action === 'tab-delete-cancel') { tabDelete = null; renderTabManager(); return; }
     if (action === 'tab-delete-confirm') {
-      if (!tabDelete || pending) return;
+      if (!tabDelete || pending || tabEdit) return;
       const input = document.getElementById('resourceTabDeleteConfirmation') as HTMLInputElement | null;
       const error = tabManagerBody?.querySelector<HTMLElement>('[data-resource-error]');
       const confirmation = input?.value ?? '';
@@ -1019,7 +1112,7 @@ if (root) {
       return;
     }
     if ((action === 'tab-up' || action === 'tab-down') && data.activeTabId !== null) {
-      if (pending) return;
+      if (pending || tabEdit || tabDelete) return;
       const currentIndex = data.tabs.findIndex(tab => String(tab.id) === actionElement.dataset.tabId);
       const direction = action === 'tab-up' ? -1 : 1;
       const swapIndex = currentIndex + direction;
@@ -1040,7 +1133,7 @@ if (root) {
       return;
     }
     if (action === 'tab-reset') {
-      if (pending) return;
+      if (pending || tabEdit || tabDelete) return;
       pending = true;
       try {
         const result = await request('tab_reset', {});
@@ -1052,12 +1145,14 @@ if (root) {
       return;
     }
     if (action === 'category-create' && data.canManageCategories) {
+      if (categoryEdit || categoryDelete || pending) return;
       categoryEdit = { id: null, title: '', color: data.palette.includes('5689c3') ? '5689c3' : data.palette[0] };
       categoryDelete = null;
       renderCategoryManager();
       return;
     }
     if (action === 'category-edit' && data.canManageCategories) {
+      if (categoryEdit || categoryDelete || pending) return;
       const category = data.categories.find(item => String(item.id) === actionElement.dataset.categoryId);
       if (!category) return;
       categoryEdit = { id: category.id, title: category.title, color: category.color };
@@ -1068,6 +1163,7 @@ if (root) {
     if (action === 'category-cancel') { categoryEdit = null; closeColorPicker(); renderCategoryManager(); return; }
     if (action === 'category-save') { await saveCategory(); return; }
     if (action === 'category-delete' && data.canManageCategories) {
+      if (categoryEdit || categoryDelete || pending) return;
       const category = data.categories.find(item => String(item.id) === actionElement.dataset.categoryId);
       if (!category) return;
       categoryDelete = category;
@@ -1077,17 +1173,29 @@ if (root) {
     }
     if (action === 'category-delete-cancel') { categoryDelete = null; renderCategoryManager(); return; }
     if (action === 'category-delete-confirm') {
-      if (!categoryDelete || pending) return;
+      if (!categoryDelete || pending || categoryEdit) return;
+      const deletedId = categoryDelete.id;
+      const activeFilter = document.querySelector<HTMLSelectElement>('select[name=category]')?.value ?? '';
       pending = true;
+      let committed = false;
       try {
-        await request('category_delete', { id: categoryDelete.id });
-        data.categories = data.categories.filter(category => category.id !== categoryDelete!.id);
+        await request('category_delete', { id: deletedId });
+        committed = true;
+        data.categories = data.categories.filter(category => category.id !== deletedId);
         categoryDelete = null;
         pending = false;
+        if (activeFilter === String(deletedId)) {
+          window.location.replace(`resources.php?tab=${data.activeTabId}`);
+          return;
+        }
         renderCategoryManager();
         updateCategoryDependentUI();
       } catch (error) {
         pending = false;
+        if (committed) {
+          window.location.reload();
+          return;
+        }
         const errorNode = categoryManagerBody?.querySelector<HTMLElement>('[data-resource-error]');
         if (errorNode) { errorNode.textContent = error instanceof Error ? error.message : String(error); errorNode.hidden = false; }
       }
@@ -1096,11 +1204,22 @@ if (root) {
 
   document.addEventListener('click', (event) => { void handleResourceClick(event); });
   document.getElementById('resourcesManageStatuses')?.addEventListener('click', () => {
+    if (statusPending) return;
     statusEditingRow = null;
-    statusPending = false;
+    statusDeleteRow = null;
+    setStatusDeleting(false);
     if (statusManagerError) statusManagerError.hidden = true;
+    statusPending = true;
     $(statusManager!).modal('show');
+    void refreshStatusRows()
+      .catch((error) => {
+        showStatusError(error instanceof Error ? error.message : String(error));
+      })
+      .finally(() => {
+        statusPending = false;
+      });
   });
+  statusDeleteCancel?.addEventListener('click', closeStatusDelete);
   newStatusButton?.addEventListener('click', createStatusDraft);
   document.getElementById('resourcesManageTabs')?.addEventListener('click', () => {
     tabEdit = null;
@@ -1189,6 +1308,16 @@ if (root) {
       event.preventDefault();
       notify.warning(i18next.t('Wait for the current change to finish.'));
     } else if (categoryEdit || categoryDelete) {
+      event.preventDefault();
+      notify.warning(i18next.t('Finish Save or Cancel before closing this manager.'));
+    }
+  });
+  $(statusManager!).on('hide.bs.modal', (event) => {
+    closeColorPicker();
+    if (statusPending) {
+      event.preventDefault();
+      notify.warning(i18next.t('Wait for the current change to finish.'));
+    } else if (statusEditingRow || statusDeleteRow) {
       event.preventDefault();
       notify.warning(i18next.t('Finish Save or Cancel before closing this manager.'));
     }

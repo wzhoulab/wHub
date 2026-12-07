@@ -233,7 +233,7 @@
         </div>
       </div>
       <div class='modal-body'>
-        <div class='table-responsive hub-classification-table-wrap'>
+        <div id='resourcesStatusTableWrap' class='table-responsive hub-classification-table-wrap'>
           <table class='table hub-classification-table'>
             <thead><tr><th scope='col'>{{ 'Name'|trans }}</th><th scope='col'>{{ 'Color'|trans }}</th><th scope='col'>{{ 'Preview'|trans }}</th><th scope='col'>{{ 'Visibility'|trans }}</th><th scope='col' class='text-right'>{{ 'Actions'|trans }}</th></tr></thead>
             <tbody id='resourcesStatusManagerBody'>
@@ -251,6 +251,15 @@
               {% endfor %}
             </tbody>
           </table>
+        </div>
+        <div id='resourcesStatusDeletePanel' class='hub-classification-delete-panel' hidden>
+          <p id='resourcesStatusDeleteQuestion' class='hub-classification-delete-question'></p>
+          <p class='hub-classification-delete-consequence'>{{ 'This removes the custom Status definition. Deletion is rejected if any retained Inventory Item uses it.'|trans }}</p>
+          <p id='resourcesStatusDeleteError' class='text-danger' role='alert' hidden></p>
+          <div class='hub-classification-delete-actions'>
+            <button type='button' id='resourcesStatusDeleteCancel' class='btn wzh-classification-cancel'>{{ 'Cancel'|trans }}</button>
+            <button type='button' id='resourcesStatusDeleteConfirm' class='btn wzh-classification-delete-submit' data-resource-action='status-delete-confirm'>{{ 'Delete'|trans }}</button>
+          </div>
         </div>
         <p class='text-danger mt-2' id='resourcesStatusManagerError' role='alert' hidden></p>
       </div>

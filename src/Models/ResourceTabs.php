@@ -42,7 +42,9 @@ final class ResourceTabs
         'user-round', 'earth', 'inbox', 'bookmark', 'calendar-days', 'calendar-check', 'upload', 'download',
         'file', 'file-down', 'repeat', 'refresh-cw', 'sparkles', 'puzzle', 'pencil', 'plus', 'trash-2',
         'lock', 'lock-open', 'search', 'info', 'circle-help', 'messages-square', 'monitor-cog',
-        'package',
+        'package', 'microscope', 'test-tube', 'test-tubes', 'pipette', 'mouse', 'rabbit', 'fish',
+        'syringe', 'snowflake', 'refrigerator', 'thermometer', 'beaker', 'flask-round', 'droplet',
+        'magnet', 'scale', 'leaf', 'warehouse',
     );
 
     public const string SYSTEM_KEY_INVENTORY = 'inventory';
@@ -184,6 +186,7 @@ final class ResourceTabs
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
+            $this->lockTeamWorkspace();
             $this->assertNotReservedNames($nameEn, $nameZh);
             $this->assertUniqueNames($nameEn, $nameZh);
             $req = $Db->prepare('SELECT COALESCE(MAX(ordering), 0) + 1 FROM resource_tabs WHERE team = :team AND system_key IS NULL');
@@ -214,29 +217,21 @@ final class ResourceTabs
     public function update(int $id, ?string $nameEn, ?string $nameZh, string $icon, ?string $description): array
     {
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
-        $before = $this->readOne($id);
-        if (!empty($before['system_key'])) {
-            throw new ImproperActionException('The system Inventory Tab cannot be edited.');
-        }
-        if ((int) $before['state'] === State::Deleted->value) {
-            throw new ResourceNotFoundException();
-        }
         [$nameEn, $nameZh] = $this->normalizeNames($nameEn, $nameZh);
-        $this->assertNotReservedNames($nameEn, $nameZh, $id);
         $icon = $this->normalizeIcon($icon);
         $description = $this->normalizeDescription($description);
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
-            $lock = $Db->prepare('SELECT id FROM resource_tabs WHERE id = :id AND team = :team
-                AND state <> :deleted FOR UPDATE');
-            $lock->bindValue(':id', $id, PDO::PARAM_INT);
-            $lock->bindValue(':team', $this->team, PDO::PARAM_INT);
-            $lock->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
-            $Db->execute($lock);
-            if ($lock->fetchColumn() === false) {
+            $this->lockTeamWorkspace();
+            $before = $this->readOneForUpdate($id);
+            if (!empty($before['system_key'])) {
+                throw new ImproperActionException('The system Inventory Tab cannot be edited.');
+            }
+            if ((int) $before['state'] === State::Deleted->value) {
                 throw new ResourceNotFoundException();
             }
+            $this->assertNotReservedNames($nameEn, $nameZh, $id);
             $this->assertUniqueNames($nameEn, $nameZh, $id);
             $req = $Db->prepare('UPDATE resource_tabs SET name_en = :name_en, name_zh = :name_zh, icon = :icon,
                 description = :description WHERE id = :id AND team = :team');
@@ -260,40 +255,34 @@ final class ResourceTabs
     public function delete(int $id, string $confirmation): bool
     {
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
-        $before = $this->readOne($id);
-        if (!empty($before['system_key'])) {
-            throw new ImproperActionException('The system Inventory Tab cannot be deleted.');
-        }
-        $display = $this->displayName($before, $this->Users->userData['lang'] ?? 'en_GB');
-        if (trim($confirmation) !== $display) {
-            throw new ImproperActionException('Type the exact Tab name to confirm deletion.');
-        }
-        if ((int) $before['state'] === State::Deleted->value) {
-            throw new ResourceNotFoundException();
-        }
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
-            $lock = $Db->prepare('SELECT id FROM resource_tabs WHERE id = :id AND team = :team
-                AND state <> :deleted FOR UPDATE');
-            $lock->bindValue(':id', $id, PDO::PARAM_INT);
-            $lock->bindValue(':team', $this->team, PDO::PARAM_INT);
-            $lock->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
-            $Db->execute($lock);
-            if ($lock->fetchColumn() === false) {
+            $this->lockTeamWorkspace();
+            $before = $this->readOneForUpdate($id);
+            if (!empty($before['system_key'])) {
+                throw new ImproperActionException('The system Inventory Tab cannot be deleted.');
+            }
+            if ((int) $before['state'] === State::Deleted->value) {
                 throw new ResourceNotFoundException();
             }
-            $checks = array(
-                'items' => 'SELECT 1 FROM items WHERE resource_tab_id = :id LIMIT 1',
-                'categories' => 'SELECT 1 FROM items_categories WHERE resource_tab_id = :id LIMIT 1',
-            );
-            foreach ($checks as $label => $sql) {
-                $req = $Db->prepare($sql);
-                $req->bindValue(':id', $id, PDO::PARAM_INT);
-                $Db->execute($req);
-                if ($req->fetchColumn() !== false) {
-                    throw new ImproperActionException(sprintf('Cannot delete a non-empty Tab (%s remain).', $label));
-                }
+            $display = $this->displayName($before, $this->Users->userData['lang'] ?? 'en_GB');
+            if (trim($confirmation) !== $display) {
+                throw new ImproperActionException('Type the exact Tab name to confirm deletion.');
+            }
+            $req = $Db->prepare('SELECT 1 FROM items WHERE resource_tab_id = :id LIMIT 1');
+            $req->bindValue(':id', $id, PDO::PARAM_INT);
+            $Db->execute($req);
+            if ($req->fetchColumn() !== false) {
+                throw new ImproperActionException('Cannot delete a non-empty Tab (items remain).');
+            }
+            $req = $Db->prepare('SELECT 1 FROM items_categories WHERE resource_tab_id = :id
+                AND state <> :deleted LIMIT 1');
+            $req->bindValue(':id', $id, PDO::PARAM_INT);
+            $req->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
+            $Db->execute($req);
+            if ($req->fetchColumn() !== false) {
+                throw new ImproperActionException('Cannot delete a non-empty Tab (categories remain).');
             }
             $req = $Db->prepare('UPDATE resource_tabs SET state = :deleted WHERE id = :id AND team = :team');
             $req->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
@@ -349,6 +338,36 @@ final class ResourceTabs
             return (string) $tab['name_zh'];
         }
         return (string) (($tab['name_en'] ?? null) ?: ($tab['name_zh'] ?? ''));
+    }
+
+    private function lockTeamWorkspace(): void
+    {
+        $inventoryId = self::ensureSystemInventory($this->team);
+        $req = Db::getConnection()->prepare('SELECT id FROM resource_tabs
+            WHERE id = :id AND team = :team AND system_key = :system_key AND state <> :deleted FOR UPDATE');
+        $req->bindValue(':id', $inventoryId, PDO::PARAM_INT);
+        $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+        $req->bindValue(':system_key', self::SYSTEM_KEY_INVENTORY);
+        $req->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
+        Db::getConnection()->execute($req);
+        if ($req->fetchColumn() === false) {
+            throw new ImproperActionException('The Inventory Tab is no longer available.');
+        }
+    }
+
+    private function readOneForUpdate(int $id): array
+    {
+        $sql = 'SELECT id, team, system_key, name_en, name_zh, icon, description, ordering, state, created_by, created_at, modified_at
+            FROM resource_tabs WHERE id = :id AND team = :team FOR UPDATE';
+        $req = Db::getConnection()->prepare($sql);
+        $req->bindValue(':id', $id, PDO::PARAM_INT);
+        $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+        Db::getConnection()->execute($req);
+        $row = $req->fetch();
+        if ($row === false) {
+            throw new ResourceNotFoundException();
+        }
+        return $this->decorate($row);
     }
 
     private function assertNotReservedNames(?string $nameEn, ?string $nameZh, ?int $excludeId = null): void

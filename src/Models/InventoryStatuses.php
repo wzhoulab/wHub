@@ -18,6 +18,7 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Services\Filter;
 use Elabftw\Services\ResourcesAccess;
 use PDO;
+use Throwable;
 
 use function bin2hex;
 use function in_array;
@@ -133,86 +134,160 @@ final class InventoryStatuses
     {
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
         $title = $this->normalizeTitle($title);
-        $this->assertUniqueTitle($title);
         $color = LabNotebookClassification::assertPaletteColor($color ?? LabNotebookClassification::DEFAULT_COLOR);
-        $statusKey = 'custom-' . bin2hex(random_bytes(6));
-        $orderingReq = Db::getConnection()->prepare(
-            'SELECT COALESCE(MAX(ordering), 2) + 1 FROM inventory_statuses WHERE team = :team'
-        );
-        $orderingReq->bindValue(':team', $this->team, PDO::PARAM_INT);
-        Db::getConnection()->execute($orderingReq);
-        $ordering = (int) $orderingReq->fetchColumn();
-        $req = Db::getConnection()->prepare(
-            'INSERT INTO inventory_statuses (team, title, color, status_key, is_system, ordering, state)
-             VALUES (:team, :title, :color, :status_key, 0, :ordering, :state)'
-        );
-        $req->bindValue(':team', $this->team, PDO::PARAM_INT);
-        $req->bindValue(':title', $title);
-        $req->bindValue(':color', $color);
-        $req->bindValue(':status_key', $statusKey);
-        $req->bindValue(':ordering', $ordering, PDO::PARAM_INT);
-        $req->bindValue(':state', State::Normal->value, PDO::PARAM_INT);
-        Db::getConnection()->execute($req);
-        return $this->readById((int) Db::getConnection()->lastInsertId());
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $this->lockInventoryTab();
+            $this->assertUniqueTitle($title);
+            $statusKey = 'custom-' . bin2hex(random_bytes(6));
+            $orderingReq = $Db->prepare(
+                'SELECT COALESCE(MAX(ordering), 2) + 1 FROM inventory_statuses WHERE team = :team'
+            );
+            $orderingReq->bindValue(':team', $this->team, PDO::PARAM_INT);
+            $Db->execute($orderingReq);
+            $ordering = (int) $orderingReq->fetchColumn();
+            $req = $Db->prepare(
+                'INSERT INTO inventory_statuses (team, title, color, status_key, is_system, ordering, state)
+                 VALUES (:team, :title, :color, :status_key, 0, :ordering, :state)'
+            );
+            $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+            $req->bindValue(':title', $title);
+            $req->bindValue(':color', $color);
+            $req->bindValue(':status_key', $statusKey);
+            $req->bindValue(':ordering', $ordering, PDO::PARAM_INT);
+            $req->bindValue(':state', State::Normal->value, PDO::PARAM_INT);
+            $Db->execute($req);
+            $after = $this->readById((int) $Db->lastInsertId());
+            (new ResourceHistory($this->team, $this->Users->getUserid()))->record(
+                'inventory_status',
+                (int) $after['id'],
+                'created',
+                null,
+                $after,
+            );
+            $Db->commit();
+            return $after;
+        } catch (Throwable $e) {
+            $Db->rollBack();
+            throw $e;
+        }
     }
 
     public function update(int $id, string $title, ?string $color): array
     {
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
-        $row = $this->readById($id);
-        if ((bool) $row['is_system']) {
-            $requested = trim($title);
-            if ($requested !== (string) $row['display_title'] && $requested !== (string) $row['title']) {
-                throw new ImproperActionException('System Inventory Status names are fixed.');
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $this->lockInventoryTab();
+            $row = $this->readById($id);
+            if ((bool) $row['is_system']) {
+                $requested = trim($title);
+                if ($requested !== (string) $row['display_title'] && $requested !== (string) $row['title']) {
+                    throw new ImproperActionException('System Inventory Status names are fixed.');
+                }
+                $color = LabNotebookClassification::assertPaletteColor($color ?? (string) $row['color']);
+                $req = $Db->prepare(
+                    'UPDATE inventory_statuses SET color = :color WHERE id = :id AND team = :team'
+                );
+                $req->bindValue(':color', $color);
+                $req->bindValue(':id', $id, PDO::PARAM_INT);
+                $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+                $Db->execute($req);
+                $after = $this->readById($id);
+                (new ResourceHistory($this->team, $this->Users->getUserid()))->record(
+                    'inventory_status',
+                    $id,
+                    'recolored',
+                    $row,
+                    $after,
+                );
+                $Db->commit();
+                return $after;
             }
+            $title = $this->normalizeTitle($title);
+            $this->assertUniqueTitle($title, $id);
             $color = LabNotebookClassification::assertPaletteColor($color ?? (string) $row['color']);
-            $req = Db::getConnection()->prepare(
-                'UPDATE inventory_statuses SET color = :color WHERE id = :id AND team = :team'
+            $req = $Db->prepare(
+                'UPDATE inventory_statuses SET title = :title, color = :color WHERE id = :id AND team = :team'
             );
+            $req->bindValue(':title', $title);
             $req->bindValue(':color', $color);
             $req->bindValue(':id', $id, PDO::PARAM_INT);
             $req->bindValue(':team', $this->team, PDO::PARAM_INT);
-            Db::getConnection()->execute($req);
-            return $this->readById($id);
+            $Db->execute($req);
+            $after = $this->readById($id);
+            (new ResourceHistory($this->team, $this->Users->getUserid()))->record(
+                'inventory_status',
+                $id,
+                $title === (string) $row['title'] ? 'recolored' : 'updated',
+                $row,
+                $after,
+            );
+            $Db->commit();
+            return $after;
+        } catch (Throwable $e) {
+            $Db->rollBack();
+            throw $e;
         }
-        $title = $this->normalizeTitle($title);
-        $this->assertUniqueTitle($title, $id);
-        $color = LabNotebookClassification::assertPaletteColor($color ?? (string) $row['color']);
-        $req = Db::getConnection()->prepare(
-            'UPDATE inventory_statuses SET title = :title, color = :color WHERE id = :id AND team = :team'
-        );
-        $req->bindValue(':title', $title);
-        $req->bindValue(':color', $color);
-        $req->bindValue(':id', $id, PDO::PARAM_INT);
-        $req->bindValue(':team', $this->team, PDO::PARAM_INT);
-        Db::getConnection()->execute($req);
-        return $this->readById($id);
     }
 
     public function delete(int $id): bool
     {
         (new ResourcesAccess($this->Users, $this->team))->assertAdmin();
-        $row = $this->readById($id);
-        if ((bool) $row['is_system']) {
-            throw new ImproperActionException('System Inventory Statuses cannot be deleted.');
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $this->lockInventoryTab();
+            $row = $this->readById($id);
+            if ((bool) $row['is_system']) {
+                throw new ImproperActionException('System Inventory Statuses cannot be deleted.');
+            }
+            $req = $Db->prepare(
+                'SELECT COUNT(*) FROM items WHERE team = :team AND inventory_status = :status_key'
+            );
+            $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+            $req->bindValue(':status_key', (string) $row['status_key']);
+            $Db->execute($req);
+            if ((int) $req->fetchColumn() > 0) {
+                throw new ImproperActionException('This status is in use by Inventory Items and cannot be deleted.');
+            }
+            $req = $Db->prepare(
+                'UPDATE inventory_statuses SET state = :state WHERE id = :id AND team = :team'
+            );
+            $req->bindValue(':state', State::Deleted->value, PDO::PARAM_INT);
+            $req->bindValue(':id', $id, PDO::PARAM_INT);
+            $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+            $Db->execute($req);
+            (new ResourceHistory($this->team, $this->Users->getUserid()))->record(
+                'inventory_status',
+                $id,
+                'deleted',
+                $row,
+                null,
+            );
+            $Db->commit();
+            return true;
+        } catch (Throwable $e) {
+            $Db->rollBack();
+            throw $e;
         }
-        $req = Db::getConnection()->prepare(
-            'SELECT COUNT(*) FROM items WHERE team = :team AND inventory_status = :status_key'
-        );
+    }
+
+    private function lockInventoryTab(): void
+    {
+        $tabId = ResourceTabs::ensureSystemInventory($this->team);
+        $req = Db::getConnection()->prepare('SELECT id FROM resource_tabs
+            WHERE id = :id AND team = :team AND system_key = :system_key AND state <> :deleted FOR UPDATE');
+        $req->bindValue(':id', $tabId, PDO::PARAM_INT);
         $req->bindValue(':team', $this->team, PDO::PARAM_INT);
-        $req->bindValue(':status_key', (string) $row['status_key']);
+        $req->bindValue(':system_key', ResourceTabs::SYSTEM_KEY_INVENTORY);
+        $req->bindValue(':deleted', State::Deleted->value, PDO::PARAM_INT);
         Db::getConnection()->execute($req);
-        if ((int) $req->fetchColumn() > 0) {
-            throw new ImproperActionException('This status is in use by Inventory Items and cannot be deleted.');
+        if ($req->fetchColumn() === false) {
+            throw new ImproperActionException('The Inventory Tab is no longer available.');
         }
-        $req = Db::getConnection()->prepare(
-            'UPDATE inventory_statuses SET state = :state WHERE id = :id AND team = :team'
-        );
-        $req->bindValue(':state', State::Deleted->value, PDO::PARAM_INT);
-        $req->bindValue(':id', $id, PDO::PARAM_INT);
-        $req->bindValue(':team', $this->team, PDO::PARAM_INT);
-        Db::getConnection()->execute($req);
-        return true;
     }
 
     private function readById(int $id): array

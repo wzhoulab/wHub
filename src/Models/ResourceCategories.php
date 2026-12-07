@@ -109,27 +109,30 @@ final class ResourceCategories
     public function update(int $id, string $title, string $color): array
     {
         (new ResourcesAccess($this->Users, $this->team))->assertEditor();
-        $before = $this->readOne($id);
-        if (ResourceTabs::isInventoryTabId($this->team, (int) $before['resource_tab_id'])) {
-            throw new ImproperActionException('Inventory does not use Categories.');
-        }
-        if ((int) $before['state'] === State::Deleted->value) {
-            throw new ResourceNotFoundException();
-        }
+        $route = $this->readOne($id);
+        $tabId = (int) $route['resource_tab_id'];
         $title = $this->normalizeTitle($title);
         $color = LabNotebookClassification::assertPaletteColor($color);
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
-            $this->lockTab((int) $before['resource_tab_id']);
-            $this->assertUniqueTitle($title, (int) $before['resource_tab_id'], $id);
+            $this->lockTab($tabId);
+            $before = $this->readOneForUpdate($id);
+            if ((int) $before['resource_tab_id'] !== $tabId
+                || ResourceTabs::isInventoryTabId($this->team, $tabId)) {
+                throw new ImproperActionException('The Category does not belong to this Tab.');
+            }
+            if ((int) $before['state'] === State::Deleted->value) {
+                throw new ResourceNotFoundException();
+            }
+            $this->assertUniqueTitle($title, $tabId, $id);
             $req = $Db->prepare('UPDATE items_categories SET title = :title, color = :color, is_private = 0
                 WHERE id = :id AND team = :team AND resource_tab_id = :tab');
             $req->bindValue(':title', $title);
             $req->bindValue(':color', $color);
             $req->bindValue(':id', $id, PDO::PARAM_INT);
             $req->bindValue(':team', $this->team, PDO::PARAM_INT);
-            $req->bindValue(':tab', (int) $before['resource_tab_id'], PDO::PARAM_INT);
+            $req->bindValue(':tab', $tabId, PDO::PARAM_INT);
             $Db->execute($req);
             $after = $this->readOne($id);
             (new ResourceHistory($this->team, $this->Users->getUserid()))->record('resource_category', $id, 'updated', $before, $after);
@@ -144,24 +147,27 @@ final class ResourceCategories
     public function delete(int $id): bool
     {
         (new ResourcesAccess($this->Users, $this->team))->assertEditor();
-        $before = $this->readOne($id);
-        if (ResourceTabs::isInventoryTabId($this->team, (int) $before['resource_tab_id'])) {
-            throw new ImproperActionException('Inventory does not use Categories.');
-        }
-        if ((int) $before['state'] === State::Deleted->value) {
-            throw new ResourceNotFoundException();
-        }
+        $route = $this->readOne($id);
+        $tabId = (int) $route['resource_tab_id'];
         $Db = Db::getConnection();
         $Db->beginTransaction();
         try {
-            $this->lockTab((int) $before['resource_tab_id']);
+            $this->lockTab($tabId);
+            $before = $this->readOneForUpdate($id);
+            if ((int) $before['resource_tab_id'] !== $tabId
+                || ResourceTabs::isInventoryTabId($this->team, $tabId)) {
+                throw new ImproperActionException('The Category does not belong to this Tab.');
+            }
+            if ((int) $before['state'] === State::Deleted->value) {
+                throw new ResourceNotFoundException();
+            }
             $req = $Db->prepare('SELECT 1 FROM items_types WHERE category = :id LIMIT 1');
             $req->bindValue(':id', $id, PDO::PARAM_INT);
             $Db->execute($req);
             if ($req->fetchColumn() !== false) {
                 throw new ImproperActionException('This Category is still used by a legacy Resource Template and cannot be deleted.');
             }
-            $req = $Db->prepare('SELECT id, title, category FROM items WHERE category = :id FOR UPDATE');
+            $req = $Db->prepare('SELECT id, title, category, resource_tab_id, state FROM items WHERE category = :id FOR UPDATE');
             $req->bindValue(':id', $id, PDO::PARAM_INT);
             $Db->execute($req);
             $affected = $req->fetchAll();
@@ -203,6 +209,24 @@ final class ResourceCategories
         if ($row === false || (int) $row['resource_tab_id'] !== $tabId) {
             throw new ImproperActionException('The selected Category does not belong to this Tab.');
         }
+        return $row;
+    }
+
+    private function readOneForUpdate(int $id): array
+    {
+        $sql = 'SELECT id, team, resource_tab_id, title, color, ordering, state, created_at, modified_at
+            FROM items_categories WHERE id = :id AND team = :team FOR UPDATE';
+        $req = Db::getConnection()->prepare($sql);
+        $req->bindValue(':id', $id, PDO::PARAM_INT);
+        $req->bindValue(':team', $this->team, PDO::PARAM_INT);
+        Db::getConnection()->execute($req);
+        $row = $req->fetch();
+        if ($row === false) {
+            throw new ResourceNotFoundException();
+        }
+        $row['id'] = (int) $row['id'];
+        $row['resource_tab_id'] = (int) $row['resource_tab_id'];
+        $row['state'] = (int) $row['state'];
         return $row;
     }
 

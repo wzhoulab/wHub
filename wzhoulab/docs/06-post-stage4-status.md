@@ -54,5 +54,33 @@ not commit or post them.
 - Schema **237** adds Team-scoped `inventory_statuses`: the three protected
   defaults (Available, Reorder Needed, Out of Stock) plus custom Team Statuses.
   Custom Status deletion is blocked while Items reference it.
+- Final Stage 5A Resources behavior: Inventory is flat and permanent; the
+  directory uses Item Name / Vendor / Catalog No. / Status / Last modified,
+  native Item URL links, search, status filter and Last-modified sorting.
+- Inventory Status Manager keeps the three system keys/labels protected.
+  Admins may recolor system rows and create/rename/recolor/soft-delete unused
+  custom statuses; deletion is rejected while any retained (including deleted)
+  Item references the key. Status definition create/update/recolor/delete now
+  commits ResourceHistory in the same transaction under the Team Inventory Tab
+  lock. Initialization remains history-free and distinguishable from user edits.
+- **Historical coverage limit:** Inventory Status definitions created or changed
+  before the closeout implementation were not recorded by ResourceHistory. No
+  past changes are fabricated; reliable status-definition history starts with
+  the closeout candidate. Existing Item history already records status keys and
+  the display label/color at mutation time.
+- Tab and Category update/delete now acquire their transaction locks before
+  reading authoritative prior state and writing history. Category deletion
+  detaches affected Items and records each detach under one operation ID.
+- A custom Tab with only soft-deleted Category definitions and no retained Items
+  can be soft-deleted; active Categories or active/deleted Items continue to
+  block deletion. Inventory is never deletable.
+- Manager save/refresh follows committed-write semantics: a committed write is
+  never re-enabled for a duplicate retry after a failed list read. Status
+  delete uses the shared in-place confirmation panel; all three managers guard
+  active drafts/pending changes on close and refresh authoritative dependent
+  selectors where applicable.
+- The allowlisted Lucide icon set now includes 67 real symbols from the existing
+  Lucide static version, including microscope, test tubes, pipette, animal,
+  syringe, cold storage and laboratory container choices.
 - My Resources, Resource Templates UI, attachments, the full Item document and
   the History browser/restore engine remain future work.

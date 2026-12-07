@@ -126,7 +126,10 @@ final class ResourcesApiController implements ControllerInterface
                     $this->nullableString($body['color'] ?? null),
                 ),
                 'status_delete' => array('deleted' => (new InventoryStatuses($this->app->Users, $team))->delete((int) ($body['id'] ?? 0))),
-                'status_list' => (new InventoryStatuses($this->app->Users, $team))->readManagerRows(),
+                'status_list' => (function () use ($Access, $team): array {
+                    $Access->assertAdmin();
+                    return (new InventoryStatuses($this->app->Users, $team))->readManagerRows();
+                })(),
                 'editor_set' => (function () use ($Access, $team, $body): array {
                     $Access->assertAdmin();
                     (new Users2Teams($this->app->Users))->patchUser2Team(array(
