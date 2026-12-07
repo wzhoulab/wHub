@@ -79,6 +79,14 @@ not commit or post them.
   delete uses the shared in-place confirmation panel; all three managers guard
   active drafts/pending changes on close and refresh authoritative dependent
   selectors where applicable.
+- A failed Status Manager authoritative read invalidates the visible status
+  list and all mutation controls until a successful close/reopen refresh;
+  rejected writes keep their draft. A successful Status Save/Delete refreshes
+  in place. Category create/rename/delete refresh the server-rendered directory
+  under the preserved Tab/search/sort/valid filter (including Uncategorized)
+  while keeping the Manager open. If that dependent directory read fails after
+  a committed Category write, the page reloads with an explicit notice rather
+  than accepting further mutations against stale rows.
 - The allowlisted Lucide icon set now includes 67 real symbols from the existing
   Lucide static version, including microscope, test tubes, pipette, animal,
   syringe, cold storage and laboratory container choices.

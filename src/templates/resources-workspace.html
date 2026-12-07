@@ -78,6 +78,7 @@
     </div>
   {% else %}
     {% if resourceIsInventory %}
+      <div id='resourcesDirectory'>
       <form method='get' action='resources.php' class='hub-exp-directory-toolbar' role='search'>
         <input type='hidden' name='tab' value='{{ resourceActiveTab.id }}' />
         {% if resourceCurrentOrder != 'lastchange' or resourceCurrentSort != 'desc' %}<input type='hidden' name='order' value='{{ resourceCurrentOrder }}' /><input type='hidden' name='sort' value='{{ resourceCurrentSort }}' />{% endif %}
@@ -134,7 +135,9 @@
           </table>
         </div>
       </div>
+      </div>
     {% else %}
+      <div id='resourcesDirectory'>
       <form method='get' action='resources.php' class='hub-exp-directory-toolbar' role='search'>
         <input type='hidden' name='tab' value='{{ resourceActiveTab.id }}' />
         {% if resourceShowDeleted %}<input type='hidden' name='deleted' value='1' />{% endif %}
@@ -171,7 +174,8 @@
                         <span class='hub-category-chip' style='--bg: #{{ item.category_color|default('bdbdbd') }}'>{{ item.category_title }}</span>
                       {% else %}
                         <span class='hub-exp-muted'>{{ 'Uncategorized'|trans }}</span>
-                      {% endif %}
+                        </div>
+    {% endif %}
                     </td>
                     <td class='hub-exp-directory-modified'><span class='relative-moment' title='{{ item.modified_at }}'></span></td>
                     <td class='text-right hub-resource-row-actions'>

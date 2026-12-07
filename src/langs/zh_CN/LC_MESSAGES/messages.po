@@ -7881,3 +7881,6 @@ msgstr "状态用于描述库存可用情况。三个系统状态固定，团队
 
 msgid "A status name is required."
 msgstr "请输入状态名称。"
+
+msgid "The Category was saved, but the directory could not refresh. The page will reload to reconcile it."
+msgstr "分类已保存，但目录无法刷新。页面将重新加载以完成同步。"

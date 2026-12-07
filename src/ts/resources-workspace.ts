@@ -1,6 +1,7 @@
 import $ from 'jquery';
 import i18next from './i18n';
 import { notify } from './notify';
+import { relativeMoment } from './misc';
 
 type ResourceTab = {
   id: number;
@@ -52,6 +53,11 @@ const root = document.getElementById('resourcesWorkspace');
 if (root) {
   const dataNode = document.getElementById('resourcesData');
   const data = JSON.parse(dataNode?.textContent ?? '{}') as ResourceData;
+  const directoryRefreshFailureNotice = window.sessionStorage.getItem('resourcesDirectoryRefreshFailureNotice');
+  if (directoryRefreshFailureNotice) {
+    window.sessionStorage.removeItem('resourcesDirectoryRefreshFailureNotice');
+    notify.warning(directoryRefreshFailureNotice);
+  }
   const api = root.dataset.api ?? 'resources-api.php';
   const csrf = (document.querySelector('meta[name=csrf-token]') as HTMLMetaElement | null)?.content ?? '';
   const tabManager = document.getElementById('resourcesTabManagerModal');
@@ -94,6 +100,7 @@ if (root) {
   let statusPending = false;
   let statusEditingRow: HTMLTableRowElement | null = null;
   let statusDeleteRow: HTMLTableRowElement | null = null;
+  let statusUnavailable = false;
 
   const displayName = (tab: ResourceTab): string => {
     if (tab.display_name) return tab.display_name;
@@ -677,35 +684,46 @@ if (root) {
     categoryManagerBody.append(error);
   };
 
-  const updateCategoryDependentUI = (): void => {
-    const activeCategories = data.categories;
-    const filter = document.querySelector<HTMLSelectElement>('select[name=category]');
-    if (filter) {
-      const selected = filter.value;
-      filter.replaceChildren(new Option(i18next.t('All categories'), ''));
-      filter.append(new Option(i18next.t('Uncategorized'), 'uncategorized'));
-      activeCategories.forEach(category => filter.append(new Option(category.title, String(category.id))));
-      filter.value = activeCategories.some(category => String(category.id) === selected) ? selected : '';
-    }
+  const syncItemCategorySelect = (): void => {
     const select = document.getElementById('resourcesItemCategory') as HTMLSelectElement | null;
-    if (select) {
-      select.replaceChildren(new Option(i18next.t('Uncategorized'), ''));
-      data.categories.forEach(category => select.append(new Option(category.title, String(category.id))));
-    }
-    document.querySelectorAll<HTMLElement>('tr[data-item-id]').forEach((row) => {
-      const category = data.categories.find(item => String(item.id) === row.dataset.itemCategory);
-      const cell = row.children[1];
-      if (!cell) return;
-      if (category) {
-        cell.replaceChildren();
-        const chip = el('span', 'hub-category-chip', category.title);
-        chip.style.setProperty('--bg', `#${category.color}`);
-        cell.append(chip);
-      } else {
-        cell.replaceChildren(el('span', 'hub-resource-muted', i18next.t('Uncategorized')));
-        row.dataset.itemCategory = '';
-      }
+    if (!select) return;
+    const current = select.value;
+    select.replaceChildren(new Option(i18next.t('Uncategorized'), ''));
+    data.categories.forEach(category => select.append(new Option(category.title, String(category.id))));
+    select.value = data.categories.some(category => String(category.id) === current) ? current : '';
+  };
+
+  const directoryRefreshFailureKey = 'resourcesDirectoryRefreshFailureNotice';
+
+  const recoverCommittedDirectoryFailure = (target: URL): void => {
+    window.sessionStorage.setItem(
+      directoryRefreshFailureKey,
+      i18next.t('The Category was saved, but the directory could not refresh. The page will reload to reconcile it.'),
+    );
+    window.location.replace(target.href);
+  };
+
+  // Replace the server-rendered directory fragment under the resulting query.
+  // This keeps search/sort/filter results authoritative without rebuilding the
+  // table in TypeScript or closing the Category Manager.
+  const refreshDirectory = async (target: URL): Promise<void> => {
+    const response = await fetch(target.href, {
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
     });
+    if (!response.ok) throw new Error(`Could not refresh the directory (${response.status}).`);
+    const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const freshDirectory = doc.getElementById('resourcesDirectory');
+    const freshDataNode = doc.getElementById('resourcesData');
+    if (!freshDirectory || !freshDataNode) throw new Error('The directory refresh did not return the expected content.');
+    const freshData = JSON.parse(freshDataNode.textContent ?? '{}') as ResourceData;
+    data.categories = freshData.categories;
+    const currentDirectory = document.getElementById('resourcesDirectory');
+    if (!currentDirectory) throw new Error('The current directory is unavailable.');
+    currentDirectory.replaceWith(freshDirectory);
+    window.history.replaceState(null, '', target.href);
+    syncItemCategorySelect();
+    relativeMoment();
   };
 
   const saveCategory = async (): Promise<void> => {
@@ -728,18 +746,14 @@ if (root) {
         data.categories = data.categories.map(category => category.id === updated.id ? updated : category);
       }
       committed = true;
+      await refreshDirectory(new URL(window.location.href));
       categoryEdit = null;
       pending = false;
-      if (new URLSearchParams(window.location.search).get('order') === 'category') {
-        window.location.reload();
-        return;
-      }
       renderCategoryManager();
-      updateCategoryDependentUI();
     } catch (errorObject) {
       pending = false;
       if (committed) {
-        window.location.reload();
+        recoverCommittedDirectoryFailure(new URL(window.location.href));
         return;
       }
       if (error) { error.textContent = errorObject instanceof Error ? errorObject.message : String(errorObject); error.hidden = false; }
@@ -750,6 +764,27 @@ if (root) {
     if (!statusManagerError) return;
     statusManagerError.textContent = message;
     statusManagerError.hidden = false;
+  };
+
+  const reconcileStatusList = (): void => {
+    statusUnavailable = false;
+    if (statusTableWrap) statusTableWrap.hidden = false;
+    if (newStatusButton) newStatusButton.hidden = false;
+    if (statusDeletePanel) statusDeletePanel.hidden = true;
+    if (statusManagerError) {
+      statusManagerError.hidden = true;
+      statusManagerError.textContent = '';
+    }
+  };
+
+  const invalidateStatusList = (message: string): void => {
+    statusUnavailable = true;
+    statusEditingRow = null;
+    statusDeleteRow = null;
+    if (statusTableWrap) statusTableWrap.hidden = true;
+    if (newStatusButton) newStatusButton.hidden = true;
+    if (statusDeletePanel) statusDeletePanel.hidden = true;
+    showStatusError(message);
   };
 
   const statusPreview = (title: string, color: string): HTMLElement => {
@@ -833,6 +868,7 @@ if (root) {
     });
     syncStatusOptions(rows);
     syncStatusDirectory();
+    reconcileStatusList();
   };
 
   const setStatusDeleting = (active: boolean): void => {
@@ -849,7 +885,7 @@ if (root) {
   };
 
   const openStatusDelete = (row: HTMLTableRowElement): void => {
-    if (statusPending || statusEditingRow || row.dataset.canDelete !== '1') return;
+    if (statusPending || statusUnavailable || statusEditingRow || row.dataset.canDelete !== '1') return;
     statusDeleteRow = row;
     if (statusDeleteQuestion) statusDeleteQuestion.textContent = `${i18next.t('Delete')} “${row.dataset.title ?? ''}”?`;
     if (statusDeleteError) statusDeleteError.hidden = true;
@@ -858,7 +894,7 @@ if (root) {
   };
 
   const editStatusRow = (row: HTMLTableRowElement): void => {
-    if (statusPending || statusEditingRow || statusDeleteRow) return;
+    if (statusPending || statusUnavailable || statusEditingRow || statusDeleteRow) return;
     const id = Number(row.dataset.statusId ?? 0);
     const isDraft = !id;
     const original = isDraft ? '' : row.innerHTML;
@@ -932,12 +968,11 @@ if (root) {
         statusPending = false;
         if (committed) {
           // The mutation is already committed. Do not allow the same Save to
-          // submit it again; a reopen performs an authoritative status_list.
-          statusEditingRow = null;
+          // submit it again; hide every stale mutation entry until reopen.
           save.disabled = true;
           cancel.disabled = true;
           nameInput.disabled = true;
-          showStatusError(i18next.t('The change was saved, but the Status list could not refresh. Close and reopen the manager to reload it.'));
+          invalidateStatusList(i18next.t('The change was saved, but the Status list could not refresh. Close and reopen the manager to reload it.'));
         } else {
           save.disabled = false;
           cancel.disabled = false;
@@ -952,7 +987,7 @@ if (root) {
   };
 
   const createStatusDraft = (): void => {
-    if (statusPending || statusEditingRow || statusDeleteRow || !statusManagerBody) return;
+    if (statusPending || statusUnavailable || statusEditingRow || statusDeleteRow || !statusManagerBody) return;
     const row = el('tr') as HTMLTableRowElement;
     row.dataset.canEdit = '1';
     row.dataset.canDelete = '0';
@@ -988,7 +1023,7 @@ if (root) {
       return;
     }
     if (action === 'status-delete-confirm') {
-      if (!statusDeleteRow || statusPending || !statusDeleteConfirm) return;
+      if (!statusDeleteRow || statusPending || statusUnavailable || !statusDeleteConfirm) return;
       statusPending = true;
       statusDeleteConfirm.disabled = true;
       if (statusDeleteError) statusDeleteError.hidden = true;
@@ -1005,9 +1040,7 @@ if (root) {
         statusPending = false;
         statusDeleteConfirm.disabled = false;
         if (committed) {
-          statusDeleteRow = null;
-          setStatusDeleting(false);
-          showStatusError(i18next.t('The change was saved, but the Status list could not refresh. Close and reopen the manager to reload it.'));
+          invalidateStatusList(i18next.t('The change was saved, but the Status list could not refresh. Close and reopen the manager to reload it.'));
         } else if (statusDeleteError) {
           statusDeleteError.textContent = error instanceof Error ? error.message : String(error);
           statusDeleteError.hidden = false;
@@ -1175,25 +1208,24 @@ if (root) {
     if (action === 'category-delete-confirm') {
       if (!categoryDelete || pending || categoryEdit) return;
       const deletedId = categoryDelete.id;
-      const activeFilter = document.querySelector<HTMLSelectElement>('select[name=category]')?.value ?? '';
+      const target = new URL(window.location.href);
+      if (target.searchParams.get('category') === String(deletedId)) {
+        target.searchParams.delete('category');
+      }
       pending = true;
       let committed = false;
       try {
         await request('category_delete', { id: deletedId });
         committed = true;
+        await refreshDirectory(target);
         data.categories = data.categories.filter(category => category.id !== deletedId);
         categoryDelete = null;
         pending = false;
-        if (activeFilter === String(deletedId)) {
-          window.location.replace(`resources.php?tab=${data.activeTabId}`);
-          return;
-        }
         renderCategoryManager();
-        updateCategoryDependentUI();
       } catch (error) {
         pending = false;
         if (committed) {
-          window.location.reload();
+          recoverCommittedDirectoryFailure(target);
           return;
         }
         const errorNode = categoryManagerBody?.querySelector<HTMLElement>('[data-resource-error]');
@@ -1208,12 +1240,15 @@ if (root) {
     statusEditingRow = null;
     statusDeleteRow = null;
     setStatusDeleting(false);
+    statusUnavailable = true;
+    if (statusTableWrap) statusTableWrap.hidden = true;
+    if (newStatusButton) newStatusButton.hidden = true;
     if (statusManagerError) statusManagerError.hidden = true;
     statusPending = true;
     $(statusManager!).modal('show');
     void refreshStatusRows()
       .catch((error) => {
-        showStatusError(error instanceof Error ? error.message : String(error));
+        invalidateStatusList(error instanceof Error ? error.message : String(error));
       })
       .finally(() => {
         statusPending = false;
